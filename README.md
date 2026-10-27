@@ -41,6 +41,8 @@ solution/
   datamate/
     parse.py     # parser tiền, số lượng, ngày từ ô dữ liệu bẩn
     loader.py    # đọc + làm sạch một shop, cache, profile schema cho LLM
+    score.py     # chấm offline đúng luật BTC (chuẩn hoá chuỗi, alias, list có thứ tự, table)
+  tests/         # pytest cho parser và scorer
 research.md      # bài là gì, test khác train ở đâu, giả thuyết, nhật ký nộp
 rules.md         # luật cuộc thi (chép nguyên văn)
 ```
@@ -51,7 +53,7 @@ Dữ liệu cuộc thi **không** nằm trong repo (xem `.gitignore`); đặt `t
 
 - [x] Phân tích đề, luật chấm, khác biệt train ↔ public test
 - [x] Loader + parser cho 44 shop train / public test
-- [ ] Scorer theo luật chấm
+- [x] Scorer theo luật chấm
 - [ ] Agent LLM end-to-end + submission đầu tiên
 - [ ] Abstain theo độ đồng thuận
 - [ ] Docker `predict.sh` theo hướng dẫn BTC

@@ -114,7 +114,8 @@ def _convert(df, default_year):
                 df[c] = pd.to_datetime(s.map(lambda v: to_date(v, default_year, serial=True)))
                 continue
         if _ID_COL.search(c) or sample.map(lambda v: isinstance(v, str) and (
-                bool(re.search(r"[a-zA-Z]{2}\d{3}", v)) or (len(v) > 1 and v[:1] == "0" and v.isdigit()))).mean() > 0.3:
+                (bool(re.search(r"[a-zA-Z]{2}\d{3}", v)) and to_num(v) is None)  # "SP001" yes, "12tr460" no
+                or (len(v) > 1 and v[:1] == "0" and v.isdigit()))).mean() > 0.3:
             df[c] = s.map(lambda v: _nfc(str(v)) if v is not None and not (isinstance(v, float) and v != v) else None)
             continue  # codes, phone numbers, plates: keep as text
         nums = sample.map(to_num)

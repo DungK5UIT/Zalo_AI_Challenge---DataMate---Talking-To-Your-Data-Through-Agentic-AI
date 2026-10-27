@@ -202,7 +202,8 @@ def _merge_split_files(tables):
         if len(names) == 1:
             out[names[0]] = tables[names[0]]
         else:
-            merged = re.sub(r"\d+", "*", names[0].split("::")[0])
+            file, _, sheet = names[0].partition("::")  # keep the sheet: README names it ("…_*.xlsx::BanHang")
+            merged = re.sub(r"\d+", "*", file) + (f"::{sheet}" if sheet else "")
             out[merged] = pd.concat([tables[n].assign(_file=n) for n in names], ignore_index=True)
     return out
 

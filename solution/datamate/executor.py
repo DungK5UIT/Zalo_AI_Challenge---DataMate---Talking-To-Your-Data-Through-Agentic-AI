@@ -21,23 +21,7 @@ if not hasattr(pd.DataFrame, "append"):  # removed in pandas 2; models still wri
     pd.DataFrame.append = lambda self, other, ignore_index=False, **kw: pd.concat(
         [self, pd.DataFrame([other]) if isinstance(other, dict) else other], ignore_index=ignore_index)
 
-def _tkey(name):
-    name = H.unaccent(str(name).split("::")[0]).lower()
-    return re.sub(r"[^a-z0-9*]", "", re.sub(r"\.(xlsx|xlsm|xls|csv|sqlite3?|db)$", "", name))
-
-class Tables(dict):
-    """Table lookup that forgives case, accents, extension and the `::sheet` suffix (the README names files)."""
-    def __missing__(self, key):
-        k = _tkey(key)
-        hits = [n for n in self if _tkey(n) == k] or [n for n in self if k and (k in _tkey(n) or _tkey(n) in k)]
-        if len(hits) == 1:
-            return dict.__getitem__(self, hits[0])
-        raise KeyError(f"table {key!r} not found; tables are: {list(self)}")
-    def get(self, key, default=None):
-        try:
-            return self[key]
-        except KeyError:
-            return default
+from datamate.tables import Tables
 
 job = json.loads(sys.stdin.read())
 with open(job["pickle"], "rb") as f:

@@ -45,6 +45,7 @@
 | e5 + cổng unanswerable | mô phỏng trên log e5: @2 **+0.253** (e4 tương tự 0.093 → 0.107) | — | b0c4447: model nói unanswerable 0/15 lần đúng ⇒ không cho bỏ phiếu |
 | e7 (b2ac281) | 150 câu, 3 mẫu: @1 +0.160 · **@2 +0.260** (72/33/45) · @3 +0.173. Ghép cặp vs e5 (có cổng): @2 Δ +0.007 ± 0.060 ⇒ **nhiễu** (31 thắng/29 thua) | — | ví dụ 2 bảng, viết tắt chat, 3 dòng mẫu trong profile, helper chịu dùng sai. Trả lời nhiều hơn (45 bỏ vs 62) nhưng sai cũng nhiều hơn |
 | gộp mẫu (mô phỏng) | e5+e7 = 6 mẫu: @3 **+0.307** (102 câu trả lời) · e4+e5+e7 = 9 mẫu: @4 **+0.320** | — | thêm mẫu giúp; ngưỡng tốt ≈ 40–50% số mẫu (chọn trên chính 150 câu ⇒ hơi lạc quan). Thời gian: 6 mẫu vẫn vừa 6 giờ trên 2×5090 |
+| **v1_qwen3_3s_2v** (submissions/) | cùng cấu hình e5 + cổng unanswerable: train @2 +0.253 (150 câu, SE ≈ 0.06) | chưa nộp | public 1000 câu = p2 (code 69bfc92, Qwen3-14B-AWQ, L4, 2 shard, 3 mẫu) dựng lại @2 phiếu: 541 trả lời / 459 abstain |
 
 ## §8. Trạng thái để resume (2026-10-28 ~01:40, chạy qua đêm)
 Colab (driver `kit/colab_run.py` nền trên laptop; kết quả kéo về `../_stage_*/runs/` rồi chuyển sang `runs/`):

@@ -10,7 +10,9 @@ import argparse
 import json
 import os
 import random
+import threading
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 
 from datamate import agent
 from datamate.loader import load_cached, profile
@@ -28,6 +30,9 @@ def main():
     ap.add_argument("--cache", default=os.environ.get("DATAMATE_CACHE", "/tmp/datamate_cache"))
     ap.add_argument("--per-biz", type=int, default=0, help="dev: sample N questions per business (0 = all)")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--samples", type=int, default=1, help="code samples per question (majority vote)")
+    ap.add_argument("--min-votes", type=int, default=1, help="abstain unless this many samples agree")
+    ap.add_argument("--workers", type=int, default=1, help="questions answered in parallel (LLM server batches)")
     args = ap.parse_args()
 
     questions = _read_jsonl(os.path.join(args.split, "questions.jsonl"))
@@ -46,25 +51,32 @@ def main():
     sub_path = os.path.join(args.out, "submission.jsonl")
     done = {r["id"] for r in _read_jsonl(sub_path)} if os.path.exists(sub_path) else set()
     llm = agent.LLM()
+    todo = [q for q in questions if q["id"] not in done]
     businesses = {}
-    with open(sub_path, "a", encoding="utf-8") as sub:
-        for i, q in enumerate(questions):
-            if q["id"] in done:
-                continue
-            b = q["business_id"]
-            if b not in businesses:
-                bdir = os.path.join(args.split, "data", b)
-                pk, tables = load_cached(bdir, args.cache)
-                readme_path = os.path.join(bdir, "README.md")
-                readme = open(readme_path, encoding="utf-8").read() if os.path.exists(readme_path) else ""
-                businesses = {b: {"pickle": os.path.abspath(pk), "readme": readme, "profile": profile(tables)}}
-            rec, log = agent.answer(llm, q, businesses[b], rulebook, calendar)
+    for b in sorted({q["business_id"] for q in todo}):  # load/clean each business once, before the threads start
+        bdir = os.path.join(args.split, "data", b)
+        pk, tables = load_cached(bdir, args.cache)
+        readme_path = os.path.join(bdir, "README.md")
+        readme = open(readme_path, encoding="utf-8").read() if os.path.exists(readme_path) else ""
+        businesses[b] = {"pickle": os.path.abspath(pk), "readme": readme, "profile": profile(tables)}
+        del tables
+    lock, n_done = threading.Lock(), [0]
+
+    def work(q):
+        rec, log = agent.answer(llm, q, businesses[q["business_id"]], rulebook, calendar,
+                                samples=args.samples, min_votes=args.min_votes)
+        with open(os.path.join(args.out, "logs", q["id"] + ".json"), "w", encoding="utf-8") as f:
+            json.dump(log, f, ensure_ascii=False, indent=1, default=str)
+        with lock:
             sub.write(json.dumps(rec, ensure_ascii=False) + "\n")
             sub.flush()
-            with open(os.path.join(args.out, "logs", q["id"] + ".json"), "w", encoding="utf-8") as f:
-                json.dump(log, f, ensure_ascii=False, indent=1, default=str)
-            print(f"[{i + 1}/{len(questions)}] {q['id']} {b} {rec['type']} "
-                  f"{json.dumps(rec.get('answer'), ensure_ascii=False)[:60]} {log['elapsed_s']}s", flush=True)
+            n_done[0] += 1
+            print(f"[{n_done[0]}/{len(todo)}] {q['id']} {q['business_id']} {rec['type']} "
+                  f"{json.dumps(rec.get('answer'), ensure_ascii=False)[:60]} votes={log.get('votes')} "
+                  f"{log['elapsed_s']}s", flush=True)
+
+    with open(sub_path, "a", encoding="utf-8") as sub, ThreadPoolExecutor(args.workers) as pool:
+        list(pool.map(work, todo))  # list() re-raises the first worker exception
 
 
 if __name__ == "__main__":

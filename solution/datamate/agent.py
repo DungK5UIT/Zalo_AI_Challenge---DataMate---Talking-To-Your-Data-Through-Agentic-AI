@@ -1,11 +1,14 @@
 """One question -> one answer: prompt the LLM for code, run it, repair once on error, validate, else abstain."""
+import json
 import os
 import re
 import time
+from collections import Counter
 
 from openai import OpenAI
 
 from . import executor, prompt
+from .score import norm_str
 
 TYPES = {"number", "percent", "string", "date", "boolean", "list", "table", "unanswerable"}
 _CODE = re.compile(r"```(?:python|py)?\s*\n(.*?)```", re.S)
@@ -20,10 +23,10 @@ class LLM:
         self.client = OpenAI(base_url=base_url or os.environ.get("DATAMATE_LLM_URL", "http://localhost:11434/v1"),
                              api_key=os.environ.get("DATAMATE_LLM_KEY", "none"), timeout=timeout)
 
-    def chat(self, messages, max_tokens=1500):
+    def chat(self, messages, max_tokens=1500, temperature=0.0, seed=0):
         extra = {"chat_template_kwargs": {"enable_thinking": False}} if os.environ.get("DATAMATE_NO_THINK") else None
-        r = self.client.chat.completions.create(model=self.model, messages=messages, temperature=0.0, seed=0,
-                                                max_tokens=max_tokens, extra_body=extra)
+        r = self.client.chat.completions.create(model=self.model, messages=messages, temperature=temperature,
+                                                seed=seed, max_tokens=max_tokens, extra_body=extra)
         return r.choices[0].message.content or ""
 
 
@@ -87,31 +90,68 @@ def suspicious(rec):
     return None
 
 
-def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1):
-    """Return (submission_record, log_dict). `biz` has pickle path, readme and profile text."""
+def vote_key(rec):
+    """Answers that the scorer would treat as equal get the same key (strings normalised, table rows as a set)."""
+    t, v = rec["type"], rec.get("answer")
+    if t == "string":
+        v = norm_str(v)
+    elif t == "list":
+        v = [norm_str(x) if isinstance(x, str) else x for x in v]
+    elif t == "table":
+        cols = [norm_str(c) for c in v["columns"]]
+        rows = sorted(json.dumps([norm_str(x) if isinstance(x, str) else x for x in r], ensure_ascii=False)
+                      for r in v["rows"])
+        v = [sorted(cols), rows]
+    return json.dumps([t, v], ensure_ascii=False, sort_keys=True)
+
+
+def _attempt(llm, msgs, biz, calendar_path, as_of, temperature, seed, max_repairs):
+    """One sample: generate code, run it, repair on error. Returns (normalised record or None, attempt logs)."""
+    msgs, logs = list(msgs), []
+    for _ in range(max_repairs + 1):
+        reply = llm.chat(msgs, temperature=temperature, seed=seed)
+        code = extract_code(reply)
+        ans, out, err = executor.run(code, biz["pickle"], calendar_path, as_of) if code else (
+            None, "", "no ```python block in reply")
+        norm = normalise(ans) if not err else None
+        if not err and norm is None:
+            err = f"ANSWER invalid for its type: {ans!r}"[:500]
+        logs.append({"seed": seed, "code": code, "stdout": out[-1000:], "error": err[-1000:], "answer": ans})
+        if norm is not None:
+            return norm, logs
+        msgs += [{"role": "assistant", "content": reply},
+                 {"role": "user", "content": prompt.repair_prompt(code, out, err)}]
+    return None, logs
+
+
+def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_votes=1, temperature=0.7):
+    """Return (submission_record, log_dict). `biz` has pickle path, readme and profile text.
+
+    Sample 0 is greedy, the others are seeded samples at `temperature`. The most common answer wins; it is
+    kept only if at least `min_votes` samples agree (else abstain: a wrong answer costs a point).
+    """
     t0 = time.time()
     msgs = [{"role": "system", "content": prompt.system_prompt(rulebook)},
             {"role": "user", "content": prompt.user_prompt(biz["readme"], biz["profile"], q["question"],
                                                            q["as_of_date"])}]
     log = {"id": q["id"], "business_id": q["business_id"], "question": q["question"], "attempts": []}
+    cands = []
+    for k in range(samples):
+        rec, logs = _attempt(llm, msgs, biz, calendar_path, q["as_of_date"], 0.0 if k == 0 else temperature, k,
+                             max_repairs)
+        log["attempts"] += logs
+        if rec is not None and not suspicious(rec):
+            cands.append(rec)
+        elif rec is not None:
+            log.setdefault("gated", []).append(suspicious(rec))
+    log["candidates"] = cands
     rec = None
-    for attempt in range(max_repairs + 1):
-        reply = llm.chat(msgs)
-        code = extract_code(reply)
-        ans, out, err = executor.run(code, biz["pickle"], calendar_path, q["as_of_date"]) if code else (
-            None, "", "no ```python block in reply")
-        norm = normalise(ans) if not err else None
-        if not err and norm is None:
-            err = f"ANSWER invalid for its type: {ans!r}"[:500]
-        log["attempts"].append({"code": code, "stdout": out[-1000:], "error": err[-1000:], "answer": ans})
-        if norm is not None:
-            rec = norm
-            break
-        msgs += [{"role": "assistant", "content": reply},
-                 {"role": "user", "content": prompt.repair_prompt(code, out, err)}]
-    if rec is not None and suspicious(rec):
-        log["gate"] = suspicious(rec)
-        rec = None
+    if cands:
+        counts = Counter(vote_key(c) for c in cands)
+        best, n = counts.most_common(1)[0]
+        log["votes"] = [n, samples]
+        if n >= min_votes:
+            rec = next(c for c in cands if vote_key(c) == best)  # earliest sample, greedy first
     rec = {"id": q["id"], **(rec or {"type": "abstain"})}
     log.update(final=rec, elapsed_s=round(time.time() - t0, 2))
     return rec, log

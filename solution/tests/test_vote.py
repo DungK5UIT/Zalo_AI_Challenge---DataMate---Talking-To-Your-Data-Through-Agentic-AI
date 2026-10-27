@@ -1,0 +1,47 @@
+from datamate import agent
+
+
+class FakeLLM:
+    """Returns one canned reply per seed; the code text is the answer the fake executor will produce."""
+
+    def __init__(self, by_seed):
+        self.by_seed = by_seed
+
+    def chat(self, messages, max_tokens=1500, temperature=0.0, seed=0):
+        return f"```python\n{self.by_seed[seed]}\n```"
+
+
+def _run(by_seed, monkeypatch, **kw):
+    monkeypatch.setattr(agent.executor, "run", lambda code, *a, **k: (eval(code), "", ""))
+    q = {"id": "q1", "business_id": "b", "question": "?", "as_of_date": "2026-01-01"}
+    biz = {"pickle": "", "readme": "", "profile": ""}
+    return agent.answer(FakeLLM(by_seed), q, biz, "", "", samples=len(by_seed), **kw)
+
+
+def num(v):
+    return repr({"type": "number", "answer": v})
+
+
+def test_majority_answer_wins(monkeypatch):
+    rec, log = _run({0: num(5), 1: num(7), 2: num(7)}, monkeypatch)
+    assert rec == {"id": "q1", "type": "number", "answer": 7}
+    assert log["votes"] == [2, 3]
+
+
+def test_abstain_when_too_few_agree(monkeypatch):
+    rec, _ = _run({0: num(5), 1: num(7), 2: num(9)}, monkeypatch, min_votes=2)
+    assert rec == {"id": "q1", "type": "abstain"}
+
+
+def test_zero_answers_do_not_vote(monkeypatch):
+    rec, log = _run({0: num(0), 1: num(0), 2: num(4)}, monkeypatch)
+    assert rec["answer"] == 4 and log["gated"] == ["zero answer", "zero answer"]
+
+
+def test_vote_key_follows_scorer_equality():
+    a = {"type": "string", "answer": "Cty Hoàng-Bình"}
+    b = {"type": "string", "answer": "cty hoàng bình"}
+    assert agent.vote_key(a) == agent.vote_key(b)
+    t1 = {"type": "table", "answer": {"columns": ["A", "B"], "rows": [["x", 1], ["y", 2]]}}
+    t2 = {"type": "table", "answer": {"columns": ["A", "B"], "rows": [["y", 2], ["x", 1]]}}
+    assert agent.vote_key(t1) == agent.vote_key(t2)

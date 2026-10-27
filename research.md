@@ -41,6 +41,7 @@
 | e4_coder14b_awq | 150 câu train (5/shop, seed 7), 3 mẫu: min_votes=1 PA −0.193 · =2 0.000 · **=3 +0.080** (27 đúng/15 sai/108 bỏ) | — | Qwen2.5-Coder-14B-AWQ, L4. Yếu: percent 1/16, list 0/7 |
 
 | e4_qwen3_14b_awq | 150 câu train (cùng mẫu), 3 mẫu: min_votes=1 PA −0.093 · **=2 +0.093** (45/31/74) · =3 +0.093 (26/12/112) | — | Qwen3-14B-AWQ, no-think, L4. Sai ít hơn Coder ở mọi ngưỡng ⇒ chọn Qwen3-14B |
+| e5 (69bfc92) | 150 câu train cùng mẫu, 3 mẫu, Qwen3-14B-AWQ: @1 +0.120 · **@2 +0.227** (61/27/62) · @3 +0.167. Ghép cặp vs e4: @2 Δ **+0.133 ± 0.059** (SE), @1 +0.213 ± 0.072 ⇒ thật (> 2·SE) | — | loader bỏ dòng "Tổng ngày" ở mọi cột, tên bảng theo README + tra tên mềm, KeyError in cột thật, bảng cụm từ → hàm kỳ, luật khách lẻ / tỉ lệ huỷ / kiểu đáp án |
 
 ## §8. Trạng thái để resume (2026-10-27 ~22:55, tạm dừng theo yêu cầu user)
 - Không còn máy Colab nào của phiên này. Log từng câu của e4 (cả 2 model) đã về `runs/e4_*/logs/`.

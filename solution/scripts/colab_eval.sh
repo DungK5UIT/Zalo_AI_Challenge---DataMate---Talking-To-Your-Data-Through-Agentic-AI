@@ -3,7 +3,7 @@
 #   bash solution/scripts/colab_eval.sh <tag> <per_biz> <model> [<model> ...]
 # Env: SAMPLES (code samples per question, default 1), WORKERS (parallel questions, default 8),
 #      TRAIN=0 skips the train sample,
-#      PUBLIC=1 also answers the whole public test (needs public_test/public_test next to train/).
+#      PUBLIC=1 also answers the public test (SHARD=i/n: only part i of n) (needs public_test/public_test next to train/).
 # Results: runs/<tag>_<model-short>/{submission.jsonl,logs/,score.txt[,vote_sweep.txt]}
 #          runs/<tag>_<model-short>_public/{submission.jsonl,logs/}
 set -u
@@ -37,8 +37,8 @@ for MODEL in "$@"; do
       --questions ../train/train/questions.jsonl | tee ../$OUT/score.txt \
       && python scripts/vote_sweep.py ../train/train/answers.jsonl ../$OUT | tee ../$OUT/vote_sweep.txt)
   if [ "$PUBLIC" = "1" ]; then
-    (cd solution && python predict.py --split ../public_test/public_test --out ../${OUT}_public \
-        --cache /tmp/dm_cache --samples "$SAMPLES" --workers "$WORKERS")
+    (cd solution && python predict.py --split ../public_test/public_test --out ../${OUT}_public${SHARD:+_${SHARD%/*}} \
+        --cache /tmp/dm_cache --samples "$SAMPLES" --workers "$WORKERS" ${SHARD:+--shard $SHARD})
   fi
   kill $PID; wait $PID 2>/dev/null; sleep 5
 done

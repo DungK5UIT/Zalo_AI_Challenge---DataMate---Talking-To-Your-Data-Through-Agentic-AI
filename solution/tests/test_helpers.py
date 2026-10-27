@@ -31,6 +31,12 @@ def test_last_n_days_includes_today():
     assert H.last_n_days(7, "2025-10-25") == (TS("2025-10-19"), TS("2025-10-26"))
 
 
+def test_next_n_days_starts_on_the_day_and_before_is_the_window_right_before():
+    p = H.next_n_days(7, "2026-01-24")
+    assert p == (TS("2026-01-24"), TS("2026-01-31"))
+    assert H.before(p) == (TS("2026-01-17"), TS("2026-01-24"))
+
+
 def test_in_period_handles_times_of_day():
     s = pd.Series([TS("2025-05-31 23:59"), TS("2025-06-01 00:00")])
     assert H.in_period(s, H.month(2025, 5)).tolist() == [True, False]

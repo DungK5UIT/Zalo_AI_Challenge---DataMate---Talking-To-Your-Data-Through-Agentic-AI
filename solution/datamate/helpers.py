@@ -89,6 +89,12 @@ def last_n_days(n, as_of):
     return a - pd.Timedelta(days=int(n) - 1), a + DAY
 
 
+def next_n_days(n, d):
+    """N consecutive days starting on day d (d included): 'N ngày kể từ D'."""
+    a = pd.Timestamp(d).normalize()
+    return a, a + pd.Timedelta(days=int(n))
+
+
 def year_to_date(as_of):
     a = pd.Timestamp(as_of).normalize()
     return pd.Timestamp(a.year, 1, 1), a + DAY

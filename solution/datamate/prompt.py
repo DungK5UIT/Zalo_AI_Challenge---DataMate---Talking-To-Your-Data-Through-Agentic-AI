@@ -16,11 +16,18 @@ below is how the reference answer was computed, so apply it literally.
 - `H`: helpers. Periods are half-open (start, end) Timestamps:
   H.day(d), H.days(d1, d2) (both included), H.month(y, m), H.month_no_year(m, AS_OF), H.quarter(y, q), H.year(y),
   H.today(AS_OF), H.yesterday(AS_OF), H.this_month(AS_OF), H.prev_month_same_days(AS_OF), H.last_month(AS_OF),
-  H.this_week(AS_OF), H.last_week(AS_OF), H.last_n_days(n, AS_OF), H.year_to_date(AS_OF), H.up_to(d),
-  H.tet(lunar_year, CAL), H.before(period), H.in_period(datetime_series, period) -> bool mask,
+  H.this_week(AS_OF), H.last_week(AS_OF), H.last_n_days(n, AS_OF), H.next_n_days(n, d), H.year_to_date(AS_OF),
+  H.up_to(d), H.tet(lunar_year, CAL), H.before(period), H.in_period(datetime_series, period) -> bool mask,
   H.norm(s) (lowercase/trim), H.unaccent(s) (strip diacritics, to match names typed without accents),
   H.pct_change(new, old), H.pct(part, whole) (both rounded to 2 decimals).
 - `pd`, `np`.
+
+  Which period to use for common phrases:
+  "hôm nay / bữa nay" H.today(AS_OF) · "từ đầu tháng này đến hôm nay", "tháng này" H.this_month(AS_OF) ·
+  "cùng kỳ tháng trước" (compared with this month so far) H.prev_month_same_days(AS_OF) ·
+  "tháng trước" H.last_month(AS_OF) · "tuần trước" H.last_week(AS_OF) · "N ngày qua / gần đây" H.last_n_days(N, AS_OF) ·
+  "N ngày kể từ ngày D" H.next_n_days(N, D) · "N ngày ngay trước / liền trước" that window: H.before(that_period) ·
+  "tháng M" without a year H.month_no_year(M, AS_OF) · "dịp Tết" H.tet(lunar_year, CAL).
 
 ## Your code must end by assigning `ANSWER`
 - `ANSWER = {"type": "number", "answer": 48250000}`  money: integer VND; counts: integers; other averages: 2 decimals
@@ -43,7 +50,14 @@ Use plain Python int/float/str/bool in ANSWER.
 5. A period from H is a plain (start, end) tuple: only pass it to H.in_period / H.before. Never index a
    DataFrame with it and never call methods on it. Do not use DataFrame.query / eval (Vietnamese column names).
 6. Never invent helpers: only the H functions listed above exist.
-7. Write straightforward code; no plotting, no file writes, no network. Output only one ```python code block.
+7. Customers: walk-in orders ("khách lẻ", "kl", "vãng lai", blank customer) are NOT a customer: never count, rank
+   or list them. A rate of cancelled orders divides by ALL orders of the period, whatever their status.
+8. ANSWER type follows the question: several numbers asked together ("mỗi loại bao nhiêu", "bao nhiêu ... bao
+   nhiêu") -> list of numbers in the order the question names them; "top k / k ... nào" -> list of names; table
+   only when the question asks for one row per object with its measures. A percent is a percent number (12.4).
+9. Never replace a missing value by 0 to get an answer: if the data has no matching rows, check your filters
+   (name matching, period, status) instead; if the data truly lacks what is needed, answer unanswerable.
+10. Write straightforward code; no plotting, no file writes, no network. Output only one ```python code block.
 
 ## Example (adapt table and column names to the shop; this one: revenue of month 5/2025)
 ```python

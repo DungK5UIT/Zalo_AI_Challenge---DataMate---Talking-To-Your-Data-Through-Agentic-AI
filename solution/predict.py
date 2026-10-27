@@ -33,6 +33,7 @@ def main():
     ap.add_argument("--samples", type=int, default=1, help="code samples per question (majority vote)")
     ap.add_argument("--min-votes", type=int, default=1, help="abstain unless this many samples agree")
     ap.add_argument("--workers", type=int, default=1, help="questions answered in parallel (LLM server batches)")
+    ap.add_argument("--shard", default="", help="i/n: answer only part i of n (split a run over machines)")
     args = ap.parse_args()
 
     questions = _read_jsonl(os.path.join(args.split, "questions.jsonl"))
@@ -42,6 +43,16 @@ def main():
             by[q["business_id"]].append(q)
         rng = random.Random(args.seed)
         questions = [q for b in sorted(by) for q in rng.sample(by[b], min(args.per_biz, len(by[b])))]
+    if args.shard:  # "i/n": this machine answers the businesses of part i (whole businesses, balanced by count)
+        i, n = map(int, args.shard.split("/"))
+        counts = defaultdict(int)
+        for q in questions:
+            counts[q["business_id"]] += 1
+        load, part = [0] * n, {}
+        for b in sorted(counts, key=lambda b: (-counts[b], b)):
+            k = load.index(min(load))
+            part[b], load[k] = k, load[k] + counts[b]
+        questions = [q for q in questions if part[q["business_id"]] == i]
     questions.sort(key=lambda q: q["business_id"])  # load each business once
     with open(os.path.join(args.split, "rulebook.md"), encoding="utf-8") as f:
         rulebook = f.read()

@@ -13,6 +13,24 @@ from .score import norm_str
 TYPES = {"number", "percent", "string", "date", "boolean", "list", "table", "unanswerable"}
 _CODE = re.compile(r"```(?:python|py)?\s*\n(.*?)```", re.S)
 _DATE = re.compile(r"^\d{4}-\d{2}(-\d{2})?$")
+_MONTH_TEXT = re.compile(r"^(?:tháng\s*)?(\d{1,2})\s*[/\-.]\s*(\d{4})$", re.I)
+_DAY_TEXT = re.compile(r"^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4})$")
+
+
+def _as_date(v):
+    """'7/2025', 'tháng 07/2025' -> '2025-07'; '15/08/2026' -> '2026-08-15' (rulebook date format); else None."""
+    if not isinstance(v, str):
+        return None
+    v = v.strip()
+    if _DATE.match(v):
+        return v
+    m = _MONTH_TEXT.match(v)
+    if m and 1 <= int(m[1]) <= 12:
+        return f"{m[2]}-{int(m[1]):02d}"
+    m = _DAY_TEXT.match(v)
+    if m and 1 <= int(m[2]) <= 12 and 1 <= int(m[1]) <= 31:
+        return f"{m[3]}-{int(m[2]):02d}-{int(m[1]):02d}"
+    return None
 
 
 class LLM:
@@ -51,6 +69,8 @@ def normalise(ans):
     if not isinstance(ans, dict) or ans.get("type") not in TYPES:
         return None
     t, v = ans["type"], ans.get("answer")
+    if t in ("string", "date") and _as_date(v):  # a month or day written as text is a date answer
+        t, v = "date", _as_date(v)
     if t == "unanswerable":
         out = {"type": t}
         if isinstance(ans.get("reason"), str):

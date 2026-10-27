@@ -56,3 +56,11 @@ def test_unanswerable_verdicts_do_not_vote(monkeypatch):
     una = repr({"type": "unanswerable", "reason": "no data"})
     rec, log = _run({0: una, 1: una, 2: num(4)}, monkeypatch, min_votes=2)
     assert rec == {"id": "q1", "type": "abstain"} and log["gated"] == ["unanswerable verdict"] * 2
+
+
+def test_month_or_day_written_as_text_becomes_a_date():
+    assert agent.normalise({"type": "string", "answer": "7/2025"}) == {"type": "date", "answer": "2025-07"}
+    assert agent.normalise({"type": "string", "answer": "tháng 07/2025"}) == {"type": "date", "answer": "2025-07"}
+    assert agent.normalise({"type": "date", "answer": "15/08/2026"}) == {"type": "date", "answer": "2026-08-15"}
+    assert agent.normalise({"type": "string", "answer": "Cty 7/2025 Bình"}) == {"type": "string",
+                                                                                 "answer": "Cty 7/2025 Bình"}

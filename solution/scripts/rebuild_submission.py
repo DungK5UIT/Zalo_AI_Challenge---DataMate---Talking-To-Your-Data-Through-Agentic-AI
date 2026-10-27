@@ -14,11 +14,12 @@ import sys
 from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from datamate.agent import suspicious, vote_key  # noqa: E402
+from datamate.agent import normalise, suspicious, vote_key  # noqa: E402
 
 
 def decide(log, min_votes):
-    cands = [c for c in log.get("candidates") or [] if not suspicious(c)]  # same gate as the agent today
+    cands = [normalise(c) for c in log.get("candidates") or []]  # today's format rules and gate, also for old logs
+    cands = [c for c in cands if c is not None and not suspicious(c)]
     if cands:
         best, n = Counter(vote_key(c) for c in cands).most_common(1)[0]
         if n >= min_votes:

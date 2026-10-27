@@ -23,14 +23,17 @@ class LLM:
         self.client = OpenAI(base_url=base_url or os.environ.get("DATAMATE_LLM_URL", "http://localhost:11434/v1"),
                              api_key=os.environ.get("DATAMATE_LLM_KEY", "none"), timeout=timeout)
 
-    def chat(self, messages, max_tokens=1500, temperature=0.0, seed=0):
+    def chat(self, messages, max_tokens=None, temperature=0.0, seed=0):
+        # Qwen3 thinks before answering unless DATAMATE_NO_THINK is set; thinking needs a larger token budget.
         extra = {"chat_template_kwargs": {"enable_thinking": False}} if os.environ.get("DATAMATE_NO_THINK") else None
+        max_tokens = max_tokens or int(os.environ.get("DATAMATE_MAX_TOKENS", "1500"))
         r = self.client.chat.completions.create(model=self.model, messages=messages, temperature=temperature,
                                                 seed=seed, max_tokens=max_tokens, extra_body=extra)
         return r.choices[0].message.content or ""
 
 
 def extract_code(text):
+    text = text.rpartition("</think>")[2] if "</think>" in text else text  # drafts inside the reasoning are not the answer
     blocks = _CODE.findall(text)
     return max(blocks, key=len) if blocks else ""
 

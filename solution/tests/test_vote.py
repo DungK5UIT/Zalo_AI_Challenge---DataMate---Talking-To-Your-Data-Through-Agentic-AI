@@ -45,3 +45,8 @@ def test_vote_key_follows_scorer_equality():
     t1 = {"type": "table", "answer": {"columns": ["A", "B"], "rows": [["x", 1], ["y", 2]]}}
     t2 = {"type": "table", "answer": {"columns": ["A", "B"], "rows": [["y", 2], ["x", 1]]}}
     assert agent.vote_key(t1) == agent.vote_key(t2)
+
+
+def test_extract_code_ignores_drafts_inside_thinking():
+    reply = "<think>try ```python\nx = 1 + 1 + 1 + 1 + 1 + 1\n```</think>\nFinal:\n```python\nx = 2\n```"
+    assert agent.extract_code(reply).strip() == "x = 2"

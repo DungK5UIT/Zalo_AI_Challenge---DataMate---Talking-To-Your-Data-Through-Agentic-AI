@@ -19,7 +19,9 @@ below is how the reference answer was computed, so apply it literally.
   H.this_week(AS_OF), H.last_week(AS_OF), H.last_n_days(n, AS_OF), H.next_n_days(n, d), H.year_to_date(AS_OF),
   H.up_to(d), H.tet(lunar_year, CAL), H.before(period), H.in_period(datetime_series, period) -> bool mask,
   H.norm(s) (lowercase/trim), H.unaccent(s) (strip diacritics, to match names typed without accents),
-  H.pct_change(new, old), H.pct(part, whole) (both rounded to 2 decimals).
+  H.pct_change(new, old), H.pct(part, whole) (both rounded to 2 decimals),
+  H.order_status(series) -> "cancelled" / "returned" / "ok" for status values written any way
+  ("Không giao được" = cancelled, "Hoàn trả" = returned), H.is_sale(series) -> bool mask of "ok" orders.
 - `pd`, `np`.
 
   Questions are typed like chat messages: abbreviations (hnay = hôm nay, hqua = hôm qua, dthu = doanh thu,
@@ -46,9 +48,10 @@ Use plain Python int/float/str/bool in ANSWER.
 ## How to work
 1. Read the shop README and table profile; identify which tables/columns hold orders, lines, status, customers,
    products, units, purchases, payments.
-2. Status values are written in many ways (e.g. "Đã hủy", "huỷ", "cancel"): compare with H.norm / substring
-   checks over the actual distinct values shown in the profile. Remember Vietnamese "hủy" and "huỷ" are the same word.
-3. A returned or cancelled order is excluded as a WHOLE order from revenue/quantity counts (rulebook §1).
+2. Status values are written in many ways (e.g. "Đã hủy", "Không giao được", "cancel", "Hoàn trả"): classify
+   them with H.order_status / H.is_sale, never with your own list of words.
+3. Every revenue, order count, quantity sold or best-seller question applies the status filter, even when the
+   question does not mention status: a returned or cancelled order is excluded as a WHOLE order (rulebook §1).
 4. Match product/customer names from the question to the data tolerantly (H.unaccent, substring) but answer
    with the name exactly as in the data.
 5. A period from H is a plain (start, end) tuple: only pass it to H.in_period / H.before. Never index a
@@ -70,8 +73,7 @@ L = T["<line-level sales table>"].copy()
 order_cols = ["<order code>", "<order status>", "<customer>", "<order date>"]
 L[order_cols] = L[order_cols].ffill()        # only when order info is blank on later lines of an order
 L = L.drop_duplicates()                      # identical lines of the same order: count once
-st = L["<order status>"].map(H.norm)
-bad = L.loc[st.str.contains("hủy|huỷ|trả|hoàn hàng"), "<order code>"].unique()  # cancelled or returned
+bad = L.loc[~H.is_sale(L["<order status>"]), "<order code>"].unique()  # cancelled or returned
 L = L[~L["<order code>"].isin(bad)]          # drop the WHOLE order
 L = L[H.in_period(L["<order date>"], H.month(2025, 5))]
 ANSWER = {"type": "number", "answer": int(round(L["<line amount after line discount>"].sum()))}
@@ -80,8 +82,7 @@ When orders and lines are separate tables, the ORDERS table decides which orders
 channel); every sum over the LINES table must then be restricted to those orders:
 ```python
 O = T["<orders table>"]
-st = O["<order status>"].map(H.norm)
-O = O[~st.str.contains("hủy|huỷ|trả|hoàn hàng") & H.in_period(O["<order date>"], H.month(2025, 3))]
+O = O[H.is_sale(O["<order status>"]) & H.in_period(O["<order date>"], H.month(2025, 3))]
 L = T["<order lines table>"]
 L = L[L["<order code>"].isin(O["<order code>"])]       # lines of the kept orders only
 ANSWER = {"type": "number", "answer": int(round(L["<line amount after line discount>"].sum()))}

@@ -2,6 +2,7 @@
 
 Every period is a half-open pair (start, end): start <= t < end, so datetime columns with hours work.
 """
+import re
 import unicodedata
 
 import pandas as pd
@@ -194,3 +195,25 @@ def pct_change(new, old):
 
 def pct(part, whole):
     return round(part / whole * 100, 2)
+
+
+_CANCELLED = re.compile(r"\bhuy\b|cancel|khong giao duoc|giao (that bai|khong thanh cong)|that bai|tu choi|failed")
+_RETURNED = re.compile(r"tra hang|hang tra|tra lai|khach tra|doi tra|hoan tra|hoan hang|hoan tien|return|refund")
+
+
+def order_status(s):
+    """'cancelled' / 'returned' / 'ok' for a status value written any way ("Không giao được" is a cancelled
+    order, "Hoàn trả" a return, "Đã hoàn thành" ok); blank -> 'ok'. Works on a Series too."""
+    if isinstance(s, (pd.Series, pd.Index)):
+        return s.map(order_status)
+    k = unaccent(s)
+    if _CANCELLED.search(k):
+        return "cancelled"
+    if _RETURNED.search(k):
+        return "returned"
+    return "ok"
+
+
+def is_sale(s):
+    """True for orders that count in revenue / order counts / quantities sold (not cancelled, not returned)."""
+    return order_status(s) == "ok"

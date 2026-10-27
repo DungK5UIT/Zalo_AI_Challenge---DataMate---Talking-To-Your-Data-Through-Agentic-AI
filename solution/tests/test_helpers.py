@@ -70,3 +70,12 @@ def test_norm_and_unaccent_work_on_series():
     s = pd.Series(["Đã  HỦY", None])
     assert H.norm(s).tolist() == ["đã hủy", ""]
     assert H.unaccent(s).str.contains("da huy").tolist() == [True, False]
+
+
+def test_order_status_reads_every_way_shops_write_it():
+    cases = {"Đã hoàn thành": "ok", "Đang vận chuyển": "ok", "Chờ giao": "ok", "completed": "ok", None: "ok",
+             "Đã huỷ": "cancelled", "hủy đơn": "cancelled", "Không giao được": "cancelled", "cancel": "cancelled",
+             "Hoàn trả": "returned", "hàng trả về": "returned", "Đã hoàn hàng": "returned", "returned": "returned"}
+    for value, want in cases.items():
+        assert H.order_status(value) == want, value
+    assert H.is_sale(pd.Series(["Đã hoàn thành", "Không giao được", "Đổi trả"])).tolist() == [True, False, False]

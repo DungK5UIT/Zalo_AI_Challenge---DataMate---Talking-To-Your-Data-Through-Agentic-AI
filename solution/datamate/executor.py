@@ -21,6 +21,11 @@ if not hasattr(pd.DataFrame, "append"):  # removed in pandas 2; models still wri
     pd.DataFrame.append = lambda self, other, ignore_index=False, **kw: pd.concat(
         [self, pd.DataFrame([other]) if isinstance(other, dict) else other], ignore_index=ignore_index)
 
+_contains = pd.core.strings.accessor.StringMethods.contains
+def _contains_na_false(self, pat, case=True, flags=0, na=False, regex=True):  # blank cells must not break a mask
+    return _contains(self, pat, case=case, flags=flags, na=na, regex=regex)
+pd.core.strings.accessor.StringMethods.contains = _contains_na_false
+
 from datamate.tables import Tables
 
 job = json.loads(sys.stdin.read())

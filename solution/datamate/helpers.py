@@ -165,8 +165,11 @@ def prev_period(period):
 
 
 def in_period(series, period):
-    """Boolean mask: datetime series inside the half-open period."""
+    """Boolean mask: datetime series inside the half-open period. Also takes (period_a, period_b): from the start
+    of the first to the end of the second, as code writes (H.month(2025, 1), H.month(2025, 3))."""
     s, e = period
+    s = s.start if isinstance(s, Period) else s
+    e = e.end if isinstance(e, Period) else e
     return (series >= s) & (series < e)
 
 

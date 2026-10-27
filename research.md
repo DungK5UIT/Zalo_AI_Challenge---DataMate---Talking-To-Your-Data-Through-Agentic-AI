@@ -42,6 +42,9 @@
 
 | e4_qwen3_14b_awq | 150 câu train (cùng mẫu), 3 mẫu: min_votes=1 PA −0.093 · **=2 +0.093** (45/31/74) · =3 +0.093 (26/12/112) | — | Qwen3-14B-AWQ, no-think, L4. Sai ít hơn Coder ở mọi ngưỡng ⇒ chọn Qwen3-14B |
 | e5 (69bfc92) | 150 câu train cùng mẫu, 3 mẫu, Qwen3-14B-AWQ: @1 +0.120 · **@2 +0.227** (61/27/62) · @3 +0.167. Ghép cặp vs e4: @2 Δ **+0.133 ± 0.059** (SE), @1 +0.213 ± 0.072 ⇒ thật (> 2·SE) | — | loader bỏ dòng "Tổng ngày" ở mọi cột, tên bảng theo README + tra tên mềm, KeyError in cột thật, bảng cụm từ → hàm kỳ, luật khách lẻ / tỉ lệ huỷ / kiểu đáp án |
+| e5 + cổng unanswerable | mô phỏng trên log e5: @2 **+0.253** (e4 tương tự 0.093 → 0.107) | — | b0c4447: model nói unanswerable 0/15 lần đúng ⇒ không cho bỏ phiếu |
+| e7 (b2ac281) | 150 câu, 3 mẫu: @1 +0.160 · **@2 +0.260** (72/33/45) · @3 +0.173. Ghép cặp vs e5 (có cổng): @2 Δ +0.007 ± 0.060 ⇒ **nhiễu** (31 thắng/29 thua) | — | ví dụ 2 bảng, viết tắt chat, 3 dòng mẫu trong profile, helper chịu dùng sai. Trả lời nhiều hơn (45 bỏ vs 62) nhưng sai cũng nhiều hơn |
+| gộp mẫu (mô phỏng) | e5+e7 = 6 mẫu: @3 **+0.307** (102 câu trả lời) · e4+e5+e7 = 9 mẫu: @4 **+0.320** | — | thêm mẫu giúp; ngưỡng tốt ≈ 40–50% số mẫu (chọn trên chính 150 câu ⇒ hơi lạc quan). Thời gian: 6 mẫu vẫn vừa 6 giờ trên 2×5090 |
 
 ## §8. Trạng thái để resume (2026-10-28 ~01:40, chạy qua đêm)
 Colab (driver `kit/colab_run.py` nền trên laptop; kết quả kéo về `../_stage_*/runs/` rồi chuyển sang `runs/`):

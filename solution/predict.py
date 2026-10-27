@@ -55,7 +55,11 @@ def main():
     businesses = {}
     for b in sorted({q["business_id"] for q in todo}):  # load/clean each business once, before the threads start
         bdir = os.path.join(args.split, "data", b)
-        pk, tables = load_cached(bdir, args.cache)
+        try:
+            pk, tables = load_cached(bdir, args.cache)
+        except Exception as e:  # its questions abstain (see work) instead of the whole run failing
+            print(f"[load] {b} failed: {type(e).__name__}: {e}", flush=True)
+            continue
         readme_path = os.path.join(bdir, "README.md")
         readme = open(readme_path, encoding="utf-8").read() if os.path.exists(readme_path) else ""
         businesses[b] = {"pickle": os.path.abspath(pk), "readme": readme, "profile": profile(tables)}
@@ -63,8 +67,12 @@ def main():
     lock, n_done = threading.Lock(), [0]
 
     def work(q):
-        rec, log = agent.answer(llm, q, businesses[q["business_id"]], rulebook, calendar,
-                                samples=args.samples, min_votes=args.min_votes)
+        try:
+            rec, log = agent.answer(llm, q, businesses[q["business_id"]], rulebook, calendar,
+                                    samples=args.samples, min_votes=args.min_votes)
+        except Exception as e:  # one broken question (LLM timeout, bad data) must not stop the other answers
+            rec = {"id": q["id"], "type": "abstain"}
+            log = {"id": q["id"], "final": rec, "error": f"{type(e).__name__}: {e}", "elapsed_s": None}
         with open(os.path.join(args.out, "logs", q["id"] + ".json"), "w", encoding="utf-8") as f:
             json.dump(log, f, ensure_ascii=False, indent=1, default=str)
         with lock:

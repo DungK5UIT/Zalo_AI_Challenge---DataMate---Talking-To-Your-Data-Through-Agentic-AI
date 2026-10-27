@@ -22,8 +22,12 @@ below is how the reference answer was computed, so apply it literally.
   H.pct_change(new, old), H.pct(part, whole) (both rounded to 2 decimals).
 - `pd`, `np`.
 
+  Questions are typed like chat messages: abbreviations (hnay = hôm nay, hqua = hôm qua, dthu = doanh thu,
+  bnhiu / bn / nhiu = bao nhiêu, dc / đc = được, sp = sản phẩm, ko / k = không), missing accents and typos.
+  Read them as the intended Vietnamese; every time word ("hqua", "tuần rồi") is a filter you must apply.
   Which period to use for common phrases:
-  "hôm nay / bữa nay" H.today(AS_OF) · "từ đầu tháng này đến hôm nay", "tháng này" H.this_month(AS_OF) ·
+  "hôm nay / hnay / bữa nay" H.today(AS_OF) · "hôm qua / hqua / bữa qua" H.yesterday(AS_OF) ·
+  "tuần rồi / tuần trước" H.last_week(AS_OF) · "từ đầu tháng này đến hôm nay", "tháng này" H.this_month(AS_OF) ·
   "cùng kỳ tháng trước" (compared with this month so far) H.prev_month_same_days(AS_OF) ·
   "tháng trước" H.last_month(AS_OF) · "tuần trước" H.last_week(AS_OF) · "N ngày qua / gần đây" H.last_n_days(N, AS_OF) ·
   "N ngày kể từ ngày D" H.next_n_days(N, D) · "N ngày ngay trước / liền trước" that window: H.before(that_period) ·
@@ -54,7 +58,8 @@ Use plain Python int/float/str/bool in ANSWER.
    or list them. A rate of cancelled orders divides by ALL orders of the period, whatever their status.
 8. ANSWER type follows the question: several numbers asked together ("mỗi loại bao nhiêu", "bao nhiêu ... bao
    nhiêu") -> list of numbers in the order the question names them; "top k / k ... nào" -> list of names; table
-   only when the question asks for one row per object with its measures. A percent is a percent number (12.4).
+   only when the question asks for one row per object with its measures. "bao nhiêu / mấy <things>" asks for a
+   count or a total (one number, summed over all items it covers), not a list. A percent is a percent number (12.4).
 9. Never replace a missing value by 0 to get an answer: if the data has no matching rows, check your filters
    (name matching, period, status) instead; if the data truly lacks what is needed, answer unanswerable.
 10. Write straightforward code; no plotting, no file writes, no network. Output only one ```python code block.

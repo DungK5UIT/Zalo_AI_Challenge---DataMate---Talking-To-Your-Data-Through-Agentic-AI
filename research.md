@@ -43,16 +43,10 @@
 | e4_qwen3_14b_awq | 150 câu train (cùng mẫu), 3 mẫu: min_votes=1 PA −0.093 · **=2 +0.093** (45/31/74) · =3 +0.093 (26/12/112) | — | Qwen3-14B-AWQ, no-think, L4. Sai ít hơn Coder ở mọi ngưỡng ⇒ chọn Qwen3-14B |
 | e5 (69bfc92) | 150 câu train cùng mẫu, 3 mẫu, Qwen3-14B-AWQ: @1 +0.120 · **@2 +0.227** (61/27/62) · @3 +0.167. Ghép cặp vs e4: @2 Δ **+0.133 ± 0.059** (SE), @1 +0.213 ± 0.072 ⇒ thật (> 2·SE) | — | loader bỏ dòng "Tổng ngày" ở mọi cột, tên bảng theo README + tra tên mềm, KeyError in cột thật, bảng cụm từ → hàm kỳ, luật khách lẻ / tỉ lệ huỷ / kiểu đáp án |
 
-## §8. Trạng thái để resume (2026-10-27 ~22:55, tạm dừng theo yêu cầu user)
-- Không còn máy Colab nào của phiên này. Log từng câu của e4 (cả 2 model) đã về `runs/e4_*/logs/`.
-- Lần chạy public (Coder-14B) **mất**: máy Colab biến mất sau 17/1000 câu (laptop mất kết nối khi di chuyển).
-  Cũng thấy public chậm: ~137 s/câu trên L4 (prompt public dài hơn train: trung vị 31k vs 25k ký tự).
-
-Bước tiếp:
-1. Đọc `runs/e4_Qwen3-14B/logs` các câu percent/list sai, sửa prompt/helper. Nghi: prompt mẫu dạy "bỏ đơn huỷ/trả"
-   nên model bỏ luôn ở mẫu số tỉ lệ huỷ (rulebook: mẫu số = mọi đơn, mọi trạng thái); top-k theo số lượng đơn vị
-   cơ bản, bỏ "Phí phục vụ", hoà → mã tăng.
-2. Chạy public bằng Qwen3-14B, 3 mẫu. Nên xin A100 (L4 ~4 giờ+); để laptop cắm sạc, không sleep suốt lúc chạy.
-   Rồi `python scripts/rebuild_submission.py <run_public> --min-votes 2 --out ../submissions/v1.jsonl`
-   → báo user file nộp (KHÔNG tự nộp).
-3. Docker (`Dockerfile`, `predict.sh` ở gốc repo, chưa commit, chưa build thử).
+## §8. Trạng thái để resume (2026-10-28 ~01:40, chạy qua đêm)
+Colab (driver `kit/colab_run.py` nền trên laptop; kết quả kéo về `../_stage_*/runs/` rồi chuyển sang `runs/`):
+- `stage-pub-dm-p2a` / `stage-pub-dm-p2b` (L4): public test 2 shard, code 69bfc92 (= e5), Qwen3-14B-AWQ, 3 mẫu
+  → `../_stage_pub/runs/p2_Qwen3-14B_public_{0,1}/`. Log `work/colab_p2{a,b}.log`. Ước xong ~02:45.
+  Dựng bản nộp: `python scripts/rebuild_submission.py <shard> --min-votes 2` cho từng shard rồi nối → `submissions/v1.jsonl`.
+- `stage-datamate-dm-e7` (L4): 150 câu train, code b2ac281 (mọi sửa tới giờ) → so ghép cặp với e5.
+Thí nghiệm kế: e8 = THINK=1 (Qwen3 suy nghĩ, 8000 token) trên cùng 150 câu.

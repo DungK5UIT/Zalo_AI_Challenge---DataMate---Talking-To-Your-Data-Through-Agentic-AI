@@ -50,3 +50,9 @@ def test_vote_key_follows_scorer_equality():
 def test_extract_code_ignores_drafts_inside_thinking():
     reply = "<think>try ```python\nx = 1 + 1 + 1 + 1 + 1 + 1\n```</think>\nFinal:\n```python\nx = 2\n```"
     assert agent.extract_code(reply).strip() == "x = 2"
+
+
+def test_unanswerable_verdicts_do_not_vote(monkeypatch):
+    una = repr({"type": "unanswerable", "reason": "no data"})
+    rec, log = _run({0: una, 1: una, 2: num(4)}, monkeypatch, min_votes=2)
+    assert rec == {"id": "q1", "type": "abstain"} and log["gated"] == ["unanswerable verdict"] * 2

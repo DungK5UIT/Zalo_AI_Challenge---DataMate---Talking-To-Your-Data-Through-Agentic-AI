@@ -84,6 +84,8 @@ def normalise(ans):
 def suspicious(rec):
     """Answers that are almost never correct in train (4 of 2462 numeric references are 0): abstain instead."""
     t, v = rec["type"], rec.get("answer")
+    if t == "unanswerable":  # 0 of 15 model "unanswerable" verdicts were right on train (e4+e5); base rate 2.3%
+        return "unanswerable verdict"
     if t in ("number", "percent") and v == 0:
         return "zero answer"
     if t == "list" and not v:

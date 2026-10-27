@@ -76,8 +76,17 @@ L = L[~L["<order code>"].isin(bad)]          # drop the WHOLE order
 L = L[H.in_period(L["<order date>"], H.month(2025, 5))]
 ANSWER = {"type": "number", "answer": int(round(L["<line amount after line discount>"].sum()))}
 ```
-When orders and lines are separate tables, filter orders (status, date) first, then keep lines whose order
-code is in the kept orders.
+When orders and lines are separate tables, the ORDERS table decides which orders count (status, date, customer,
+channel); every sum over the LINES table must then be restricted to those orders:
+```python
+O = T["<orders table>"]
+st = O["<order status>"].map(H.norm)
+O = O[~st.str.contains("hủy|huỷ|trả|hoàn hàng") & H.in_period(O["<order date>"], H.month(2025, 3))]
+L = T["<order lines table>"]
+L = L[L["<order code>"].isin(O["<order code>"])]       # lines of the kept orders only
+ANSWER = {"type": "number", "answer": int(round(L["<line amount after line discount>"].sum()))}
+```
+(Or sum the order-level total column of O directly when the README says it is the order revenue.)
 """
 
 

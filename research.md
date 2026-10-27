@@ -40,19 +40,18 @@
 | v0_smoke | PA −0.400 (30 câu, 1 câu/shop; đúng 0, abstain 18, sai 12) | — | qwen2.5-coder:7b Q4 (Ollama, RTX 4060), sinh code 1 lần + sửa 1 lần. Lỗi chính: dùng sai helper kỳ, không loại đơn huỷ/trả, trả 0 |
 | e4_coder14b_awq | 150 câu train (5/shop, seed 7), 3 mẫu: min_votes=1 PA −0.193 · =2 0.000 · **=3 +0.080** (27 đúng/15 sai/108 bỏ) | — | Qwen2.5-Coder-14B-AWQ, L4. Yếu: percent 1/16, list 0/7 |
 
-## §8. Trạng thái để resume (2026-10-27 ~21:40, tạm dừng theo yêu cầu user)
-Đang chạy trên Colab (driver `kit/colab_run.py` chạy nền trên laptop — laptop sleep/mất mạng ⇒ driver chết,
-máy Colab vẫn chạy nhưng KHÔNG kéo được kết quả về; khi đó `colab stop -s <tên>` cho khỏi tốn CU rồi chạy lại):
-- `stage-datamate-dm-e4` (L4): model 2 Qwen3-14B-AWQ trên 150 câu train → `runs/e4_Qwen3-14B/`
-  (+ log từng câu của model 1 ở `runs/e4_Qwen2.5-Coder-14B-Instruct/`). Log: `work/colab_e4.log`.
-- `stage-pub-dm-pub1` (L4): 1000 câu public, Coder-14B-AWQ, 3 mẫu → `runs/p1_Qwen2.5-Coder-14B-Instruct_public/`
-  (driver chạy từ `_stage_pub`, kết quả về `../_stage_pub/runs/`). Log: `work/colab_pub1.log`. Ước xong ~01:00.
+| e4_qwen3_14b_awq | 150 câu train (cùng mẫu), 3 mẫu: min_votes=1 PA −0.093 · **=2 +0.093** (45/31/74) · =3 +0.093 (26/12/112) | — | Qwen3-14B-AWQ, no-think, L4. Sai ít hơn Coder ở mọi ngưỡng ⇒ chọn Qwen3-14B |
+
+## §8. Trạng thái để resume (2026-10-27 ~22:55, tạm dừng theo yêu cầu user)
+- Không còn máy Colab nào của phiên này. Log từng câu của e4 (cả 2 model) đã về `runs/e4_*/logs/`.
+- Lần chạy public (Coder-14B) **mất**: máy Colab biến mất sau 17/1000 câu (laptop mất kết nối khi di chuyển).
+  Cũng thấy public chậm: ~137 s/câu trên L4 (prompt public dài hơn train: trung vị 31k vs 25k ký tự).
 
 Bước tiếp:
-1. So model 1 vs 2 (vote_sweep.txt), chọn model + min_votes.
-2. Đọc log các câu percent/list sai. Nghi: prompt mẫu dạy "bỏ đơn huỷ/trả" nên model bỏ luôn ở mẫu số tỉ lệ huỷ
-   (rulebook: mẫu số = mọi đơn, mọi trạng thái); top-k phải theo số lượng đơn vị cơ bản, bỏ "Phí phục vụ", hoà → mã tăng.
-3. Public xong: `python scripts/rebuild_submission.py <run_public> --min-votes 3 --out ../submissions/v1.jsonl`
+1. Đọc `runs/e4_Qwen3-14B/logs` các câu percent/list sai, sửa prompt/helper. Nghi: prompt mẫu dạy "bỏ đơn huỷ/trả"
+   nên model bỏ luôn ở mẫu số tỉ lệ huỷ (rulebook: mẫu số = mọi đơn, mọi trạng thái); top-k theo số lượng đơn vị
+   cơ bản, bỏ "Phí phục vụ", hoà → mã tăng.
+2. Chạy public bằng Qwen3-14B, 3 mẫu. Nên xin A100 (L4 ~4 giờ+); để laptop cắm sạc, không sleep suốt lúc chạy.
+   Rồi `python scripts/rebuild_submission.py <run_public> --min-votes 2 --out ../submissions/v1.jsonl`
    → báo user file nộp (KHÔNG tự nộp).
-4. Docker (`Dockerfile`, `predict.sh` ở gốc repo, chưa commit, chưa build thử).
-Ghi chú: 3 máy A100 `zac26-*` (không thuộc phiên này) giữ hết hạn mức A100 ⇒ chỉ xin được L4.
+3. Docker (`Dockerfile`, `predict.sh` ở gốc repo, chưa commit, chưa build thử).

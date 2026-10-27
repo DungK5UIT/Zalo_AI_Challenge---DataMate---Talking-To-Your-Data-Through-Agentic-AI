@@ -35,3 +35,10 @@ def test_series_compared_with_a_period_means_what_the_code_says(tmp_path):
             '          int((d == jan).sum()), int(d.between(H.month(2025, 2), H.month(2025, 4)).sum()), int((d == d).sum())]}')
     ans, _, err = run(code, tmp_path)
     assert err == "" and ans == {"type": "list", "answer": [1, 0, 2, 1, 2, 3]}
+
+
+def test_reading_a_shop_file_by_name_gets_the_cleaned_table(tmp_path):
+    code = ('S = pd.read_excel("ban_hang.csv")\n'
+            'ANSWER = {"type": "number", "answer": len(S)}')
+    ans, _, err = run(code, tmp_path)
+    assert err == "" and ans == {"type": "number", "answer": 3}

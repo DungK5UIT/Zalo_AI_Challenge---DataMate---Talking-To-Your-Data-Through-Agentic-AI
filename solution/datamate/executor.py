@@ -33,6 +33,20 @@ job = json.loads(sys.stdin.read())
 with open(job["pickle"], "rb") as f:
     T = Tables(pickle.load(f))
 CAL = pd.read_csv(job["calendar"], parse_dates=["date"])
+
+import os
+def _from_T(read):  # code that opens a shop file by name gets the already cleaned table instead
+    def wrapped(path, *a, sheet_name=0, **kw):
+        if isinstance(path, str) and not os.path.exists(path):
+            name = os.path.basename(path)
+            if isinstance(sheet_name, str):
+                name = name + "::" + sheet_name
+            if "calendar" in name.lower():
+                return CAL.copy()
+            return T[name].copy()
+        return read(path, *a, **kw) if read is pd.read_csv else read(path, *a, sheet_name=sheet_name, **kw)
+    return wrapped
+pd.read_csv, pd.read_excel = _from_T(pd.read_csv), _from_T(pd.read_excel)
 AS_OF = pd.Timestamp(job["as_of"])
 g = {"T": T, "CAL": CAL, "AS_OF": AS_OF, "H": H, "pd": pd, "np": np}
 try:

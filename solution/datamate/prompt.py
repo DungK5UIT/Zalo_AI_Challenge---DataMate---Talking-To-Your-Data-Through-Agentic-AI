@@ -73,5 +73,5 @@ def user_prompt(readme, profile_text, question, as_of):
 
 
 def repair_prompt(code, stdout, error):
-    return (f"Your code failed.\n```python\n{code}\n```\nOutput:\n{stdout[-1500:]}\nError:\n{error[-2000:]}\n\n"
+    return (f"Your code failed.\n```python\n{code}\n```\nOutput:\n{stdout[-1500:]}\nError:\n{error[-5000:]}\n\n"
             "Fix it. Output only the corrected ```python code block that sets ANSWER.")

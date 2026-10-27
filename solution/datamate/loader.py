@@ -64,14 +64,20 @@ _DATE_COL = re.compile(r"(ngày|ngay|thời gian|thoi gian|date|time|hạn|han_)
 
 
 _FOOTER = re.compile(r"^\s*(tổng cộng|tổng tháng|tổng số|tổng|cộng|ghi chú\s*:)", re.I)
+# Subtotal rows can sit in any column ("Tổng ngày 01/04" under the customer column): only these exact shapes,
+# so a product called "Tổng hợp vitamin" is kept.
+_SUBTOTAL = re.compile(r"^\s*(tổng|cộng)\s*(cộng|ngày|tháng|tuần|năm|quý|số|kết|toàn bộ)?\s*([\d/.\-]+\s*)?:?\s*$|"
+                       r"^\s*(tổng|cộng)\s+(ngày|tháng|tuần|năm|quý)", re.I)
 
 
 def _drop_footer_rows(df):
-    """Hand-kept sheets end months with 'Tổng tháng' / 'Ghi chú: ...' rows; they are not records."""
+    """Hand-kept sheets end days/months with 'Tổng ngày' / 'Tổng tháng' / 'Ghi chú: ...' rows; they are not records."""
     bad = pd.Series(False, index=df.index)
-    for c in list(df.columns)[:3]:
-        if df[c].dtype == object and not re.search(r"ghi chú|note", c, re.I):
-            bad |= df[c].map(lambda v: isinstance(v, str) and bool(_FOOTER.match(v)))
+    for i, c in enumerate(df.columns):
+        if df[c].dtype != object or re.search(r"ghi chú|note", c, re.I):
+            continue
+        pat = _FOOTER if i < 3 else _SUBTOTAL
+        bad |= df[c].map(lambda v, pat=pat: isinstance(v, str) and bool(pat.match(v)))
     return df[~bad]
 
 
@@ -173,8 +179,8 @@ def load_business(biz_dir):
                     tables[name] = members[0][1]
                 elif len(members) == 1:
                     tables[f"{name}::{members[0][0]}"] = members[0][1]
-                else:
-                    tables[f"{name}::*"] = pd.concat(
+                else:  # whole workbook is one table split by month: keep the file name the README uses
+                    tables[name if len(groups) == 1 else f"{name}::*"] = pd.concat(
                         [df.assign(_sheet=sh) for sh, df in members], ignore_index=True)
         elif low.endswith(".csv"):
             tables[name] = _read_csv(path)

@@ -116,7 +116,7 @@ def _attempt(llm, msgs, biz, calendar_path, as_of, temperature, seed, max_repair
         norm = normalise(ans) if not err else None
         if not err and norm is None:
             err = f"ANSWER invalid for its type: {ans!r}"[:500]
-        logs.append({"seed": seed, "code": code, "stdout": out[-1000:], "error": err[-1000:], "answer": ans})
+        logs.append({"seed": seed, "code": code, "stdout": out[-1000:], "error": err[-3000:], "answer": ans})
         if norm is not None:
             return norm, logs
         msgs += [{"role": "assistant", "content": reply},

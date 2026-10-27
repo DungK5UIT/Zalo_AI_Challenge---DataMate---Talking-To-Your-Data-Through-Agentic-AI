@@ -15,13 +15,41 @@ import json, pickle, sys, warnings
 warnings.filterwarnings("ignore")
 import numpy as np, pandas as pd
 from datamate import helpers as H
+import re
+
+def _tkey(name):
+    name = H.unaccent(str(name).split("::")[0]).lower()
+    return re.sub(r"[^a-z0-9*]", "", re.sub(r"\.(xlsx|xlsm|xls|csv|sqlite3?|db)$", "", name))
+
+class Tables(dict):
+    """Table lookup that forgives case, accents, extension and the `::sheet` suffix (the README names files)."""
+    def __missing__(self, key):
+        k = _tkey(key)
+        hits = [n for n in self if _tkey(n) == k] or [n for n in self if k and (k in _tkey(n) or _tkey(n) in k)]
+        if len(hits) == 1:
+            return dict.__getitem__(self, hits[0])
+        raise KeyError(f"table {key!r} not found; tables are: {list(self)}")
+    def get(self, key, default=None):
+        try:
+            return self[key]
+        except KeyError:
+            return default
+
 job = json.loads(sys.stdin.read())
 with open(job["pickle"], "rb") as f:
-    T = pickle.load(f)
+    T = Tables(pickle.load(f))
 CAL = pd.read_csv(job["calendar"], parse_dates=["date"])
 AS_OF = pd.Timestamp(job["as_of"])
 g = {"T": T, "CAL": CAL, "AS_OF": AS_OF, "H": H, "pd": pd, "np": np}
-exec(compile(job["code"], "<agent>", "exec"), g)
+try:
+    exec(compile(job["code"], "<agent>", "exec"), g)
+except KeyError:
+    # after the traceback (the error text is cut from the front), show the real names so the repair can fix a guess
+    import traceback
+    traceback.print_exc()
+    for n, df in T.items():
+        sys.stderr.write(f"T[{n!r}] columns: {[c for c in df.columns if not str(c).endswith('__raw')]}\n")
+    sys.exit(1)
 def conv(o):
     if isinstance(o, (np.integer,)): return int(o)
     if isinstance(o, (np.floating,)): return float(o)
@@ -50,4 +78,4 @@ def run(code, pickle_path, calendar_path, as_of, timeout=120):
             return json.loads(tail.strip()), head[-3000:], ""
         except json.JSONDecodeError as e:
             return None, head[-3000:], f"ANSWER not JSON: {e}"
-    return None, out[-3000:], (err or "no ANSWER produced")[-3000:]
+    return None, out[-3000:], (err or "no ANSWER produced")[-6000:]

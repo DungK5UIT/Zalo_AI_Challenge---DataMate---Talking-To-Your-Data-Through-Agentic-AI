@@ -215,7 +215,7 @@ def _fmt(v):
     return str(v)[:40]
 
 
-def profile(tables, max_values=4):
+def profile(tables, max_values=4, sample_rows=3):
     """Compact schema description: per table, rows and per column dtype, null share, examples / range."""
     lines = []
     for name, df in tables.items():
@@ -239,6 +239,12 @@ def profile(tables, max_values=4):
                     desc = f"text{null}, {len(vc)} distinct, e.g. {ex}"
             raw = " (parsed from text; raw in __raw)" if c + "__raw" in df.columns else ""
             lines.append(f"- {c!r}: {desc}{raw}")
+        if sample_rows and len(df):
+            # a few real rows show the layout (e.g. order-level cells left blank on an order's later lines)
+            cols = [c for c in df.columns if not c.endswith("__raw")]
+            lines.append(f"first {min(sample_rows, len(df))} rows: " + " | ".join(cols))
+            for row in df[cols].head(sample_rows).itertuples(index=False):
+                lines.append("  " + " | ".join("" if pd.isna(v) else str(_fmt(v))[:30] for v in row))
     return "\n".join(lines)
 
 

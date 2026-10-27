@@ -77,7 +77,7 @@ bash solution/scripts/download_model.sh Qwen/Qwen3-14B models/llm
 docker build -t datamate .
 docker run --gpus all --network none -v <test_split>:/data:ro -v <out>:/result datamate
 ```
-`predict.sh` bật vLLM (tensor-parallel trên mọi GPU), rồi chạy `predict.py` với 3 mẫu / ngưỡng 2 phiếu,
+`predict.sh` bật vLLM (tensor-parallel trên mọi GPU), rồi chạy `predict.py` với 6 mẫu / ngưỡng 3 phiếu (train 150 câu: +0.320, so với 3 mẫu / 2 phiếu +0.260),
 32 câu song song. Chỉnh bằng biến `SAMPLES`, `MIN_VOTES`, `WORKERS`.
 
 Dữ liệu cuộc thi **không** nằm trong repo (xem `.gitignore`); đặt `train/` và `public_test/` cạnh `solution/`.

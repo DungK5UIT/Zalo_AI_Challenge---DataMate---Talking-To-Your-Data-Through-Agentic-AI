@@ -1,0 +1,57 @@
+# DataMate — Talking To Your Data Through Agentic AI
+
+Lời giải cho đề **DataMate** của **Zalo AI Challenge 2026**: một agent trả lời câu hỏi tiếng Việt đời thường
+("tuần rồi bán chạy nhất món gì?", "còn ai nợ tiền chưa trả?") trên dữ liệu CSV / Excel / SQLite của cửa hàng nhỏ,
+hoặc từ chối khi dữ liệu không đủ để trả lời.
+
+## Đề bài tóm tắt
+
+| | |
+|---|---|
+| Đầu vào | gói dữ liệu một shop (`.csv` / `.xlsx` / `.sqlite` + `README.md`), câu hỏi, `as_of_date`, `rulebook.md`, `calendar.csv` (âm lịch) |
+| Đầu ra | `submission.jsonl`: `number` · `percent` · `string` · `date` · `boolean` · `list` · `table` · `unanswerable` · `abstain` |
+| Metric | Penalized Accuracy: đúng **+1**, sai **−1**, abstain **0** ⇒ chỉ trả lời khi chắc chắn |
+| Ràng buộc | Docker chạy offline · tổng tham số model ≤ 15B · 2×RTX 5090 · ≤ 6 giờ cho private test · kết quả tái lập (lệch ≤ 0.03) |
+
+Chi tiết luật: [`rules.md`](rules.md). Phân tích và giả thuyết: [`research.md`](research.md).
+
+## Hướng giải
+
+```
+gói dữ liệu shop ──► loader (làm sạch tất định) ──► bảng sạch + profile schema
+                                                          │
+câu hỏi + as_of_date + rulebook + README ────────────────►│
+                                                          ▼
+                                     LLM (≤15B, offline) sinh code pandas
+                                                          │
+                                     sandbox chạy code ──► kiểm format ──► đáp án / abstain
+```
+
+1. **Loader tất định** (`solution/datamate/loader.py`): nhận diện dòng header, gộp sheet/file chia theo tháng,
+   chuyển tiền/số lượng dạng chữ (`"5tr520"`, `"90k"`, `"2 cái"`) và ngày (`"1 thg 7 2025"`, `"1/1"` + năm của sheet,
+   serial Excel) sang kiểu chuẩn. LLM không phải tự xử lý định dạng bẩn.
+2. **Agent sinh code**: LLM đọc rulebook của split, README và profile dữ liệu, viết code pandas tính đáp án.
+3. **Abstain có kiểm soát**: lỗi chạy, sai format hoặc các lần sinh không đồng thuận ⇒ abstain (0 điểm thay vì −1).
+4. **Đánh giá offline**: scorer viết đúng luật chấm, chạy trên 3000 câu train có đáp án.
+
+## Cấu trúc
+
+```
+solution/
+  datamate/
+    parse.py     # parser tiền, số lượng, ngày từ ô dữ liệu bẩn
+    loader.py    # đọc + làm sạch một shop, cache, profile schema cho LLM
+research.md      # bài là gì, test khác train ở đâu, giả thuyết, nhật ký nộp
+rules.md         # luật cuộc thi (chép nguyên văn)
+```
+
+Dữ liệu cuộc thi **không** nằm trong repo (xem `.gitignore`); đặt `train/` và `public_test/` cạnh `solution/`.
+
+## Tiến độ
+
+- [x] Phân tích đề, luật chấm, khác biệt train ↔ public test
+- [ ] Loader + parser cho 44 shop train / public test
+- [ ] Scorer theo luật chấm
+- [ ] Agent LLM end-to-end + submission đầu tiên
+- [ ] Abstain theo độ đồng thuận
+- [ ] Docker `predict.sh` theo hướng dẫn BTC

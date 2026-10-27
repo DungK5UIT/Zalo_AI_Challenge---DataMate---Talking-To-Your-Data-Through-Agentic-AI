@@ -1,0 +1,33 @@
+# Competition data: not redistributable, never commit
+train/
+public_test/
+private_test/
+*.zip
+Screenshot*.png
+Description.txt
+Evaluation.txt
+Data.txt
+Rules.txt
+Submission.txt
+
+# Caches, run outputs, submissions
+work/
+runs/
+result/
+submissions/
+*.pkl
+__pycache__/
+*.pyc
+
+# Model weights
+models/
+*.gguf
+*.safetensors
+
+# Environment, IDE, secrets
+.env
+.venv/
+venv/
+.vscode/
+.idea/
+.claude/

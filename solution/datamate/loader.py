@@ -108,7 +108,7 @@ def _convert(df, default_year):
                 df[c] = pd.to_datetime(s.map(lambda v: to_date(v, default_year, serial=True)))
                 continue
         if _ID_COL.search(c) or sample.map(lambda v: isinstance(v, str) and (
-                bool(re.search(r"[a-zA-Z]{2}\d{3}", v)) or (v[:1] == "0" and v.isdigit()))).mean() > 0.3:
+                bool(re.search(r"[a-zA-Z]{2}\d{3}", v)) or (len(v) > 1 and v[:1] == "0" and v.isdigit()))).mean() > 0.3:
             df[c] = s.map(lambda v: _nfc(str(v)) if v is not None and not (isinstance(v, float) and v != v) else None)
             continue  # codes, phone numbers, plates: keep as text
         nums = sample.map(to_num)
@@ -226,8 +226,11 @@ def profile(tables, max_values=4):
                 desc = f"number{null}, min {_fmt(nn.min()) if len(nn) else ''}, max {_fmt(nn.max()) if len(nn) else ''}"
             else:
                 vc = nn.astype(str).value_counts()
-                ex = ", ".join(repr(_fmt(v)) for v in vc.index[:max_values])
-                desc = f"text{null}, {len(vc)} distinct, e.g. {ex}"
+                if len(vc) <= 15:
+                    desc = f"text{null}, values: " + ", ".join(f"{_fmt(v)!r}×{n}" for v, n in vc.items())
+                else:
+                    ex = ", ".join(repr(_fmt(v)) for v in vc.index[:max_values])
+                    desc = f"text{null}, {len(vc)} distinct, e.g. {ex}"
             raw = " (parsed from text; raw in __raw)" if c + "__raw" in df.columns else ""
             lines.append(f"- {c!r}: {desc}{raw}")
     return "\n".join(lines)

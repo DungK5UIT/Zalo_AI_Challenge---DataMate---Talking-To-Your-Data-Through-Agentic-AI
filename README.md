@@ -41,11 +41,28 @@ solution/
   datamate/
     parse.py     # parser tiền, số lượng, ngày từ ô dữ liệu bẩn
     loader.py    # đọc + làm sạch một shop, cache, profile schema cho LLM
+    helpers.py   # kỳ thời gian theo rulebook (tuần T2–CN, tháng này so cùng số ngày, Tết âm lịch…)
+    prompt.py    # system prompt + rulebook của split, prompt câu hỏi, prompt sửa lỗi
+    executor.py  # chạy code LLM sinh ra trong process riêng, có timeout
+    agent.py     # vòng: LLM -> code -> chạy -> sửa 1 lần -> kiểm format -> đáp án / abstain
     score.py     # chấm offline đúng luật BTC (chuẩn hoá chuỗi, alias, list có thứ tự, table)
+  predict.py     # chạy cả split -> submission.jsonl + logs/<id>.json (ghi dần, chạy tiếp được)
   tests/         # pytest cho parser và scorer
 research.md      # bài là gì, test khác train ở đâu, giả thuyết, nhật ký nộp
 rules.md         # luật cuộc thi (chép nguyên văn)
 ```
+
+## Chạy
+
+```bash
+pip install pandas python-calamine openai pyarrow pytest
+ollama pull qwen2.5-coder:7b                       # hoặc vLLM: DATAMATE_LLM_URL=http://host:8000/v1
+cd solution
+python predict.py --split ../train/train --out ../runs/dev --per-biz 5
+python -m datamate.score ../train/train/answers.jsonl ../runs/dev/submission.jsonl --only-submitted
+```
+
+Biến môi trường: `DATAMATE_LLM_URL` (mặc định Ollama `http://localhost:11434/v1`), `DATAMATE_MODEL`, `DATAMATE_CACHE`.
 
 Dữ liệu cuộc thi **không** nằm trong repo (xem `.gitignore`); đặt `train/` và `public_test/` cạnh `solution/`.
 
@@ -54,6 +71,7 @@ Dữ liệu cuộc thi **không** nằm trong repo (xem `.gitignore`); đặt `t
 - [x] Phân tích đề, luật chấm, khác biệt train ↔ public test
 - [x] Loader + parser cho 44 shop train / public test
 - [x] Scorer theo luật chấm
-- [ ] Agent LLM end-to-end + submission đầu tiên
+- [x] Agent LLM end-to-end (v0, model 7B: PA −0.40 trên 30 câu train)
+- [ ] Submission public test đầu tiên
 - [ ] Abstain theo độ đồng thuận
 - [ ] Docker `predict.sh` theo hướng dẫn BTC

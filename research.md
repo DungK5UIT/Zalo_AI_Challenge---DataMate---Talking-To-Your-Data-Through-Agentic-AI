@@ -37,3 +37,4 @@
 ## §7. Nhật ký nộp
 | bản | CV (train, chia theo shop) | public LB | ghi chú |
 |---|---|---|---|
+| v0_smoke | PA −0.400 (30 câu, 1 câu/shop; đúng 0, abstain 18, sai 12) | — | qwen2.5-coder:7b Q4 (Ollama, RTX 4060), sinh code 1 lần + sửa 1 lần. Lỗi chính: dùng sai helper kỳ, không loại đơn huỷ/trả, trả 0 |

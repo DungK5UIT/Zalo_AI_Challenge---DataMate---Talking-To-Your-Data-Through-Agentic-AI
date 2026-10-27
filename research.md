@@ -53,11 +53,32 @@
 | **H7 executor bền hơn** (29c5836, 7a75dac, 2c402b6) + `reexecute.py` | chạy lại lần lỗi của e9 bằng executor mới (không LLM): @4 +0.300→**+0.327**, @5 +0.293→**+0.333**, Δ +0.027..+0.040 ± 0.013..0.016 (**> 2·SE**), 6 câu tốt hơn / **0** tệ hơn | — | 3 lỗi hệ thống không cần LLM: `str.contains` trên ô trống (na=False), so cột ngày với kỳ H (`<= H.today`, `== yesterday`, in_period(kỳ, kỳ)), `pd.read_excel("<file của shop>")` ⇒ bảng trong T. Log public p3: 147/157 + 19/29 lần lỗi giờ ra đáp án. Hồi quy: 120/120 lần chạy thành công giữ nguyên đáp án. **Cải tiến đầu tiên vượt nhiễu sau 3 lần nhiễu** |
 | **v1_qwen3_3s_2v** (submissions/) | cùng cấu hình e5 + cổng unanswerable: train @2 +0.253 (150 câu, SE ≈ 0.06) | chưa nộp | public 1000 câu = p2 (code 69bfc92, Qwen3-14B-AWQ, L4, 2 shard, 3 mẫu) dựng lại @2 phiếu: 541 trả lời / 459 abstain |
 | **v2_pool6_3v** (submissions/) | cấu hình tương đương trên train: gộp 6 mẫu @3 **+0.320** (vs v1 tương đương +0.253–0.267) | chưa nộp | public = p2 (69bfc92) + p3 (5a2d116, tables.py + loader + chuẩn hoá tháng) gộp 6 mẫu @3, cổng hiện tại: **564 trả lời** / 436 abstain (v1: 541). Shop yếu vẫn yếu: dev_010 18/59, dev_014 15/63, dev_006 37/111 |
+| **v3_pool6_3v_rx** (submissions/) — **NÊN NỘP** | train tương đương: gộp 6 mẫu @3 +0.320 + chạy lại bằng executor mới (+0.027..+0.040 trên e9, 0 câu tệ hơn) | chưa nộp | = v2 + `reexecute.py` trên log p2/p3 (p2 shard 1 chỉ 252/509 log được chạy lại — máy hết RAM giữa chừng). **597 trả lời** / 403 abstain: giữ nguyên 563 câu của v2, thêm 33 câu, đổi 1 |
 
-## §8. Trạng thái để resume (2026-10-28 ~04:20)
-- Bản nên nộp hiện tại: **`submissions/v2_pool6_3v.jsonl`** (p2+p3, 6 mẫu @3). Chưa nộp.
-- Colab đang chạy (code 67ed465, 6 mẫu): `dm_e10` train (stage `../_stage_e9`) · `dm_p5a`/`dm_p5b` public 2 shard
-  (stage `../_stage_p4`). Kết quả kéo về `../_stage_*/runs/` ⇒ chuyển sang `runs/`.
-- Khi xong: so e10 vs e9 (ghép cặp) và gộp e5+e7+e9+e10; nếu e10 không tệ hơn ⇒ v3 = gộp p2+p3+p5 (12 mẫu),
-  ngưỡng ≈ 50% số mẫu (@6).
-- e8 (thinking) đã bỏ: chậm ×9, hơn trong nhiễu.
+## §8. Báo cáo sáng 28/10 + trạng thái resume
+
+**File nên nộp: `submissions/v3_pool6_3v_rx.jsonl`** (1000 dòng, đã kiểm id/kiểu). Chưa nộp — chờ user nói "nộp".
+
+Ledger rút gọn (150 câu train, 5 câu/shop, PA = +1 đúng / 0 bỏ / −1 sai; SE ghép cặp ≈ 0.04–0.06):
+| cấu hình | PA | ghi chú |
+|---|---|---|
+| e4 Qwen3-14B, 3 mẫu @2 | +0.093 | mốc đầu |
+| e5 (loader + prompt), 3 mẫu @2 + cổng | +0.260 | Δ +0.133 ± 0.059 vs e4 — thật |
+| gộp e5+e7, 6 mẫu @3 + cổng mới | **+0.320** | cấu hình của v2 |
+| e8 Qwen3 "thinking" @2 | +0.313 | Δ +0.047 ± 0.074 vs e7 — nhiễu, chậm ×9 ⇒ bỏ |
+| e9 (lọc trạng thái) 6 mẫu @4 | +0.300 | nhiễu so với gộp e5+e7 |
+| e9 + executor mới (chạy lại) @4 / @5 | **+0.327 / +0.333** | Δ +0.027..+0.040 ± 0.013..0.016 — thật, 0 câu tệ hơn ⇒ v3 |
+| e10 (prompt bố cục bảng) @4 | +0.293 | nhiễu so với e9 trên train |
+
+Vì sao v3: thêm mẫu (6 thay vì 3) và ngưỡng ~50% số mẫu giảm câu sai mạnh hơn mất câu đúng; executor mới
+sửa 3 lỗi chạy code có hệ thống (ô trống, so ngày với kỳ, mở file theo tên) — sửa *máy móc* nên không làm hỏng
+câu đang đúng (kiểm 120/120). Trên public v3 trả lời 597 câu, v2 564, v1 541.
+
+Đang dở / việc tiếp (cần user chạy lại vì laptop hết RAM, Claude Code đã dừng các tác vụ nền lúc ~05:00):
+1. p5 (public, code 67ed465: lọc trạng thái + prompt bố cục bảng, 6 mẫu) bị dừng ở 90/491 và 108/509 — máy Colab
+   đã tắt. Chạy lại: `python kit/colab_run.py run _stage_p4 --name dm_p5a --gpu A100,L4 --budget 200 --cmd "env TRAIN=0
+   PUBLIC=1 SHARD=0/2 SAMPLES=6 WORKERS=16 bash _stage_p4/solution/scripts/colab_eval.sh p5 0 Qwen/Qwen3-14B"` (+ shard 1/2),
+   rồi `reexecute.py` trên p5 và v4 = gộp p2+p3+p5 (12 mẫu) @6. Nhắm dev_010/dev_006/dev_014 (đang trả lời 21/59, 41/111, 16/63).
+2. `reexecute.py` p2 shard 1 còn dở (252/509) và e5/e7 chưa chạy lại — chạy khi máy rảnh RAM:
+   `python scripts/reexecute.py ../runs/p2_Qwen3-14B_public_1 ../public_test/public_test --out ../runs/p2_Qwen3-14B_public_1_rx`.
+3. Docker: chưa build/thử; base image phải theo hướng dẫn BTC. `predict.sh` đã mặc định 6 mẫu / 3 phiếu.

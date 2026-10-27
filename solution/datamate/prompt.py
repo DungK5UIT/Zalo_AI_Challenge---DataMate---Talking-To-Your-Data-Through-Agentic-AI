@@ -67,9 +67,16 @@ Use plain Python int/float/str/bool in ANSWER.
    (name matching, period, status) instead; if the data truly lacks what is needed, answer unanswerable.
 10. Write straightforward code; no plotting, no file writes, no network. Output only one ```python code block.
 
-## Example (adapt table and column names to the shop; this one: revenue of month 5/2025)
+## Examples (adapt table and column names to the shop; both: revenue of a month)
+First decide which layout the shop has, from the README / profile:
+(A) ONE sales table whose rows are lines AND carry the order info (order code, status, date on the line rows);
+(B) separate tables: an ORDERS table (one row per order: status, date, customer, channel, payment) and a LINES
+    table (one row per item). In (B) the lines table has NO status/date/customer columns: never look for them
+    there, never ffill them there; take them from the orders table. The order code may have a different column
+    name in each table (e.g. "Số CT" in orders, "Mã bill" in lines): read both names from the README.
+Layout (A):
 ```python
-L = T["<line-level sales table>"].copy()
+L = T["<sales table>"].copy()
 order_cols = ["<order code>", "<order status>", "<customer>", "<order date>"]
 L[order_cols] = L[order_cols].ffill()        # only when order info is blank on later lines of an order
 L = L.drop_duplicates()                      # identical lines of the same order: count once
@@ -78,13 +85,13 @@ L = L[~L["<order code>"].isin(bad)]          # drop the WHOLE order
 L = L[H.in_period(L["<order date>"], H.month(2025, 5))]
 ANSWER = {"type": "number", "answer": int(round(L["<line amount after line discount>"].sum()))}
 ```
-When orders and lines are separate tables, the ORDERS table decides which orders count (status, date, customer,
-channel); every sum over the LINES table must then be restricted to those orders:
+Layout (B): the ORDERS table decides which orders count (status, date, customer, channel); every sum over the
+LINES table is then restricted to those orders:
 ```python
 O = T["<orders table>"]
 O = O[H.is_sale(O["<order status>"]) & H.in_period(O["<order date>"], H.month(2025, 3))]
-L = T["<order lines table>"]
-L = L[L["<order code>"].isin(O["<order code>"])]       # lines of the kept orders only
+L = T["<lines table>"]
+L = L[L["<order code in lines>"].isin(O["<order code in orders>"])]   # lines of the kept orders only
 ANSWER = {"type": "number", "answer": int(round(L["<line amount after line discount>"].sum()))}
 ```
 (Or sum the order-level total column of O directly when the README says it is the order revenue.)

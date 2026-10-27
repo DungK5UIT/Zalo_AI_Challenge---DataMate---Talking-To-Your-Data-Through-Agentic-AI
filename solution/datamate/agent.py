@@ -13,7 +13,8 @@ from .score import norm_str
 TYPES = {"number", "percent", "string", "date", "boolean", "list", "table", "unanswerable"}
 _CODE = re.compile(r"```(?:python|py)?\s*\n(.*?)```", re.S)
 _DATE = re.compile(r"^\d{4}-\d{2}(-\d{2})?$")
-_MONTH_TEXT = re.compile(r"^(?:tháng\s*)?(\d{1,2})\s*[/\-.]\s*(\d{4})$", re.I)
+_MONTH_TEXT = re.compile(r"^(?:tháng\s*|th\s*)?(\d{1,2})\s*[/\-.]\s*(\d{4}|\d{2})$", re.I)
+_WALK_IN = re.compile(r"^(khách\s*)?(lẻ|vãng\s*lai)$|^kl$")  # walk-in customers are not customers (rulebook)
 _DAY_TEXT = re.compile(r"^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4})$")
 
 
@@ -26,7 +27,7 @@ def _as_date(v):
         return v
     m = _MONTH_TEXT.match(v)
     if m and 1 <= int(m[1]) <= 12:
-        return f"{m[2]}-{int(m[1]):02d}"
+        return f"{m[2] if len(m[2]) == 4 else '20' + m[2]}-{int(m[1]):02d}"
     m = _DAY_TEXT.match(v)
     if m and 1 <= int(m[2]) <= 12 and 1 <= int(m[1]) <= 31:
         return f"{m[3]}-{int(m[2]):02d}-{int(m[1]):02d}"
@@ -110,6 +111,11 @@ def suspicious(rec):
         return "zero answer"
     if t == "list" and not v:
         return "empty list"
+    if t == "list" and all(x == 0 for x in v):  # no train reference list contains a 0
+        return "zero list"
+    if t in ("string", "list") and any(isinstance(x, str) and _WALK_IN.match(norm_str(x))
+                                       for x in (v if t == "list" else [v])):
+        return "walk-in customer"
     if t == "table" and not v["rows"]:
         return "empty table"
     return None

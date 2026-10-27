@@ -64,3 +64,16 @@ def test_month_or_day_written_as_text_becomes_a_date():
     assert agent.normalise({"type": "date", "answer": "15/08/2026"}) == {"type": "date", "answer": "2026-08-15"}
     assert agent.normalise({"type": "string", "answer": "Cty 7/2025 Bình"}) == {"type": "string",
                                                                                  "answer": "Cty 7/2025 Bình"}
+
+
+def test_walk_in_and_zero_lists_are_gated_but_real_names_are_not():
+    assert agent.suspicious(agent.normalise({"type": "string", "answer": "Khách lẻ"})) == "walk-in customer"
+    assert agent.suspicious(agent.normalise({"type": "list", "answer": ["Anh Tú", "lẻ"]})) == "walk-in customer"
+    assert agent.suspicious(agent.normalise({"type": "string", "answer": "Khách Lê"})) is None
+    assert agent.suspicious(agent.normalise({"type": "list", "answer": [0, 0]})) == "zero list"
+    assert agent.suspicious(agent.normalise({"type": "list", "answer": [0, 3]})) is None
+
+
+def test_two_digit_year_and_th_prefix_months_become_dates():
+    assert agent.normalise({"type": "string", "answer": "5/25"}) == {"type": "date", "answer": "2025-05"}
+    assert agent.normalise({"type": "string", "answer": "th3/2026"}) == {"type": "date", "answer": "2026-03"}

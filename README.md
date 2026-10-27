@@ -50,7 +50,7 @@ Dữ liệu cuộc thi **không** nằm trong repo (xem `.gitignore`); đặt `t
 ## Tiến độ
 
 - [x] Phân tích đề, luật chấm, khác biệt train ↔ public test
-- [ ] Loader + parser cho 44 shop train / public test
+- [x] Loader + parser cho 44 shop train / public test
 - [ ] Scorer theo luật chấm
 - [ ] Agent LLM end-to-end + submission đầu tiên
 - [ ] Abstain theo độ đồng thuận

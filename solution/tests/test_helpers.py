@@ -53,3 +53,20 @@ def test_tet_window_from_lunar_calendar():
     # Tết Bính Ngọ: mùng 1 = 2026-02-17, so 23 tháng Chạp = 2026-02-10 and mùng 10 = 2026-02-26
     assert (s, e) == (TS("2026-02-10"), TS("2026-02-27"))
     assert H.before((s, e)) == (s - (e - s), s)
+
+
+def test_one_day_period_can_be_used_as_that_day():
+    y = H.yesterday("2026-08-10")
+    assert y == (TS("2026-08-09"), TS("2026-08-10"))
+    assert y + pd.Timedelta(days=1) == TS("2026-08-10")
+    assert y.date() == TS("2026-08-09").date()
+    assert H.up_to(H.today("2026-08-10")) == (TS("1900-01-01"), TS("2026-08-11"))
+    assert H.next_n_days(7, H.today("2026-08-10")) == (TS("2026-08-10"), TS("2026-08-17"))
+    s, e = H.last_week("2026-03-04")
+    assert H.last_week("2026-03-04").start == s
+
+
+def test_norm_and_unaccent_work_on_series():
+    s = pd.Series(["Đã  HỦY", None])
+    assert H.norm(s).tolist() == ["đã hủy", ""]
+    assert H.unaccent(s).str.contains("da huy").tolist() == [True, False]

@@ -17,6 +17,10 @@ import numpy as np, pandas as pd
 from datamate import helpers as H
 import re
 
+if not hasattr(pd.DataFrame, "append"):  # removed in pandas 2; models still write it
+    pd.DataFrame.append = lambda self, other, ignore_index=False, **kw: pd.concat(
+        [self, pd.DataFrame([other]) if isinstance(other, dict) else other], ignore_index=ignore_index)
+
 def _tkey(name):
     name = H.unaccent(str(name).split("::")[0]).lower()
     return re.sub(r"[^a-z0-9*]", "", re.sub(r"\.(xlsx|xlsm|xls|csv|sqlite3?|db)$", "", name))

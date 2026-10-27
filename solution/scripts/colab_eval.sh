@@ -10,14 +10,18 @@ TAG=$1; PER_BIZ=$2; shift 2
 SAMPLES=${SAMPLES:-1}; WORKERS=${WORKERS:-8}; PUBLIC=${PUBLIC:-0}
 cd "$(dirname "$0")/../.."
 pip install -q vllm python-calamine openai >/dev/null 2>&1
+# A 14B model in bf16 (~28 GB) does not fit a 24 GB L4: fall back to FP8 weights + FP8 KV cache there.
+GPU_MB=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -1)
+QUANT=""; [ "${GPU_MB:-0}" -lt 40000 ] && QUANT="--quantization fp8 --kv-cache-dtype fp8"
+echo "[eval] GPU memory ${GPU_MB} MiB ${QUANT:+-> $QUANT}"
 for MODEL in "$@"; do
   SHORT=$(basename "$MODEL")
   echo "[eval] serving $MODEL"
   python -m vllm.entrypoints.openai.api_server --model "$MODEL" --max-model-len 32768 --port 8000 \
-      --gpu-memory-utilization 0.90 --seed 0 --enable-prefix-caching > "/tmp/vllm_$SHORT.log" 2>&1 &
+      --gpu-memory-utilization 0.90 --seed 0 --enable-prefix-caching $QUANT > "/tmp/vllm_$SHORT.log" 2>&1 &
   PID=$!
   for i in $(seq 1 180); do curl -sf localhost:8000/v1/models >/dev/null && break; sleep 5; done
-  curl -sf localhost:8000/v1/models >/dev/null || { echo "[eval] server failed"; tail -40 "/tmp/vllm_$SHORT.log"; kill $PID; continue; }
+  curl -sf localhost:8000/v1/models >/dev/null || { echo "[eval] server failed"; grep -iE "error|memory" "/tmp/vllm_$SHORT.log" | head -20; kill $PID; continue; }
   export DATAMATE_LLM_URL=http://localhost:8000/v1 DATAMATE_MODEL="$MODEL" DATAMATE_NO_THINK=1
   OUT=runs/${TAG}_${SHORT}
   (cd solution && python predict.py --split ../train/train --out ../$OUT --cache /tmp/dm_cache --per-biz "$PER_BIZ" \

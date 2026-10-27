@@ -15,6 +15,7 @@ import json, pickle, sys, warnings
 warnings.filterwarnings("ignore")
 import numpy as np, pandas as pd
 from datamate import helpers as H
+H.install_period_comparisons()
 import re
 
 if not hasattr(pd.DataFrame, "append"):  # removed in pandas 2; models still write it

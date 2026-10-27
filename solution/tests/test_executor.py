@@ -26,3 +26,12 @@ def test_in_period_between_two_periods(tmp_path):
             'ANSWER = {"type": "number", "answer": int(m.sum())}')
     ans, _, err = run(code, tmp_path)
     assert err == "" and ans == {"type": "number", "answer": 2}
+
+
+def test_series_compared_with_a_period_means_what_the_code_says(tmp_path):
+    code = ('d = T["ban_hang"]["Ngày"]\n'
+            'jan = H.month(2025, 1)\n'
+            'ANSWER = {"type": "list", "answer": [int((d <= jan).sum()), int((d < jan).sum()), int((d > jan).sum()),\n'
+            '          int((d == jan).sum()), int(d.between(H.month(2025, 2), H.month(2025, 4)).sum()), int((d == d).sum())]}')
+    ans, _, err = run(code, tmp_path)
+    assert err == "" and ans == {"type": "list", "answer": [1, 0, 2, 1, 2, 3]}

@@ -220,3 +220,37 @@ def order_status(s):
 def is_sale(s):
     """True for orders that count in revenue / order counts / quantities sold (not cancelled, not returned)."""
     return order_status(s) == "ok"
+
+
+def install_period_comparisons():
+    """Let generated code compare a datetime Series with a Period the way it means: `col <= H.today(AS_OF)` is
+    "up to the end of today", `col == yesterday` is "during yesterday", `col.between(p1, p2)` spans both periods.
+    Called once in the executor's child process (it patches pandas there only)."""
+    S = pd.Series
+    if getattr(S, "_period_aware", False):
+        return
+    lt, le, gt, ge, eq, ne, between = S.__lt__, S.__le__, S.__gt__, S.__ge__, S.__eq__, S.__ne__, S.between
+    rules = {
+        "__lt__": lambda s, p: lt(s, p.start), "__ge__": lambda s, p: ge(s, p.start),
+        "__le__": lambda s, p: lt(s, p.end), "__gt__": lambda s, p: ge(s, p.end),
+        "__eq__": lambda s, p: ge(s, p.start) & lt(s, p.end), "__ne__": lambda s, p: ~(ge(s, p.start) & lt(s, p.end)),
+    }
+    originals = {"__lt__": lt, "__le__": le, "__gt__": gt, "__ge__": ge, "__eq__": eq, "__ne__": ne}
+
+    def wrap(name):
+        def op(self, other):
+            if isinstance(other, Period):
+                return rules[name](self, other)
+            return originals[name](self, other)
+        return op
+
+    for name in rules:
+        setattr(S, name, wrap(name))
+
+    def period_between(self, left, right, inclusive="both"):
+        left = left.start if isinstance(left, Period) else left
+        right = right.end - pd.Timedelta(1, "ns") if isinstance(right, Period) else right
+        return between(self, left, right, inclusive=inclusive)
+
+    S.between = period_between
+    S._period_aware = True

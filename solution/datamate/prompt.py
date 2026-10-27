@@ -40,7 +40,25 @@ Use plain Python int/float/str/bool in ANSWER.
 3. A returned or cancelled order is excluded as a WHOLE order from revenue/quantity counts (rulebook §1).
 4. Match product/customer names from the question to the data tolerantly (H.unaccent, substring) but answer
    with the name exactly as in the data.
-5. Write straightforward code; no plotting, no file writes, no network. Output only one ```python code block.
+5. A period from H is a plain (start, end) tuple: only pass it to H.in_period / H.before. Never index a
+   DataFrame with it and never call methods on it. Do not use DataFrame.query / eval (Vietnamese column names).
+6. Never invent helpers: only the H functions listed above exist.
+7. Write straightforward code; no plotting, no file writes, no network. Output only one ```python code block.
+
+## Example (adapt table and column names to the shop; this one: revenue of month 5/2025)
+```python
+L = T["<line-level sales table>"].copy()
+order_cols = ["<order code>", "<order status>", "<customer>", "<order date>"]
+L[order_cols] = L[order_cols].ffill()        # only when order info is blank on later lines of an order
+L = L.drop_duplicates()                      # identical lines of the same order: count once
+st = L["<order status>"].map(H.norm)
+bad = L.loc[st.str.contains("hủy|huỷ|trả|hoàn hàng"), "<order code>"].unique()  # cancelled or returned
+L = L[~L["<order code>"].isin(bad)]          # drop the WHOLE order
+L = L[H.in_period(L["<order date>"], H.month(2025, 5))]
+ANSWER = {"type": "number", "answer": int(round(L["<line amount after line discount>"].sum()))}
+```
+When orders and lines are separate tables, filter orders (status, date) first, then keep lines whose order
+code is in the kept orders.
 """
 
 

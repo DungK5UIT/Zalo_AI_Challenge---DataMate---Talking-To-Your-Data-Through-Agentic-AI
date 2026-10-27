@@ -21,8 +21,9 @@ class LLM:
                              api_key=os.environ.get("DATAMATE_LLM_KEY", "none"), timeout=timeout)
 
     def chat(self, messages, max_tokens=1500):
+        extra = {"chat_template_kwargs": {"enable_thinking": False}} if os.environ.get("DATAMATE_NO_THINK") else None
         r = self.client.chat.completions.create(model=self.model, messages=messages, temperature=0.0, seed=0,
-                                                max_tokens=max_tokens)
+                                                max_tokens=max_tokens, extra_body=extra)
         return r.choices[0].message.content or ""
 
 
@@ -74,6 +75,18 @@ def normalise(ans):
     return {"type": t, "answer": v}
 
 
+def suspicious(rec):
+    """Answers that are almost never correct in train (4 of 2462 numeric references are 0): abstain instead."""
+    t, v = rec["type"], rec.get("answer")
+    if t in ("number", "percent") and v == 0:
+        return "zero answer"
+    if t == "list" and not v:
+        return "empty list"
+    if t == "table" and not v["rows"]:
+        return "empty table"
+    return None
+
+
 def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1):
     """Return (submission_record, log_dict). `biz` has pickle path, readme and profile text."""
     t0 = time.time()
@@ -96,6 +109,9 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1):
             break
         msgs += [{"role": "assistant", "content": reply},
                  {"role": "user", "content": prompt.repair_prompt(code, out, err)}]
+    if rec is not None and suspicious(rec):
+        log["gate"] = suspicious(rec)
+        rec = None
     rec = {"id": q["id"], **(rec or {"type": "abstain"})}
     log.update(final=rec, elapsed_s=round(time.time() - t0, 2))
     return rec, log

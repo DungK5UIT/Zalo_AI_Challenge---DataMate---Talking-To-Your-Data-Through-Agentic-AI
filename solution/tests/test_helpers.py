@@ -1,0 +1,49 @@
+import os
+
+import pandas as pd
+import pytest
+
+from datamate import helpers as H
+
+TS = pd.Timestamp
+CAL_PATH = os.path.join(os.path.dirname(__file__), "..", "..", "train", "train", "calendar.csv")
+
+
+def test_last_week_is_whole_previous_monday_to_sunday():
+    # 2026-03-04 is a Wednesday
+    assert H.last_week("2026-03-04") == (TS("2026-02-23"), TS("2026-03-02"))
+    assert H.this_week("2026-03-04") == (TS("2026-03-02"), TS("2026-03-05"))
+
+
+def test_this_month_vs_previous_month_same_days():
+    assert H.this_month("2026-03-31") == (TS("2026-03-01"), TS("2026-04-01"))
+    # February has no 31st: compare to the whole of February
+    assert H.prev_month_same_days("2026-03-31") == (TS("2026-02-01"), TS("2026-03-01"))
+    assert H.prev_month_same_days("2025-11-06") == (TS("2025-10-01"), TS("2025-10-07"))
+
+
+def test_month_without_year_is_last_year_when_in_future():
+    assert H.month_no_year(9, "2026-05-16") == (TS("2025-09-01"), TS("2025-10-01"))
+    assert H.month_no_year(5, "2026-05-16") == (TS("2026-05-01"), TS("2026-06-01"))
+
+
+def test_last_n_days_includes_today():
+    assert H.last_n_days(7, "2025-10-25") == (TS("2025-10-19"), TS("2025-10-26"))
+
+
+def test_in_period_handles_times_of_day():
+    s = pd.Series([TS("2025-05-31 23:59"), TS("2025-06-01 00:00")])
+    assert H.in_period(s, H.month(2025, 5)).tolist() == [True, False]
+
+
+def test_pct_change_sign():
+    assert H.pct_change(90, 100) == -10.0
+
+
+@pytest.mark.skipif(not os.path.exists(CAL_PATH), reason="competition calendar not available")
+def test_tet_window_from_lunar_calendar():
+    cal = pd.read_csv(CAL_PATH, parse_dates=["date"])
+    s, e = H.tet(2026, cal)
+    # Tết Bính Ngọ: mùng 1 = 2026-02-17, so 23 tháng Chạp = 2026-02-10 and mùng 10 = 2026-02-26
+    assert (s, e) == (TS("2026-02-10"), TS("2026-02-27"))
+    assert H.before((s, e)) == (s - (e - s), s)

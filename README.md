@@ -46,8 +46,9 @@ solution/
     executor.py  # chạy code LLM sinh ra trong process riêng, có timeout
     agent.py     # vòng: LLM -> code -> chạy -> sửa 1 lần -> kiểm format -> đáp án / abstain
     score.py     # chấm offline đúng luật BTC (chuẩn hoá chuỗi, alias, list có thứ tự, table)
+  scripts/colab_eval.sh  # đo nhiều model trên Colab bằng vLLM (mẫu train, có chấm điểm)
   predict.py     # chạy cả split -> submission.jsonl + logs/<id>.json (ghi dần, chạy tiếp được)
-  tests/         # pytest cho parser và scorer
+  tests/         # pytest: parser, scorer, kỳ thời gian theo rulebook
 research.md      # bài là gì, test khác train ở đâu, giả thuyết, nhật ký nộp
 rules.md         # luật cuộc thi (chép nguyên văn)
 ```

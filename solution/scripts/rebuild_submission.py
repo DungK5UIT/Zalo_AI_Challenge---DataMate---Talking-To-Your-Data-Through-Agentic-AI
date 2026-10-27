@@ -1,9 +1,11 @@
-"""Re-decide every answer of a sampled run at a new vote threshold, from its logs (no LLM needed).
+"""Re-decide every answer from the candidates saved in run logs (no LLM needed).
 
     python scripts/rebuild_submission.py ../runs/p1_public --min-votes 3 --out ../submissions/v1.jsonl
+    # pool several runs / shards (their samples vote together) and write every question of the split:
+    python scripts/rebuild_submission.py ../runs/p2_* ../runs/p3_* --min-votes 3 \
+        --questions ../public_test/public_test/questions.jsonl --out ../submissions/v2.jsonl
 
-Every question id of the run's submission.jsonl gets exactly one line; questions without enough agreeing
-samples (or that errored) are written as abstain.
+Questions without enough agreeing samples (or never answered) are written as abstain.
 """
 import argparse
 import json
@@ -24,21 +26,38 @@ def decide(log, min_votes):
     return None
 
 
+def pooled_log(run_dirs, qid):
+    """All candidates for one question across runs (a run that never reached it adds nothing)."""
+    cands = []
+    for d in run_dirs:
+        p = os.path.join(d, "logs", qid + ".json")
+        if os.path.exists(p):
+            with open(p, encoding="utf-8") as f:
+                cands += json.load(f).get("candidates") or []
+    return {"candidates": cands}
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("run_dir")
+    ap.add_argument("run_dirs", nargs="+")
     ap.add_argument("--min-votes", type=int, required=True)
+    ap.add_argument("--questions", help="write a line for every id of this questions.jsonl")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
-    with open(os.path.join(args.run_dir, "submission.jsonl"), encoding="utf-8") as f:
-        ids = [json.loads(line)["id"] for line in f if line.strip()]
+    if args.questions:
+        with open(args.questions, encoding="utf-8") as f:
+            ids = [json.loads(line)["id"] for line in f if line.strip()]
+    else:
+        ids = []
+        for d in args.run_dirs:
+            with open(os.path.join(d, "submission.jsonl"), encoding="utf-8") as f:
+                ids += [json.loads(line)["id"] for line in f if line.strip()]
+        ids = list(dict.fromkeys(ids))
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     kinds = Counter()
     with open(args.out, "w", encoding="utf-8", newline="\n") as out:
         for qid in ids:
-            path = os.path.join(args.run_dir, "logs", qid + ".json")
-            log = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
-            rec = decide(log, args.min_votes)
+            rec = decide(pooled_log(args.run_dirs, qid), args.min_votes)
             rec = {"id": qid, **(rec or {"type": "abstain"})}
             kinds[rec["type"]] += 1
             out.write(json.dumps(rec, ensure_ascii=False) + "\n")

@@ -49,11 +49,10 @@
 | e8 THINK=1 (b2ac281, A100 bf16) | 150 câu, 3 mẫu: @1 +0.260 · **@2 +0.313** (82/35/33) · @3 +0.227. Ghép cặp vs e7 (cổng hiện tại): @2 Δ **+0.047 ± 0.074** ⇒ nhiễu (33 thắng/27 thua) | — | **Bỏ**: 499 s/câu vs 53 s (×9.4) ⇒ 1000 câu × 3 mẫu ≈ 10 h/A100, vượt 6 h. Gộp e5+e7+e8 (9 mẫu) @3 +0.380 nhưng không mua được bằng thời gian |
 | H5 lọc trạng thái (768a246) | chờ e9 đo | — | 26 câu sai của gộp e5+e7: nhiều tổng tiền/số lượng **cao hơn** đáp án 1–6%. biz_107: bỏ đơn "Không giao được" ⇒ đúng 1 040 000; biz_101 "số đơn hqua": lọc huỷ/đổi trả ⇒ đúng 44. Regex trong prompt cũ sót "Không giao được", "cancel", "Hoàn trả" ⇒ thêm `H.order_status` / `H.is_sale` |
 | **v1_qwen3_3s_2v** (submissions/) | cùng cấu hình e5 + cổng unanswerable: train @2 +0.253 (150 câu, SE ≈ 0.06) | chưa nộp | public 1000 câu = p2 (code 69bfc92, Qwen3-14B-AWQ, L4, 2 shard, 3 mẫu) dựng lại @2 phiếu: 541 trả lời / 459 abstain |
+| **v2_pool6_3v** (submissions/) | cấu hình tương đương trên train: gộp 6 mẫu @3 **+0.320** (vs v1 tương đương +0.253–0.267) | chưa nộp | public = p2 (69bfc92) + p3 (5a2d116, tables.py + loader + chuẩn hoá tháng) gộp 6 mẫu @3, cổng hiện tại: **564 trả lời** / 436 abstain (v1: 541). Shop yếu vẫn yếu: dev_010 18/59, dev_014 15/63, dev_006 37/111 |
 
 ## §8. Trạng thái để resume (2026-10-28, sáng)
 Colab (driver `kit/colab_run.py` nền trên laptop; kết quả kéo về `../_stage_*/runs/` rồi chuyển sang `runs/`):
-- `dm_p3a` / `dm_p3b` (L4): public 2 shard, code 5a2d116, 3 mẫu → `../_stage_pub/runs/p3_Qwen3-14B_public_{0,1}/`.
-  Xong ⇒ v2 = gộp p2+p3 (6 mẫu) @3: `python scripts/rebuild_submission.py ../runs/p2_* ../runs/p3_* --min-votes 3
-  --questions ../public_test/public_test/questions.jsonl --out ../submissions/v2_pool6_3v.jsonl`.
+- p3 xong ⇒ `submissions/v2_pool6_3v.jsonl` (gộp p2+p3, 6 mẫu @3). Bản nên nộp hiện tại: **v2**.
 - e8 xong (xem §7): suy nghĩ không hơn rõ, chậm ×9 ⇒ giữ no-think.
 - `dm_e9` (stage `../_stage_e9`, code 768a246): tự chạy khi e8 tắt máy; 6 mẫu, lọc trạng thái H5 → so ghép cặp với gộp e5+e7.

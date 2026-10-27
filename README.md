@@ -31,7 +31,8 @@ câu hỏi + as_of_date + rulebook + README ────────────
    chuyển tiền/số lượng dạng chữ (`"5tr520"`, `"90k"`, `"2 cái"`) và ngày (`"1 thg 7 2025"`, `"1/1"` + năm của sheet,
    serial Excel) sang kiểu chuẩn. LLM không phải tự xử lý định dạng bẩn.
 2. **Agent sinh code**: LLM đọc rulebook của split, README và profile dữ liệu, viết code pandas tính đáp án.
-3. **Abstain có kiểm soát**: lỗi chạy, sai format hoặc các lần sinh không đồng thuận ⇒ abstain (0 điểm thay vì −1).
+3. **Bỏ phiếu + abstain có kiểm soát**: mỗi câu sinh 3 mẫu code (1 greedy + 2 mẫu temperature 0.7, seed cố định),
+   chạy từng mẫu; đáp án được ≥ 2 mẫu đồng ý mới nộp, còn lại abstain (sai bị −1, bỏ trống 0).
 4. **Đánh giá offline**: scorer viết đúng luật chấm, chạy trên 3000 câu train có đáp án.
 
 ## Cấu trúc
@@ -46,9 +47,13 @@ solution/
     executor.py  # chạy code LLM sinh ra trong process riêng, có timeout
     agent.py     # vòng: LLM -> code -> chạy -> sửa 1 lần -> kiểm format -> đáp án / abstain
     score.py     # chấm offline đúng luật BTC (chuẩn hoá chuỗi, alias, list có thứ tự, table)
-  scripts/colab_eval.sh  # đo nhiều model trên Colab bằng vLLM (mẫu train, có chấm điểm)
+  scripts/colab_eval.sh        # đo model trên Colab bằng vLLM (mẫu train có chấm điểm; public test, chia shard)
+  scripts/vote_sweep.py        # chấm lại mọi ngưỡng phiếu từ log, không cần LLM
+  scripts/rebuild_submission.py  # dựng submission từ log với ngưỡng phiếu mới
+  scripts/download_model.sh    # tải trọng số model để đóng vào Docker
   predict.py     # chạy cả split -> submission.jsonl + logs/<id>.json (ghi dần, chạy tiếp được)
   tests/         # pytest: parser, scorer, kỳ thời gian theo rulebook
+Dockerfile, predict.sh  # image nộp BTC: đọc /data, ghi /result/submission.jsonl + /result/logs/
 research.md      # bài là gì, test khác train ở đâu, giả thuyết, nhật ký nộp
 rules.md         # luật cuộc thi (chép nguyên văn)
 ```
@@ -65,6 +70,16 @@ python -m datamate.score ../train/train/answers.jsonl ../runs/dev/submission.jso
 
 Biến môi trường: `DATAMATE_LLM_URL` (mặc định Ollama `http://localhost:11434/v1`), `DATAMATE_MODEL`, `DATAMATE_CACHE`.
 
+### Docker (bản nộp cuối)
+
+```bash
+bash solution/scripts/download_model.sh Qwen/Qwen3-14B models/llm
+docker build -t datamate .
+docker run --gpus all --network none -v <test_split>:/data:ro -v <out>:/result datamate
+```
+`predict.sh` bật vLLM (tensor-parallel trên mọi GPU), rồi chạy `predict.py` với 3 mẫu / ngưỡng 2 phiếu,
+32 câu song song. Chỉnh bằng biến `SAMPLES`, `MIN_VOTES`, `WORKERS`.
+
 Dữ liệu cuộc thi **không** nằm trong repo (xem `.gitignore`); đặt `train/` và `public_test/` cạnh `solution/`.
 
 ## Tiến độ
@@ -73,6 +88,7 @@ Dữ liệu cuộc thi **không** nằm trong repo (xem `.gitignore`); đặt `t
 - [x] Loader + parser cho 44 shop train / public test
 - [x] Scorer theo luật chấm
 - [x] Agent LLM end-to-end (v0, model 7B: PA −0.40 trên 30 câu train)
+- [x] Abstain theo độ đồng thuận (3 mẫu, ngưỡng 2 phiếu)
+- [x] Chọn model: Qwen3-14B (PA +0.093 vs Qwen2.5-Coder-14B 0.000 ở 2 phiếu, 150 câu train, AWQ trên L4)
 - [ ] Submission public test đầu tiên
-- [ ] Abstain theo độ đồng thuận
-- [ ] Docker `predict.sh` theo hướng dẫn BTC
+- [ ] Docker `predict.sh`: đã viết, chưa build thử (chờ base image trong hướng dẫn BTC)

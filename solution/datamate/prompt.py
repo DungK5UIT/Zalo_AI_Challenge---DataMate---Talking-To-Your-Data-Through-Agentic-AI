@@ -26,6 +26,8 @@ below is how the reference answer was computed, so apply it literally.
      unit (purchase unit of the line), qty, unit_price, amount (line cost), lot, expiry, purchase_total (whole
      slip, repeated on its lines), cancelled (slip cancelled: leave it out). Purchase spend of a period = sum of
      purchase_total over distinct purchase_id (or of amount when there is no slip total). None when absent.
+  PR: selling-price history: product_code, product_name, ts (day the price starts), price (per base unit),
+     old_price; a price applies from its ts until the next change of the same product. None when absent.
   L / O / X are None when the shop has no sales table they could be built from: then use T.
 - `T`: dict {table_name: pandas.DataFrame} of the raw files, for what L / O lack (purchases, stock, payments,
   price history, product / customer lists, lots, deliveries, expenses, industry books). Money/quantity text is

@@ -105,6 +105,7 @@ _BY_NAME = {
     "dongianhap": "unit_price", "gianhap": "unit_price", "slnhap": "qty", "soluongnhap": "qty",
     "malo": "lot", "lo": "lot", "hansudung": "expiry", "hsd": "expiry",
     "sophieu": "order_id", "product": "product_name", "dvtnhap": "unit", "mota": "note", "luuy": "note",
+    "ngayapdung": "date", "giamoi": "price", "giacu": "old_price", "giabanle": "price",
     "stt": "line_no", "dong": "line_no", "ttdong": "line_no", "sothutu": "line_no",
 }
 

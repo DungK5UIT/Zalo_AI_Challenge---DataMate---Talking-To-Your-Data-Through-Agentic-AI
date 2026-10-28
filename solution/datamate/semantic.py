@@ -166,7 +166,16 @@ def build(T, readme):
     lines = f.reset_index(drop=True)
     orders = _orders(lines)
     return {"lines": lines, "orders": orders, "has_order_ids": has_orders, "extras": extras,
-            "payments": _payments(T, RL, orders, {ln, on}), "purchases": _purchases(T, RL)}
+            "payments": _safe(_payments, T, RL, orders, {ln, on}), "purchases": _safe(_purchases, T, RL),
+            "prices": _safe(_prices, T, RL, lines)}
+
+
+def _safe(fn, *args):
+    """Side tables are optional: a shop whose files do not fit leaves that table None (raw T still works)."""
+    try:
+        return fn(*args)
+    except Exception:  # noqa: BLE001 -- any layout surprise must not cost the sales tables
+        return None
 
 
 _PURCHASE_ROLES = ["purchase_id", "date", "datetime", "supplier", "status", "note", "purchase_total",
@@ -206,6 +215,28 @@ def _purchases(T, RL):
     if "amount" not in N and {"qty", "unit_price"} <= set(N.columns):
         N["amount"] = N["qty"] * N["unit_price"]
     return N.reset_index(drop=True)
+
+
+def _prices(T, RL, lines):
+    """PR: price history, one row per price change: product_code, product_name, ts (first day of the price),
+    price (per base unit), old_price. Rows sorted by product then date."""
+    for n, r in RL.items():
+        v = _role_cols(r)
+        if "price" not in v or not ({"date", "datetime"} & set(v)) or "order_id" in v:
+            continue
+        f = _frame(T[n], r, ["product_code", "product_name", "name", "date", "datetime", "price", "old_price"])
+        if "name" in f and "product_name" not in f:
+            f = f.rename(columns={"name": "product_name"})
+        f["ts"] = _timestamp(f)
+        if "product_name" not in f and "product_code" in f and lines is not None and {
+                "product_code", "product_name"} <= set(lines.columns):
+            names = lines.dropna(subset=["product_name"]).drop_duplicates("product_code").set_index(
+                "product_code")["product_name"]
+            f["product_name"] = f["product_code"].astype(str).map(names)
+        keep = [c for c in ("product_code", "product_name", "ts", "price", "old_price") if c in f]
+        return f[keep].sort_values([c for c in ("product_code", "product_name") if c in f][:1] + ["ts"]).reset_index(
+            drop=True)
+    return None
 
 
 _PAY_TABLE = re.compile(r"thanh ?toan|phieu ?thu|so ?quy|payment")
@@ -403,6 +434,9 @@ def profile(S):
     N = S.get("purchases")
     if N is not None:
         out.append(f"N: {len(N)} purchase lines; columns {list(N.columns)}")
+    PR = S.get("prices")
+    if PR is not None:
+        out.append(f"PR: {len(PR)} price changes; columns {list(PR.columns)}")
     Pm = S.get("payments")
     if Pm is not None:
         out.append(f"P: {len(Pm)} customer payments; columns {list(Pm.columns)}")

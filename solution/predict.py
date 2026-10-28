@@ -16,7 +16,7 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
 from datamate import agent
-from datamate import semantic, unrecorded
+from datamate import entities, semantic, unrecorded
 from datamate.loader import load_cached, profile
 
 
@@ -88,7 +88,8 @@ def main():
             sp = os.path.abspath(os.path.join(args.cache, b + ".sem.pkl"))
             with open(sp, "wb") as f:
                 pickle.dump(sem, f)
-            businesses[b].update(semantic=sp, sem_profile=semantic.profile(sem), ranges=unrecorded.data_ranges(sem))
+            businesses[b].update(semantic=sp, sem_profile=semantic.profile(sem), ranges=unrecorded.data_ranges(sem),
+                                  vocab=entities.vocab(sem))
         del tables
     lock, n_done = threading.Lock(), [0]
 

@@ -150,10 +150,10 @@ def system_prompt(rulebook):
     return SYSTEM + "\n\n# RULEBOOK (this split)\n\n" + rulebook
 
 
-def user_prompt(readme, profile_text, question, as_of, sem_profile=""):
+def user_prompt(readme, profile_text, question, as_of, sem_profile="", names=""):
     sem = (f"# Standard sales tables L / O / X\n{sem_profile}\n\n" if sem_profile else
            "# Standard sales tables\nL / O / X are None for this shop: use T.\n\n")
-    hints = hint_text(question)
+    hints = "\n\n".join(x for x in (names, hint_text(question)) if x)
     hints = f"{hints}\n\n" if hints else ""
     return (f"# Shop README\n{readme}\n\n{sem}# Raw tables T (profile)\n{profile_text}\n\n"
             f"# Question\nas_of_date (today): {as_of}\nQuestion: {question}\n\n{hints}"

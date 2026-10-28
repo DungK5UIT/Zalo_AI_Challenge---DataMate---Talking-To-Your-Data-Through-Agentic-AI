@@ -8,7 +8,7 @@ from collections import Counter
 
 from openai import OpenAI
 
-from . import executor, hints, prompt, unrecorded
+from . import entities, executor, hints, prompt, unrecorded
 from .helpers import unaccent
 from .score import norm_str
 
@@ -231,7 +231,8 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
                      "final": rec, "elapsed_s": round(time.time() - t0, 2)}
     msgs = [{"role": "system", "content": prompt.system_prompt(rulebook)},
             {"role": "user", "content": prompt.user_prompt(biz["readme"], biz["profile"], q["question"],
-                                                           q["as_of_date"], biz.get("sem_profile", ""))}]
+                                                           q["as_of_date"], biz.get("sem_profile", ""),
+                                                           entities.hint_text(q["question"], biz.get("vocab")))}]
     log = {"id": q["id"], "business_id": q["business_id"], "question": q["question"], "attempts": []}
     cands = []
     for k in range(samples):

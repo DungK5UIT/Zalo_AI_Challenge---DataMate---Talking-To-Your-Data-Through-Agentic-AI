@@ -119,4 +119,14 @@ Lớp ngữ nghĩa `semantic.py` (vai trò cột từ README → bảng chuẩn)
 | N (nhập hàng) | tổng tiền nhập theo tháng | 29/29 |
 Lỗi lớn tìm ra: bỏ dòng trùng **trước** khi điền ô cấp đơn làm mất ~40% doanh thu ở shop kiểu "DonHang_ChiTiet"
 (dòng tiếp theo của đơn trống mã đơn ⇒ bị coi là trùng giữa các đơn). LLM cũ mắc đúng kiểu lỗi này ở mọi câu.
-Đang chạy: e11 (L/O + prompt mới), e12 (+ P/N/PR) — 150 câu train, 6 mẫu, so với e9_rx (@4 +0.327).
+Kết quả (150 câu train seed 7, 6 mẫu, PA ± SE ghép cặp):
+| run | thay đổi | PA @1 | PA @3 | so với trước |
+|---|---|---|---|---|
+| e9_rx | prompt cũ, bảng thô | | +0.273 | |
+| e11 | L/O + prompt mới | +0.420 | +0.460 (90 đúng/21 sai) | Δ@3 +0.187 ± 0.073 vs e9_rx (thật) |
+| e12 | + P/N/PR | +0.473 | +0.467 | Δ@1 +0.053 ± 0.056 vs e11 (nhiễu) |
+Lỗi e12 còn lại phần lớn là **truy cập dữ liệu**, đã sửa tất định (đã kiểm đáp án không LLM):
+gợi ý cụm thời gian (bữa qua, quý, khoảng ngày) · N có tên hàng (giá nhập bình quân) · danh mục thuốc nối vào L
+(hoạt chất, kê đơn) · nối danh mục theo name_key (tên không dấu) · công thức theo chủ đề (nợ dùng H.debt_flows với
+O/P đầy đủ, tăng giá, giá bán ngày D theo dòng bán, size).
+Đang chạy: e13 (tên chuẩn + find_names), e14 (tất cả, seed 7) và e14h (mẫu MỚI seed 11 — thước trung thực).

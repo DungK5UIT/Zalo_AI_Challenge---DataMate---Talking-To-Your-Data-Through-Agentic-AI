@@ -2,7 +2,7 @@
 # Evaluate one or more models on a train sample on a Colab GPU with vLLM.
 #   bash solution/scripts/colab_eval.sh <tag> <per_biz> <model> [<model> ...]
 # Env: SAMPLES (code samples per question, default 1), WORKERS (parallel questions, default 8),
-#      TRAIN=0 skips the train sample, THINK=1 lets Qwen3 reason first (8000 output tokens),
+#      EVAL_SEED picks the train sample (default 7), TRAIN=0 skips the train sample, THINK=1 lets Qwen3 reason first (8000 output tokens),
 #      PUBLIC=1 also answers the public test (SHARD=i/n: only part i of n) (needs public_test/public_test next to train/).
 # Results: runs/<tag>_<model-short>/{submission.jsonl,logs/,score.txt[,vote_sweep.txt]}
 #          runs/<tag>_<model-short>_public/{submission.jsonl,logs/}
@@ -33,7 +33,7 @@ for MODEL in "$@"; do
   if [ "${THINK:-0}" = "1" ]; then export DATAMATE_MAX_TOKENS=8000; else export DATAMATE_NO_THINK=1; fi
   OUT=runs/${TAG}_${SHORT}
   [ "$TRAIN" = "1" ] && (cd solution && python predict.py --split ../train/train --out ../$OUT --cache /tmp/dm_cache --per-biz "$PER_BIZ" \
-      --seed 7 --samples "$SAMPLES" --workers "$WORKERS" \
+      --seed "${EVAL_SEED:-7}" --samples "$SAMPLES" --workers "$WORKERS" \
       && python -m datamate.score ../train/train/answers.jsonl ../$OUT/submission.jsonl --only-submitted \
       --questions ../train/train/questions.jsonl | tee ../$OUT/score.txt \
       && python scripts/vote_sweep.py ../train/train/answers.jsonl ../$OUT | tee ../$OUT/vote_sweep.txt)

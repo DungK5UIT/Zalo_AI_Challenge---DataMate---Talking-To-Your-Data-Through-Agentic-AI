@@ -9,12 +9,14 @@ stopped can be resumed and a time-limit kill keeps everything written so far.
 import argparse
 import json
 import os
+import pickle
 import random
 import threading
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
 from datamate import agent
+from datamate import semantic
 from datamate.loader import load_cached, profile
 
 
@@ -74,6 +76,16 @@ def main():
         readme_path = os.path.join(bdir, "README.md")
         readme = open(readme_path, encoding="utf-8").read() if os.path.exists(readme_path) else ""
         businesses[b] = {"pickle": os.path.abspath(pk), "readme": readme, "profile": profile(tables)}
+        try:  # standard sales tables L / O / X, built once per shop
+            sem = semantic.build(tables, readme)
+        except Exception as e:  # the agent then works on the raw tables only
+            print(f"[semantic] {b} failed: {type(e).__name__}: {e}", flush=True)
+            sem = {}
+        if sem:
+            sp = os.path.abspath(os.path.join(args.cache, b + ".sem.pkl"))
+            with open(sp, "wb") as f:
+                pickle.dump(sem, f)
+            businesses[b].update(semantic=sp, sem_profile=semantic.profile(sem))
         del tables
     lock, n_done = threading.Lock(), [0]
 

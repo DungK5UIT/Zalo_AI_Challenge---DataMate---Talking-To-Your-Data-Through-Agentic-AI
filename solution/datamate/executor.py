@@ -48,7 +48,12 @@ def _from_T(read):  # code that opens a shop file by name gets the already clean
     return wrapped
 pd.read_csv, pd.read_excel = _from_T(pd.read_csv), _from_T(pd.read_excel)
 AS_OF = pd.Timestamp(job["as_of"])
-g = {"T": T, "CAL": CAL, "AS_OF": AS_OF, "H": H, "pd": pd, "np": np}
+S = {}
+if job.get("semantic"):
+    with open(job["semantic"], "rb") as f:
+        S = pickle.load(f) or {}
+L, O, X = S.get("lines"), S.get("orders"), S.get("extras")
+g = {"T": T, "CAL": CAL, "AS_OF": AS_OF, "H": H, "pd": pd, "np": np, "L": L, "O": O, "X": X}
 try:
     exec(compile(job["code"], "<agent>", "exec"), g)
 except KeyError:
@@ -69,9 +74,10 @@ print("''' + MARK + r'''" + json.dumps(g.get("ANSWER"), default=conv, ensure_asc
 '''
 
 
-def run(code, pickle_path, calendar_path, as_of, timeout=120):
-    """Return (answer_or_None, stdout_text, error_text)."""
-    job = json.dumps({"pickle": pickle_path, "calendar": calendar_path, "as_of": as_of, "code": code})
+def run(code, pickle_path, calendar_path, as_of, timeout=120, semantic_path=None):
+    """Return (answer_or_None, stdout_text, error_text). `semantic_path`: pickle of semantic.build() (L / O / X)."""
+    job = json.dumps({"pickle": pickle_path, "calendar": calendar_path, "as_of": as_of, "code": code,
+                      "semantic": semantic_path})
     env = dict(os.environ, PYTHONIOENCODING="utf-8")
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     try:

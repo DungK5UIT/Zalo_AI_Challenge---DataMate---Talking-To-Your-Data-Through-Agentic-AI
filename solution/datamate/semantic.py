@@ -156,8 +156,93 @@ def build(T, readme):
     has_orders = "order_id" in f
     if not has_orders:  # a book without order codes: every line is its own record (§8 "Bảng không ghi theo đơn")
         f["order_id"] = ["L%d" % i for i in range(len(f))]
+    f = _join_catalogs(T, RL, f, ln)
+    extras = None
+    if "qty" in f and "product_name" in f:  # Voucher / Dùng điểm / Phí ship lines carry no quantity: not goods
+        nongoods = f["qty"].isna() & f["product_name"].notna()
+        if nongoods.any():
+            extras, f = f[nongoods].reset_index(drop=True), f[~nongoods]
+    f["customer_key"] = customer_key(f)
     lines = f.reset_index(drop=True)
-    return {"lines": lines, "orders": _orders(lines), "has_order_ids": has_orders}
+    return {"lines": lines, "orders": _orders(lines), "has_order_ids": has_orders, "extras": extras}
+
+
+_WALK_IN = re.compile(r"^(khach\s*)?(le|vang\s*lai)$|^kl$|^none$|^nan$|^$")
+
+
+def customer_key(f):
+    """§3: one customer per customer code; without codes, per name written the same way (case, spaces and
+    punctuation ignored). Walk-in orders (no code, "Khách lẻ", "kl", "vãng lai", blank) have no customer: None."""
+    if "customer_id" in f and f["customer_id"].notna().any():
+        k = f["customer_id"].map(lambda v: None if v is None or (isinstance(v, float) and v != v)
+                                 or str(v).strip() in ("", "None", "nan") else str(v).strip())
+        return k
+    if "customer_name" in f:
+        def key(v):
+            n = re.sub(r"[^\w\s]", " ", H.norm(v))
+            n = " ".join(n.split())
+            return None if _WALK_IN.match(H.unaccent(n)) else n
+        return f["customer_name"].map(key)
+    return pd.Series(None, index=f.index, dtype=object)
+
+
+def _role_cols(r):
+    return {role: c for c, role in reversed(list(r.items()))}
+
+
+def _join_catalogs(T, RL, f, ln):
+    """Fill product name / code / group / base unit from the product list, customer name / group from the
+    customer list (lines often carry only the code)."""
+    for n, r in RL.items():
+        if n == ln:
+            continue
+        v = _role_cols(r)
+        tn = _tname(n).replace("_", " ")
+        is_cust = "customer_id" in v and re.search(r"khach|customer|\bkh\b", tn)
+        if is_cust and "customer_id" in f:
+            name = v.get("name") or v.get("customer_name")
+            c = T[n][[v["customer_id"]] + [x for x in (name, v.get("customer_group"), v.get("phone")) if x]].copy()
+            c.columns = ["customer_id"] + [k for k, x in (("cust_name", name), ("customer_group", v.get(
+                "customer_group")), ("phone", v.get("phone"))) if x]
+            c["customer_id"] = c["customer_id"].astype(str)
+            f["customer_id"] = f["customer_id"].where(f["customer_id"].isna(), f["customer_id"].astype(str))
+            f = f.merge(c.drop_duplicates("customer_id"), on="customer_id", how="left")
+            if "cust_name" in f:
+                f["customer_name"] = f["customer_name"].fillna(f["cust_name"]) if "customer_name" in f else f["cust_name"]
+                f = f.drop(columns="cust_name")
+            continue
+        has_prod = {"product_code", "product_name", "name"} & set(v)
+        if not has_prod or is_cust or "purchase_id" in v or "order_id" in v or "stock" in v or "price" in v:
+            continue
+        if not ({"group", "base_unit", "list_price", "cost", "name"} & set(v)):
+            continue
+        p = pd.DataFrame({"pc": T[n][v["product_code"]].astype(str)} if "product_code" in v else {}, index=T[n].index)
+        pname = v.get("name") or v.get("product_name")
+        if pname:
+            p["pn"] = T[n][pname]
+        for role in ("group", "base_unit"):
+            if role in v:
+                p[role] = T[n][v[role]]
+        if "cost" in v and "cost" not in f:
+            p["cat_cost"] = T[n][v["cost"]]
+        if "pc" in p and "product_code" in f:
+            f["product_code"] = f["product_code"].astype(str)
+            f = f.merge(p.drop_duplicates("pc"), left_on="product_code", right_on="pc", how="left").drop(columns="pc")
+        elif "pn" in p and "product_name" in f:
+            p["_k"] = p["pn"].map(H.norm)
+            f["_k"] = f["product_name"].map(H.norm)
+            f = f.merge(p.drop(columns=[c for c in ("pc",) if c in p]).drop_duplicates("_k"), on="_k",
+                        how="left").drop(columns="_k")
+        else:
+            continue
+        if "pn" in f:
+            f["product_name"] = f["product_name"].fillna(f["pn"]) if "product_name" in f else f["pn"]
+            f = f.drop(columns="pn")
+        for role in ("group", "base_unit"):  # a second list must not overwrite the first
+            if role + "_x" in f:
+                f[role] = f[role + "_x"].fillna(f[role + "_y"])
+                f = f.drop(columns=[role + "_x", role + "_y"])
+    return f
 
 
 def _orders_only(T, RL):
@@ -170,8 +255,9 @@ def _orders_only(T, RL):
     o["status"] = (o["status"].map(status_of) if "status" in o else pd.Series(None, index=o.index)).fillna("done")
     o["counts"] = ~o["status"].isin(["cancelled", "returned"])
     o["revenue"] = o["goods_total"]
+    o["customer_key"] = customer_key(o)
     keep = ["order_id", "ts", "status", "counts", "revenue"] + [c for c in o.columns if c in (
-        "customer_id", "customer_name", "channel", "payment_method", "staff", "order_total", "goods_total",
+        "customer_key", "customer_id", "customer_name", "channel", "payment_method", "staff", "order_total", "goods_total",
         "order_discount", "shipping", "paid", "debt")]
     return {"lines": None, "orders": o[keep].reset_index(drop=True)}
 
@@ -216,8 +302,35 @@ def _orders(lines):
     g = lines.groupby("order_id", sort=False)
     o = g.agg(ts=("ts", "first"), status=("status", "first"), counts=("counts", "first"),
               revenue=("amount", "sum"), n_lines=("amount", "size"))
-    for c in ["customer_id", "customer_name", "channel", "payment_method", "staff", "order_total", "goods_total",
+    for c in ["customer_key", "customer_id", "customer_name", "customer_group", "phone", "channel", "payment_method", "staff", "order_total", "goods_total",
               "order_discount", "shipping", "paid", "debt"]:
         if c in lines:
             o[c] = g[c].first()
     return o.reset_index()
+
+
+def _sample(df, n=3):
+    return df.head(n).to_string(index=False, max_colwidth=40)
+
+
+def profile(S):
+    """Text shown to the LLM: what L / O / X hold for this shop."""
+    out = []
+    L, O, X = S.get("lines"), S.get("orders"), S.get("extras")
+    if L is not None:
+        cols = [c for c in L.columns if c not in ("date", "datetime", "time", "note", "discount", "cat_cost")]
+        out.append(f"L: {len(L)} sold lines, ts {L['ts'].min()} .. {L['ts'].max()}; columns {cols}")
+        out.append("  status counts (orders): " + str(O["status"].value_counts().to_dict()))
+        if not S.get("has_order_ids", True):
+            out.append("  this book has no order codes: every line is its own record (order counts are not available)")
+        out.append(_sample(L[cols]))
+    if O is not None:
+        out.append(f"O: {len(O)} orders; columns {list(O.columns)}")
+        if L is None:
+            out.append("  no line table in this shop (no products / quantities); revenue = goods total of the order")
+            out.append(_sample(O))
+    if X is not None and len(X):
+        out.append(f"X: {len(X)} non-goods lines (vouchers, points, shipping fees); columns {list(X.columns)}")
+        out.append("  values in product_name: " + str(X["product_name"].astype(str).str.replace(r"\d+", "<n>",
+                                                                                             regex=True).value_counts().head(5).to_dict()))
+    return "\n".join(out)

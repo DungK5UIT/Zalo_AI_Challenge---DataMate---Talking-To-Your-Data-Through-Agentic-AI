@@ -142,7 +142,8 @@ def _attempt(llm, msgs, biz, calendar_path, as_of, temperature, seed, max_repair
     for _ in range(max_repairs + 1):
         reply = llm.chat(msgs, temperature=temperature, seed=seed)
         code = extract_code(reply)
-        ans, out, err = executor.run(code, biz["pickle"], calendar_path, as_of) if code else (
+        ans, out, err = executor.run(code, biz["pickle"], calendar_path, as_of,
+                                     semantic_path=biz.get("semantic")) if code else (
             None, "", "no ```python block in reply")
         norm = normalise(ans) if not err else None
         if not err and norm is None:
@@ -164,7 +165,7 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
     t0 = time.time()
     msgs = [{"role": "system", "content": prompt.system_prompt(rulebook)},
             {"role": "user", "content": prompt.user_prompt(biz["readme"], biz["profile"], q["question"],
-                                                           q["as_of_date"])}]
+                                                           q["as_of_date"], biz.get("sem_profile", ""))}]
     log = {"id": q["id"], "business_id": q["business_id"], "question": q["question"], "attempts": []}
     cands = []
     for k in range(samples):

@@ -107,6 +107,16 @@ def _key(s):
     return re.sub(r"[^a-z0-9]", "", unaccent(str(s)).lower())
 
 
+def _by_name(col):
+    k = _key(col)
+    if k in _BY_NAME:
+        return _BY_NAME[k]
+    for prefix, role in (("trangthai", "status"), ("tinhtrang", "status"), ("ghichu", "note")):
+        if k.startswith(prefix):
+            return role
+    return None
+
+
 def readme_columns(readme):
     """{file or 'file::sheet' (as written): {column: description}} from the '## Cột trong' sections."""
     out, cur = {}, None
@@ -134,15 +144,16 @@ def role_of_description(desc):
 
 
 def _described(table, described):
-    """The README section that describes `table` (sections name a file, optionally a sheet)."""
-    tk = _key(table.split("::")[0].replace("*", ""))
-    sheet = _key(table.split("::")[1]) if "::" in table else ""
+    """The README section that describes `table` (sections name a file, optionally a sheet; split files are
+    written with their digits or a placeholder: `BanHang_T<tháng>_<năm>.xlsx`)."""
+    def stem(f):
+        return _key(re.sub(r"<[^>]*>|[\d_*]+", "", f))
+    tfile, _, tsheet = table.partition("::")
     best = None
     for sec, cols in described.items():
         f, _, sh = sec.partition("::")
-        fk = _key(re.sub(r"[\d_]+", "", f))
-        if (fk and fk in _key(re.sub(r"[\d_]+", "", table.split("::")[0]))) or _key(f) == tk:
-            if not sh or _key(sh) == sheet or not sheet:
+        if stem(f) and stem(f) == stem(tfile):
+            if not sh or not tsheet or tsheet == "*" or _key(sh) == _key(tsheet):
                 best = cols
     return best
 
@@ -157,7 +168,7 @@ def assign(T, readme):
         for c in df.columns:
             if str(c).endswith("__raw") or c in ("_sheet", "_file"):
                 continue
-            r = role_of_description(desc[c]) if c in desc else _BY_NAME.get(_key(c))
+            r = role_of_description(desc[c]) if c in desc else _by_name(c)
             if r and r != "ignore":
                 roles[c] = r
         out[name] = roles

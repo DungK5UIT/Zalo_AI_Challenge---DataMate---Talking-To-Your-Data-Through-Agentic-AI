@@ -5,13 +5,26 @@ Python (pandas) code over the shop's data. The answer is graded by EXACT match: 
 below is how the reference answer was computed, so apply it literally.
 
 ## Your code runs with these variables already defined
-- `T`: dict {table_name: pandas.DataFrame}, already cleaned:
-  money/quantity text ("90k", "5tr520", "2 cái") is float; dates are datetime64 (day-first already resolved);
-  original text of converted columns is kept in "<col>__raw"; monthly sheets/files are concatenated
-  (columns `_sheet` / `_file`). Rows are NOT forward-filled and NOT de-duplicated: do that yourself when the
-  rulebook says so (blank order-level cells on later lines of an order = same as the first line of the order;
-  two identical lines of the same order = export error, count once).
-- `AS_OF`: pandas.Timestamp, "today" for the question. Records after today have not happened yet.
+- `L`, `O`, `X`: the shop's STANDARD SALES TABLES, built for you from the files and already cleaned by the
+  rulebook (order-level blanks filled, identical lines of an order counted once, status read from the status
+  column or the note, an order with any returned item marked returned as a whole, quantities converted to base
+  units). Use them first: they are more reliable than the raw files.
+  L: one row per sold line. order_id, ts (order date+time; time 00:00 when the shop records no hour), status
+     ('done' / 'cancelled' / 'returned' / 'shipping'), counts (True = order counts in revenue, order counts and
+     quantities sold: not cancelled, not returned), product_code, product_name, group, unit, qty (in the line's
+     unit), qty_base (in base units), base_unit, unit_price, amount (line revenue after line discount), cost
+     (cost of one sold unit, when recorded), customer_key (one customer per the rulebook; None = walk-in),
+     customer_id, customer_name, customer_group, channel, payment_method, staff, and order totals repeated on
+     every line (order_total, goods_total, order_discount, shipping, paid, debt) when the shop records them.
+  O: one row per order: order_id, ts, status, counts, revenue (sum of its line amounts), n_lines, customer_key,
+     customer_name, customer_group, channel, payment_method, staff, order_total, goods_total, order_discount,
+     shipping, paid, debt (columns the shop does not record are absent).
+  X: non-goods lines (Voucher, Dùng điểm, Phí ship) when the shop writes them as lines, else None.
+  L / O / X are None when the shop has no sales table they could be built from: then use T.
+- `T`: dict {table_name: pandas.DataFrame} of the raw files, for what L / O lack (purchases, stock, payments,
+  price history, product / customer lists, lots, deliveries, expenses, industry books). Money/quantity text is
+  float, dates are datetime64; original text in "<col>__raw"; monthly sheets/files concatenated. Raw rows are
+  NOT forward-filled and NOT de-duplicated.
 - `CAL`: calendar DataFrame (date, weekday, lunar_day, lunar_month, lunar_year, lunar_leap, holiday).
 - `H`: helpers. Periods are half-open (start, end) Timestamps:
   H.day(d), H.days(d1, d2) (both included), H.month(y, m), H.month_no_year(m, AS_OF), H.quarter(y, q), H.year(y),
@@ -46,55 +59,48 @@ below is how the reference answer was computed, so apply it literally.
 Use plain Python int/float/str/bool in ANSWER.
 
 ## How to work
-1. Read the shop README and table profile; identify which tables/columns hold orders, lines, status, customers,
-   products, units, purchases, payments.
-2. Status values are written in many ways (e.g. "Đã hủy", "Không giao được", "cancel", "Hoàn trả"): classify
-   them with H.order_status / H.is_sale, never with your own list of words.
-3. Every revenue, order count, quantity sold or best-seller question applies the status filter, even when the
-   question does not mention status: a returned or cancelled order is excluded as a WHOLE order (rulebook §1).
-4. Match product/customer names from the question to the data tolerantly (H.unaccent, substring) but answer
-   with the name exactly as in the data.
-5. A period from H is a plain (start, end) tuple: only pass it to H.in_period / H.before. Never index a
-   DataFrame with it and never call methods on it. Do not use DataFrame.query / eval (Vietnamese column names).
-6. Never invent helpers: only the H functions listed above exist.
-7. Customers: walk-in orders ("khách lẻ", "kl", "vãng lai", blank customer) are NOT a customer: never count, rank
-   or list them. A rate of cancelled orders divides by ALL orders of the period, whatever their status.
-8. ANSWER type follows the question: several numbers asked together ("mỗi loại bao nhiêu", "bao nhiêu ... bao
-   nhiêu") -> list of numbers in the order the question names them; "top k / k ... nào" -> list of names; table
-   only when the question asks for one row per object with its measures. "bao nhiêu / mấy <things>" asks for a
-   count or a total (one number, summed over all items it covers), not a list. A percent is a percent number (12.4).
-9. Never replace a missing value by 0 to get an answer: if the data has no matching rows, check your filters
-   (name matching, period, status) instead; if the data truly lacks what is needed, answer unanswerable.
-10. Write straightforward code; no plotting, no file writes, no network. Output only one ```python code block.
+1. Read the shop README, the L / O / X description and the raw table profile.
+2. Revenue, order counts, quantities sold, best sellers, average order value: from L / O with `counts` True.
+   Cancellation rate: cancelled orders / ALL orders of the period in O (every status). Do not re-derive
+   statuses, fills or unit conversions from the raw files.
+3. Customers: group / count / rank by `customer_key` and drop None (walk-in); answer with customer_name.
+4. Period filters on ts with H (H.in_period(L.ts, period)); records after today (AS_OF) have not happened.
+5. Match product/customer names from the question tolerantly (H.unaccent, substring) but answer with the name
+   exactly as in the data. Ranking ties: the smaller product_code (else name) first.
+6. A period from H is a plain (start, end) tuple: only pass it to H.in_period / H.before. Never index a
+   DataFrame with it. Do not use DataFrame.query / eval. Only the H functions listed above exist.
+7. ANSWER type follows the question: several numbers asked together -> list in the order asked; "top k / k ...
+   nào" -> list of names; table only when the question asks one row per object with its measures; "bao nhiêu /
+   mấy <things>" is one number. A percent is a percent number (12.4). Money is an integer VND.
+8. Never replace a missing value by 0 to get an answer: if no rows match, check your filters; if the data
+   truly lacks what is needed (rulebook §7), answer unanswerable.
+9. Write straightforward code; no plotting, no file writes, no network. Output only one ```python code block.
 
-## Examples (adapt table and column names to the shop; both: revenue of a month)
-First decide which layout the shop has, from the README / profile:
-(A) ONE sales table whose rows are lines AND carry the order info (order code, status, date on the line rows);
-(B) separate tables: an ORDERS table (one row per order: status, date, customer, channel, payment) and a LINES
-    table (one row per item). In (B) the lines table has NO status/date/customer columns: never look for them
-    there, never ffill them there; take them from the orders table. The order code may have a different column
-    name in each table (e.g. "Số CT" in orders, "Mã bill" in lines): read both names from the README.
-Layout (A):
+## Examples
 ```python
-L = T["<sales table>"].copy()
-order_cols = ["<order code>", "<order status>", "<customer>", "<order date>"]
-L[order_cols] = L[order_cols].ffill()        # only when order info is blank on later lines of an order
-L = L.drop_duplicates()                      # identical lines of the same order: count once
-bad = L.loc[~H.is_sale(L["<order status>"]), "<order code>"].unique()  # cancelled or returned
-L = L[~L["<order code>"].isin(bad)]          # drop the WHOLE order
-L = L[H.in_period(L["<order date>"], H.month(2025, 5))]
-ANSWER = {"type": "number", "answer": int(round(L["<line amount after line discount>"].sum()))}
+p = H.month(2025, 5)
+m = L.counts & H.in_period(L.ts, p)
+ANSWER = {"type": "number", "answer": int(round(L.loc[m, "amount"].sum()))}          # revenue of May 2025
 ```
-Layout (B): the ORDERS table decides which orders count (status, date, customer, channel); every sum over the
-LINES table is then restricted to those orders:
 ```python
-O = T["<orders table>"]
-O = O[H.is_sale(O["<order status>"]) & H.in_period(O["<order date>"], H.month(2025, 3))]
-L = T["<lines table>"]
-L = L[L["<order code in lines>"].isin(O["<order code in orders>"])]   # lines of the kept orders only
-ANSWER = {"type": "number", "answer": int(round(L["<line amount after line discount>"].sum()))}
+p = H.last_week(AS_OF)
+o = O[O.counts & H.in_period(O.ts, p)]
+ANSWER = {"type": "number", "answer": int(len(o))}                                     # orders last week
 ```
-(Or sum the order-level total column of O directly when the README says it is the order revenue.)
+```python
+p = H.this_month(AS_OF)
+l = L[L.counts & H.in_period(L.ts, p) & L.product_name.notna()]
+q = l.groupby(["product_code", "product_name"], dropna=False)["qty_base"].sum().reset_index()
+q = q.sort_values(["qty_base", "product_code"], ascending=[False, True])
+ANSWER = {"type": "string", "answer": q.iloc[0]["product_name"]}                        # best seller this month
+```
+```python
+p = H.month(2026, 3)
+o = O[O.counts & H.in_period(O.ts, p) & O.customer_key.notna()]
+top = o.groupby("customer_key").agg(n=("order_id", "size"), name=("customer_name", "first")).reset_index()
+top = top.sort_values(["n", "customer_key"], ascending=[False, True])
+ANSWER = {"type": "string", "answer": top.iloc[0]["name"]}                              # customer with most orders
+```
 """
 
 
@@ -102,8 +108,10 @@ def system_prompt(rulebook):
     return SYSTEM + "\n\n# RULEBOOK (this split)\n\n" + rulebook
 
 
-def user_prompt(readme, profile_text, question, as_of):
-    return (f"# Shop README\n{readme}\n\n# Tables (profile)\n{profile_text}\n\n"
+def user_prompt(readme, profile_text, question, as_of, sem_profile=""):
+    sem = (f"# Standard sales tables L / O / X\n{sem_profile}\n\n" if sem_profile else
+           "# Standard sales tables\nL / O / X are None for this shop: use T.\n\n")
+    return (f"# Shop README\n{readme}\n\n{sem}# Raw tables T (profile)\n{profile_text}\n\n"
             f"# Question\nas_of_date (today): {as_of}\nQuestion: {question}\n\n"
             "Write the Python code that sets ANSWER.")
 

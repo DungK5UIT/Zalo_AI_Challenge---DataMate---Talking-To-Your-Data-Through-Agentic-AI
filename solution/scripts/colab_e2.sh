@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Experiment E2 on a Colab GPU: serve Qwen3-14B as colab_eval.sh does, optionally generate a run, then re-decide
+# runs with the answer selector twice (r1, r2: the determinism check).
+#   GEN_SPLIT=../train_ho GEN_OUT=../runs/e2ho SHARD=0/2 \
+#   SELECT="../train_ho|../runs/e2ho_0|6|3|../runs/e2sel_ho_0" bash solution/scripts/colab_e2.sh
+# SELECT: space-separated "split|run,run|samples|min_votes|out" items (paths relative to solution/).
+set -u
+cd "$(dirname "$0")/../.."
+pip install -q vllm python-calamine openai >/dev/null 2>&1
+MODEL=Qwen/Qwen3-14B
+python -m vllm.entrypoints.openai.api_server --model "$MODEL" --served-model-name "$MODEL" \
+    --max-model-len 32768 --port 8000 --gpu-memory-utilization 0.92 --seed 0 --enable-prefix-caching \
+    > /tmp/vllm_e2.log 2>&1 &
+PID=$!
+for i in $(seq 1 180); do curl -sf localhost:8000/v1/models >/dev/null && break; sleep 5; done
+curl -sf localhost:8000/v1/models >/dev/null || { echo "[e2] server failed"; tail -20 /tmp/vllm_e2.log; exit 1; }
+export DATAMATE_LLM_URL=http://localhost:8000/v1 DATAMATE_MODEL="$MODEL" DATAMATE_NO_THINK=1
+cd solution
+if [ -n "${GEN_SPLIT:-}" ]; then
+  python predict.py --split "$GEN_SPLIT" --out "$GEN_OUT" --cache /tmp/dm_cache --samples 6 --workers 16 \
+      ${SHARD:+--shard $SHARD} || echo "[e2] generation exit $?"
+fi
+for spec in ${SELECT:-}; do
+  IFS='|' read -r split runs samples mv out <<< "$spec"
+  for r in 1 2; do
+    echo "[e2] select $out r$r"
+    python scripts/select_eval.py --split "$split" --runs ${runs//,/ } --samples "$samples" --min-votes "$mv" \
+        --out "${out}_r$r" --cache /tmp/dm_cache --workers 16 || echo "[e2] select exit $?"
+  done
+done
+kill $PID; wait $PID 2>/dev/null

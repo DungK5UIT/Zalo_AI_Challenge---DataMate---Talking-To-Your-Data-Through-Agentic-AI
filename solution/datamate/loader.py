@@ -67,7 +67,7 @@ _FOOTER = re.compile(r"^\s*(tổng cộng|tổng tháng|tổng số|tổng|cộn
 # Subtotal rows can sit in any column ("Tổng ngày 01/04" under the customer column): only these exact shapes,
 # so a product called "Tổng hợp vitamin" is kept.
 _SUBTOTAL = re.compile(r"^\s*(tổng|cộng)\s*(cộng|ngày|tháng|tuần|năm|quý|số|kết|toàn bộ)?\s*([\d/.\-]+\s*)?:?\s*$|"
-                       r"^\s*(tổng|cộng)\s+(ngày|tháng|tuần|năm|quý)", re.I)
+                       r"^\s*(tổng|cộng)\s+(ngày|tháng|tuần|năm|quý)\b", re.I)
 
 
 def _drop_footer_rows(df):

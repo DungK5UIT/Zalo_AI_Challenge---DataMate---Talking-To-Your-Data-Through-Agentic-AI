@@ -36,7 +36,11 @@ below is how the reference answer was computed, so apply it literally.
      of orders later returned count too). None when the shop records no deliveries.
   PR: selling-price history: product_code, product_name, ts (day the price starts), price (per base unit),
      old_price; a price applies from its ts until the next change of the same product. None when absent.
-  L / O / X are None when the shop has no sales table they could be built from: then use T.
+  R: repair shops (vehicle repair book): one row per slip = one vehicle visit: ts, model (one name per model:
+     case and abbreviations merged), plate, jobs (all jobs of the slip, as written), mechanic (full name),
+     amount (whole slip), warranty (True = free warranty return visit), paid (amount > 0). Revenue = amount of
+     the slips; slip / visit counts include warranty slips; "xe" counted by distinct plate. None elsewhere.
+  L / O / X are None when the shop has no sales table they could be built from: then use R or T.
 - `T`: dict {table_name: pandas.DataFrame} of the raw files, for what L / O lack (purchases, stock, payments,
   price history, product / customer lists, lots, deliveries, expenses, industry books). Money/quantity text is
   float, dates are datetime64; original text in "<col>__raw"; monthly sheets/files concatenated. Raw rows are

@@ -67,6 +67,14 @@ _BY_DESC = [
     (r"^ton kho", "stock"),
     (r"^so tien", "amount"),
     (r"^so dien thoai", "phone"),
+    (r"^dong xe", "vehicle"),
+    (r"^cac viec|^viec da lam|^noi dung sua", "jobs"),
+    (r"^tho lam|^tho sua|^tho\b", "mechanic"),
+    (r"^ho ten tho|^ho ten nhan vien", "staff_name"),
+    (r"^phan tram hoa hong", "commission_pct"),
+    (r"^cach ghi tat", "abbr"),
+    (r"^ten goi khac", "alias"),
+    (r"^so cua sua|^size\b", "size"),
     (r"^hoat chat", "active_ingredient"),
     (r"^thuoc ke don", "prescription"),
 ]
@@ -79,6 +87,11 @@ _BY_NAME = {
     "thoigian": "datetime", "ngaylap": "date", "thoigianlap": "datetime", "ngayban": "date", "ngayhd": "date",
     "gioaodon": "time", "giotaodon": "time",
     "trangthai": "status", "tinhtrang": "status",
+    "ghitat": "abbr", "loai": "product_type", "imei": "imei",
+    "ngay": "date", "khach": "customer_name", "hang": "product_name", "gia": "unit_price", "bot": "order_discount",
+    "khachtra": "paid", "sdt": "phone",
+    "thuonghieu": "brand", "sosize": "size", "size": "size", "tengoikhac": "alias",
+    "danhmuc": "group", "donvicoso": "base_unit", "giavonhang": "cost", "hesoquydoi": "factor",
     "luotgiao": "delivery_round", "langiao": "delivery_round", "dotgiao": "delivery_round",
     "hoatchat": "active_ingredient", "thanhphanchinh": "active_ingredient",
     "kedon": "prescription", "thuockedon": "prescription", "bantheodon": "prescription",
@@ -149,6 +162,8 @@ def readme_columns(readme):
 
 
 def role_of_description(desc):
+    if re.match(r"^(hãng|thương hiệu)(\s|$)", desc.strip().lower()):  # "hãng" unaccents to "hang" (= hàng, goods)
+        return "brand"
     d = unaccent(desc).lower().strip()
     for pat, role in _BY_DESC:
         if pat.search(d):
@@ -174,6 +189,8 @@ def _described(table, described):
 def assign(T, readme):
     """{table: {column: role}} for every table; columns without a known role are left out."""
     described = readme_columns(readme)
+    # "các dòng cùng **STT** là một đơn": that column is the order code whatever its name suggests
+    order_cols = set(re.findall(r"cùng \*\*([^*]+)\*\* là một (?:đơn|hoá đơn|hóa đơn)", readme))
     out = {}
     for name, df in T.items():
         desc = _described(name, described) or {}
@@ -184,5 +201,7 @@ def assign(T, readme):
             r = role_of_description(desc[c]) if c in desc else _by_name(c)
             if r and r != "ignore":
                 roles[c] = r
+        if "product_name" in roles.values() or "product_code" in roles.values():  # the convention is the sales book's
+            roles.update({c: "order_id" for c in roles if c in order_cols})
         out[name] = roles
     return out

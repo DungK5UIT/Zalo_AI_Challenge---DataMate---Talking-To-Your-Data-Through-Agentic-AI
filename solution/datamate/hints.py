@@ -101,8 +101,32 @@ _TOPICS = [
      "Deliveries: use D. Count = D[H.in_period(D.ts, period)][['order_id', 'round']].drop_duplicates() rows."),
     (r"hoat chat", "Active ingredient: L.active_ingredient == the ingredient exactly (combinations excluded)."),
     (r"ke don", "Prescription drugs: L.prescription (True); every other product is non-prescription."),
-    (r"\bsize\s*[sml]\b",
-     'Size: products whose name ends with "(M)" / "(L)" (str.endswith or str.contains(regex=False)).'),
+    (r"\bsize\b|sua (bot )?so \d|\bso \d\b",
+     'Size / milk number: if L has a `size` column (from the catalog) use it: a product with it blank has no '
+     'size, even if its name holds a number; a share of a size or brand is over the units of ALL diaper '
+     'products of the period. Without that column, sizes are in the name: "(M)" / "(L)" (regex=False).'),
+    (r"voucher|dung diem|diem thanh vien|tru diem|phi ship|phi giao|tien ship",
+     "Vouchers / points / shipping fees: rows of X (product_name 'Voucher', 'Dùng <n> điểm', 'Phí ship'), "
+     "answered as POSITIVE money, by the invoice date, only invoices whose order counts (O.counts)."),
+    (r"thanh vien moi|dang ky moi|khach moi dang ky",
+     "New members of a month: customers in the customer list whose registration date is in that month, "
+     "bought or not (raw customer table in T)."),
+    (r"trung thanh nhat", "Most loyal customer: the customer_key with the most DISTINCT days with a counted "
+     "order in the period."),
+    (r"khach sop|sop nhat", "Biggest spender ('khách sộp'): highest average revenue per counted order, only "
+     "customers with >= 3 counted orders in the period."),
+    (r"doi y nhat", "Customer who changes their mind most: the most cancelled orders in the period."),
+    (r"ua chuong nhat", "Most popular product: present in the most distinct counted orders in the period."),
+    (r"cham chi nhat", "Most hard-working staff: the most distinct days with at least one order they handled "
+     "(warranty slips included)."),
+    (r"dat khach nhat", "Busiest day: the day with the most counted orders in the period."),
+    (r"cao diem|khung gio|gio nao", "Peak hour: the whole hour (h:00 to before h+1:00) of the order time with "
+     "the most counted orders; answer the starting hour h as type number."),
+    (r"nha cung cap chinh|ncc chinh", "Main supplier: the most non-cancelled purchase slips (distinct "
+     "purchase_id) in the period, not the most money."),
+    (r"\b(moi|cac|1|mot)\s+(ngay\s+)?(thu\s+(hai|ba|tu|nam|sau|bay|[2-7])|chu nhat)\b",
+     "Average per weekday X: divide by the NUMBER of weekday-X days in the period, days without orders "
+     "included."),
     (r"\bdoi gia|\btang gia|\blen gia",
      "Price-increase effect: D = the day of the increase (first time it reached that price, per PR). Compare "
      "qty_base of the product in H.next_n_days(N, D) with H.before(that period) (N days right before D), both "

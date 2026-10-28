@@ -89,3 +89,37 @@ def test_drug_list_joins_by_code():
     L = semantic.build(T, README.replace("- **Tiền**", "- **Mã hàng**: mã hàng\n- **Tiền**"))["lines"]
     assert L.set_index("product_code")["active_ingredient"].to_dict() == {"SP1": "Natri clorid", "SP2": "Paracetamol"}
     assert L.set_index("product_code")["prescription"].to_dict() == {"SP1": True, "SP2": False}
+
+
+def test_toppings_in_the_dish_cell_are_their_own_lines():
+    S = semantic.build(_T([
+        ["A", "2025-01-01", "Xong", "An", "Trà chanh (M) + 2 Trân châu đen (14.000đ)", 2, "ly", 66000],
+        ["B", "2025-01-01", "Xong", "An", "Topping Trân châu đen", 1, "phần", 7000],
+        ["C", "2025-01-01", "Xong", "An", "Paracetamol + Cafein (10)", 1, "vỉ", 5000],
+    ]), README)
+    L = S["lines"].set_index(["order_id", "product_name"])
+    assert L.loc[("A", "Trà chanh (M)"), ["qty", "amount"]].tolist() == [2, 52000]
+    assert L.loc[("A", "Topping Trân châu đen"), ["qty", "amount"]].tolist() == [2, 14000]
+    assert ("C", "Paracetamol + Cafein (10)") in L.index
+
+
+def test_codes_with_stray_spaces_are_one_code():
+    T = _T([["A", "2025-01-01", "Xong", "An", "x", 1, "lon", 10], ["B", "2025-01-01", "Xong", "An", "y", 1, "lon", 10]])
+    T["ban_hang.csv"]["Mã hàng"] = ["SP1  ", "  SP1"]
+    L = semantic.build(T, README.replace("- **Tiền**", "- **Mã hàng**: mã hàng\n- **Tiền**"))["lines"]
+    assert set(L["product_code"]) == {"SP1"}
+
+
+def test_vehicle_models_merge_case_and_abbreviations():
+    m = pd.Series(["Air Blade", "airblade", "ab", "Exciter", "ex", "Wave RSX", "rsx", "Vision 110", "vision",
+                   "Lead", "Air Blade", "Wave RSX"])
+    g = semantic._model_groups(m)
+    assert {g["ab"], g["airblade"]} == {"Air Blade"}
+    assert g["ex"] == "Exciter" and g["rsx"] == "Wave RSX" and g["vision"] == "Vision 110" and g["Lead"] == "Lead"
+
+
+def test_abbreviated_goods_get_their_full_name_and_kind():
+    T = _T([["1", "2025-01-01", "Xong", "An", "CL 9D", 1, "cái", 100000]])
+    T["ghi_tat.csv"] = pd.DataFrame({"Ghi tắt": ["CL 9D"], "Tên hàng": ["Kính cường lực 9D"], "Loại": ["phụ kiện"]})
+    L = semantic.build(T, README)["lines"]
+    assert L["product_name"].tolist() == ["Kính cường lực 9D"] and L["product_type"].tolist() == ["phụ kiện"]

@@ -19,6 +19,7 @@ import numpy as np
 import pandas as pd
 
 from . import helpers as H
+from . import parse
 from . import roles as R
 
 ORDER_ROLES = ["ts", "date", "datetime", "time", "status", "note", "customer_id", "customer_name", "channel",
@@ -80,7 +81,12 @@ def _frame(df, roles, wanted):
     for c, r in roles.items():
         if r in wanted and r not in out:
             out[r] = df[c]
+            if r in _CODES and df[c].dtype == object:  # "SP0017  " and " SP0017" are one code
+                out[r] = df[c].map(lambda v: v.strip() if isinstance(v, str) else v)
     return pd.DataFrame(out, index=df.index)
+
+
+_CODES = {"order_id", "product_code", "customer_id", "purchase_id", "payment_id", "supplier", "staff"}
 
 
 def _timestamp(f):
@@ -116,6 +122,9 @@ def build(T, readme):
     RL = R.assign(T, readme)
     ln = _pick_lines(T, RL)
     if ln is None:
+        rep = _safe(_repairs, T, RL)
+        if rep is not None:
+            return {"lines": None, "orders": None, "repairs": rep, "staff": _safe(_staff, T, RL)}
         return _orders_only(T, RL)
     f = _frame(T[ln], RL[ln], ["order_id"] + LINE_ROLES + ORDER_ROLES)
     f = _fill_orders(f, ORDER_ROLES)
@@ -156,6 +165,8 @@ def build(T, readme):
     has_orders = "order_id" in f
     if not has_orders:  # a book without order codes: every line is its own record (§8 "Bảng không ghi theo đơn")
         f["order_id"] = ["L%d" % i for i in range(len(f))]
+    f = _expand_abbr(T, RL, f)
+    f = _split_toppings(f)
     f = _join_catalogs(T, RL, f, ln)
     f = _join_drugs(T, RL, f)
     extras = None
@@ -171,7 +182,100 @@ def build(T, readme):
             "payments": _safe(_payments, T, RL, orders, {ln, on}),
             "purchases": _safe(lambda: _names_from_lines(_purchases(T, RL), lines)),
             "prices": _safe(lambda: _names_from_lines(_prices(T, RL, lines), lines)),
-            "deliveries": _safe(_deliveries, T, RL, ln)}
+            "deliveries": _safe(_deliveries, T, RL, ln), "aliases": _safe(_aliases, T, RL)}
+
+
+def _model_groups(models):
+    """{written model: model} where spellings that differ only in case, spaces, 'α' or by abbreviation (a prefix,
+    a suffix, the initials: 'ab' = 'air blade', 'ex' = 'exciter', 'rsx' = 'wave rsx', 'vision' = 'vision 110')
+    are one model (rulebook: "chỉ khác hoa/thường hoặc ghi tắt là cùng một dòng"). The display name is the
+    usual spelling of the full form."""
+    def k(m):
+        return re.sub(r"\s+", "", H.unaccent(str(m)).replace("α", "alpha").lower())
+
+    count = models.value_counts()
+    keys = {}
+    for m, n in count.items():
+        keys.setdefault(k(m), []).append((n, m))
+    words = {kk: H.unaccent(v[0][1].replace("α", "alpha")).lower().split() for kk, v in keys.items()}
+
+    def parent(kk):
+        longer = [o for o in keys if o != kk and len(o) > len(kk) and (
+            o.startswith(kk) or o.endswith(kk) or "".join(w[0] for w in words[o]) == kk)]
+        return max(longer, key=lambda o: sum(n for n, _ in keys[o])) if longer else None
+
+    root = {}
+    for kk in keys:
+        r, seen = kk, set()
+        while parent(r) and r not in seen:
+            seen.add(r)
+            r = parent(r)
+        root[kk] = r
+    name = {r: max(keys[r])[1] for r in set(root.values())}  # the full (unabbreviated) form, its usual spelling
+    return {m: name[root[k(m)]] for m in count.index}
+
+
+def _repairs(T, RL):
+    """R: one row per repair slip (a vehicle visit): ts, model (spellings merged), plate, jobs (text as written),
+    mechanic (full name from the staff list when the book writes a nickname), amount, warranty (slip noted as
+    warranty: free return visit), paid (amount > 0)."""
+    for n, r in RL.items():
+        v = _role_cols(r)
+        if "vehicle" not in v or not ({"date", "datetime"} & set(v)):
+            continue
+        f = _frame(T[n], r, ["date", "datetime", "vehicle", "jobs", "mechanic", "order_total", "amount", "note"])
+        f["ts"] = _timestamp(f)
+        if "amount" not in f:
+            f = f.rename(columns={"order_total": "amount"})
+        car = f["vehicle"].astype(str).str.strip().str.extract(r"^(.*?)\s*([0-9]{2}[A-Za-z]{1,2}[0-9]?[-. ]?[0-9.]{4,7})$")
+        f["plate"] = car[1].str.upper().str.replace(r"[^0-9A-Z]", "", regex=True)
+        f["model"] = car[0].where(car[0].notna() & (car[0] != ""), f["vehicle"]).str.strip()
+        f["model"] = f["model"].map(_model_groups(f["model"]))
+        if "mechanic" in f:
+            names = [x for x in (_staff(T, RL) or {}).get("name", []) if isinstance(x, str)]
+
+            def full(nick):
+                if not isinstance(nick, str):
+                    return nick
+                short = re.sub(r"^(a|anh|chị|chi|c|em|e)[ .]+", "", nick.strip(), flags=re.I).strip()
+                hit = [x for x in names if H.name_key(x).split()[-1] == H.name_key(short)]
+                return hit[0] if len(hit) == 1 else short
+            f["mechanic"] = f["mechanic"].map(full)
+        note = f["note"].map(lambda x: H.unaccent(str(x)).lower() if isinstance(x, str) else "") if "note" in f else ""
+        f["warranty"] = note.str.contains("bao hanh") if "note" in f else f["amount"].eq(0)
+        f["paid"] = f["amount"].fillna(0) > 0
+        keep = ["ts", "model", "plate", "jobs", "mechanic", "amount", "warranty", "paid", "note"]
+        return f[[c for c in keep if c in f]].sort_values("ts").reset_index(drop=True)
+    return None
+
+
+def _staff(T, RL):
+    """Staff list: {"name": [...], "commission_pct": [...]} (commission on the month's slips they did)."""
+    for n, r in RL.items():
+        v = _role_cols(r)
+        if "staff_name" in v:
+            out = {"name": T[n][v["staff_name"]].tolist()}
+            if "commission_pct" in v:
+                out["commission_pct"] = T[n][v["commission_pct"]].tolist()
+            return out
+    return None
+
+
+def _aliases(T, RL):
+    """{other name as customers type it: product name} from a catalog column of alternative names
+    ("similac 2, similac số 2")."""
+    out = {}
+    for n, r in RL.items():
+        v = _role_cols(r)
+        pname = v.get("product_name") or v.get("name")
+        if "alias" not in v or not pname:
+            continue
+        for name, al in zip(T[n][pname], T[n][v["alias"]]):
+            if isinstance(name, str) and isinstance(al, str):
+                for a in al.split(","):
+                    if a.strip():
+                        out[a.strip()] = name
+    return out or None
 
 
 def _deliveries(T, RL, ln):
@@ -234,7 +338,7 @@ def _purchases(T, RL):
     heads, lines = [], []
     for n, r in RL.items():
         tn = _tname(n).replace("_", " ")
-        if not (re.search(r"nhap", tn) or "purchase_id" in r.values()) or re.search(r"lo ?hang|ton", tn):
+        if not (re.search(r"nhap", tn) or "purchase_id" in r.values()) or re.search(r"\blo ?hang|ton", tn):
             continue
         r = {c: ("purchase_id" if role == "order_id" else role) for c, role in r.items()}
         if "purchase_id" not in r.values() and not ({"product_name", "product_code"} & set(r.values())):
@@ -348,9 +452,9 @@ def customer_key(f):
                                  or str(v).strip() in ("", "None", "nan") else str(v).strip())
         return k
     if "customer_name" in f:
-        def key(v):
+        def key(v):  # spaces dropped too: "An 0327988481" and "An - 0327 988 481" differ only in writing
             n = name_key(v)
-            return None if n is None or _WALK_IN.match(n) else n
+            return None if n is None or _WALK_IN.match(n) else n.replace(" ", "")
         return f["customer_name"].map(key)
     return pd.Series(None, index=f.index, dtype=object)
 
@@ -381,15 +485,16 @@ def _join_catalogs(T, RL, f, ln):
                 f = f.drop(columns="cust_name")
             continue
         has_prod = {"product_code", "product_name", "name"} & set(v)
-        if not has_prod or is_cust or "purchase_id" in v or "order_id" in v or "stock" in v or "price" in v:
+        if not has_prod or is_cust or "purchase_id" in v or "order_id" in v or "stock" in v or (
+                "price" in v and {"date", "datetime"} & set(v)):  # a list with a selling price is a catalog; with dates, price history
             continue
-        if not ({"group", "base_unit", "list_price", "cost", "name"} & set(v)):
+        if not ({"group", "base_unit", "list_price", "cost", "name", "brand", "size"} & set(v)):
             continue
         p = pd.DataFrame({"pc": T[n][v["product_code"]].astype(str)} if "product_code" in v else {}, index=T[n].index)
         pname = v.get("name") or v.get("product_name")
         if pname:
             p["pn"] = T[n][pname]
-        for role in ("group", "base_unit"):
+        for role in ("group", "base_unit", "brand", "size"):
             if role in v:
                 p[role] = T[n][v[role]]
         if "cost" in v and "cost" not in f:
@@ -409,11 +514,73 @@ def _join_catalogs(T, RL, f, ln):
         if "pn" in f:
             f["product_name"] = f["product_name"].fillna(f["pn"]) if "product_name" in f else f["pn"]
             f = f.drop(columns="pn")
-        for role in ("group", "base_unit"):  # a second list must not overwrite the first
+        for role in ("group", "base_unit", "brand", "size"):  # a second list must not overwrite the first
             if role + "_x" in f:
                 f[role] = f[role + "_x"].fillna(f[role + "_y"])
                 f = f.drop(columns=[role + "_x", role + "_y"])
     return f
+
+
+def _expand_abbr(T, RL, f):
+    """Books that write goods by abbreviation ("CL 9D") with a lookup sheet (abbreviation -> full name, kind of
+    goods): product_name becomes the full name, product_type the kind (new phone / used phone / accessory)."""
+    if "product_name" not in f:
+        return f
+    for n, r in RL.items():
+        v = _role_cols(r)
+        pname = v.get("product_name") or v.get("name")
+        if "abbr" not in v or not pname:
+            continue
+        t = T[n]
+        full = {name_key(a): b for a, b in zip(t[v["abbr"]], t[pname]) if name_key(a) and isinstance(b, str)}
+        full.update({name_key(b): b for b in t[pname] if isinstance(b, str)})
+        names = f["product_name"].map(lambda x: full.get(name_key(x), x) if isinstance(x, str) else x)
+        f["product_name"] = names
+        if "product_type" in v:
+            kind = {name_key(b): k for b, k in zip(t[pname], t[v["product_type"]]) if isinstance(b, str)}
+            f["product_type"] = names.map(lambda x: kind.get(name_key(x)) if isinstance(x, str) else None)
+        return f
+    return f
+
+
+_TOPPING = re.compile(r"\s\+\s*(?:(\d+)\s+)?([^+()]+?)\s*\(([\d.,]{4,})\s*(?:đ|d|vnđ|vnd)?\)")
+
+
+def _split_toppings(f):
+    """Toppings written in the dish cell ("Trà chanh (M) + 2 Trân châu đen (14.000đ)") are separate goods
+    (rulebook): the dish keeps the line's quantity, price and unit and the line amount minus the toppings; each
+    topping becomes its own line (portions before its name, default 1; its money in brackets), named like the
+    shop's own topping lines ("Topping Trân châu đen") when it has them."""
+    if "product_name" not in f or "amount" not in f:
+        return f
+    names = f["product_name"].astype(str)
+    hit = names.str.contains(_TOPPING.pattern, regex=True, na=False)
+    if not hit.any():
+        return f
+    known = {name_key(n): n for n in names[~hit].unique() if name_key(n)}
+    tops = []
+    for i in f.index[hit]:
+        name = names[i]
+        found = list(_TOPPING.finditer(name))
+        money = 0.0
+        for m in found:
+            n = int(m.group(1) or 1)
+            v = parse.to_num(m.group(3) + "đ") or 0.0
+            money += v
+            t = m.group(2).strip()
+            row = f.loc[i].copy()
+            row["product_name"] = known.get(name_key("Topping " + t)) or known.get(name_key(t)) or "Topping " + t
+            for c in ("product_code", "cost", "unit"):
+                if c in row:
+                    row[c] = None
+            row["qty"] = row["qty_base"] = float(n)
+            if "unit_price" in row:
+                row["unit_price"] = v / n
+            row["amount"] = v
+            tops.append(row)
+        f.loc[i, "product_name"] = name[:found[0].start()].strip()
+        f.loc[i, "amount"] = f.loc[i, "amount"] - money
+    return pd.concat([f, pd.DataFrame(tops)], ignore_index=True)
 
 
 def _join_drugs(T, RL, f):
@@ -531,9 +698,23 @@ def profile(S):
     PR = S.get("prices")
     if PR is not None:
         out.append(f"PR: {len(PR)} price changes; columns {list(PR.columns)}")
+    Rp = S.get("repairs")
+    if Rp is not None:
+        out.append(f"R: {len(Rp)} repair slips (vehicle visits), ts {Rp['ts'].min()} .. {Rp['ts'].max()}; columns "
+                   f"{list(Rp.columns)}; models: {Rp['model'].value_counts().to_dict()}")
+        out.append(_sample(Rp))
+        st = S.get("staff")
+        if st:
+            out.append("Staff list (full names" + (", commission % of the amount of the month's slips they did"
+                                                   if "commission_pct" in st else "") + "): "
+                       + str(dict(zip(st["name"], st.get("commission_pct", [None] * len(st["name"]))))))
     D = S.get("deliveries")
     if D is not None:
         out.append(f"D: {len(D)} delivered lines; columns {list(D.columns)}")
+    A = S.get("aliases")
+    if A:
+        out.append("Other names customers use for products (alias -> product_name): "
+                   + "; ".join(f"{a} -> {p}" for a, p in A.items()))
     Pm = S.get("payments")
     if Pm is not None:
         out.append(f"P: {len(Pm)} customer payments; columns {list(Pm.columns)}")

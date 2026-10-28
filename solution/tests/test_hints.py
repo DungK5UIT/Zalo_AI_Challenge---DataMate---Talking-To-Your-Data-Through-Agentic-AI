@@ -42,3 +42,10 @@ def test_topic_recipes():
         "Price-increase effect"]
     assert _topics("ngày 25/09/2025 cửa hàng bán Kẹo Alpenliebe giá bao nhiêu một gói") == ["Price on day D"]
     assert _topics("Cà phê muối (L) bán được bao nhiêu ly tháng 3/2026") == []
+
+
+def test_new_definition_recipes():
+    assert _topics("Th3/2026 trung bình mỗi thứ Tư tiệm sửa mấy lượt xe?") == ["Average per weekday X"]
+    assert _topics("Tuần trước bình quân một đơn có doanh thu bao nhiêu?") == []
+    assert _topics("Khách sộp nhất tháng 5/2026 là ai?") == ["Biggest spender ('khách sộp')"]
+    assert "Biggest spender ('khách sộp')" not in _topics("Th này sốp bán ra bnhiu lon sữa bột số 4")

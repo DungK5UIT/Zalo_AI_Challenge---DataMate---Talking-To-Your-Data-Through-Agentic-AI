@@ -77,3 +77,12 @@ def test_walk_in_and_zero_lists_are_gated_but_real_names_are_not():
 def test_two_digit_year_and_th_prefix_months_become_dates():
     assert agent.normalise({"type": "string", "answer": "5/25"}) == {"type": "date", "answer": "2025-05"}
     assert agent.normalise({"type": "string", "answer": "th3/2026"}) == {"type": "date", "answer": "2026-03"}
+
+
+def test_name_with_phone_votes_with_the_bare_name_and_english_months_are_dates():
+    from datamate.agent import normalise, vote_key
+    assert vote_key({"type": "string", "answer": "Hoàng Hương Đức 0912292896"}) == vote_key(
+        {"type": "string", "answer": "Hoàng Hương Đức"})
+    assert vote_key({"type": "string", "answer": "Triệu Linh An - 0327 988 481"}) == vote_key(
+        {"type": "string", "answer": "Triệu Linh An"})
+    assert normalise({"type": "string", "answer": "March 2025"}) == {"type": "date", "answer": "2025-03"}

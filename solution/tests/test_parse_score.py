@@ -82,3 +82,19 @@ def test_month_answers_written_as_text_become_dates():
     from datamate.agent import _as_date
     for s in ("thang 7/2025", "Tháng 07 năm 2025", "T7/2025", "07/2025"):
         assert _as_date(s) == "2025-07"
+
+
+def test_nan_answer_is_invalid_not_a_crash():
+    from datamate.agent import normalise
+    assert normalise({"type": "number", "answer": float("nan")}) is None
+    assert normalise({"type": "percent", "answer": float("inf")}) is None
+    assert normalise({"type": "percent", "answer": 12.3456}) == {"type": "percent", "answer": 12.35}
+    assert normalise({"type": "list", "answer": [1, float("nan")]}) == {"type": "list", "answer": [1, None]}
+
+
+def test_codes_and_text_lose_surrounding_spaces():
+    from datamate.loader import _convert
+    df = pd.DataFrame({"Ma don": [" ORD000002", "ORD000003 ", "  ORD000004"], "Ten": [" Cà phê ", "Trà", None]})
+    out = _convert(df, 2025)
+    assert out["Ma don"].tolist() == ["ORD000002", "ORD000003", "ORD000004"]
+    assert out["Ten"].tolist()[:2] == ["Cà phê", "Trà"]

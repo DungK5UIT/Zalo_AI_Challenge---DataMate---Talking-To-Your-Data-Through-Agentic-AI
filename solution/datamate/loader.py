@@ -22,7 +22,8 @@ _CONVERT_MIN = 0.9  # share of non-null values that must parse before a column i
 
 
 def _nfc(s):
-    return unicodedata.normalize("NFC", s) if isinstance(s, str) else s
+    """NFC text without the spaces around it (" ORD000002" in one file, "ORD000002" in another)."""
+    return unicodedata.normalize("NFC", s).strip() if isinstance(s, str) else s
 
 
 def _fix_filename(fn):
@@ -116,7 +117,8 @@ def _convert(df, default_year):
         if _ID_COL.search(c) or sample.map(lambda v: isinstance(v, str) and (
                 (bool(re.search(r"[a-zA-Z]{2}\d{3}", v)) and to_num(v) is None)  # "SP001" yes, "12tr460" no
                 or (len(v) > 1 and v[:1] == "0" and v.isdigit()))).mean() > 0.3:
-            df[c] = s.map(lambda v: _nfc(str(v)) if v is not None and not (isinstance(v, float) and v != v) else None)
+            df[c] = s.map(lambda v: _nfc(str(v)) or None if v is not None and not (isinstance(v, float) and v != v)
+                          else None)
             continue  # codes, phone numbers, plates: keep as text
         nums = sample.map(to_num)
         if nums.notna().mean() >= _CONVERT_MIN:

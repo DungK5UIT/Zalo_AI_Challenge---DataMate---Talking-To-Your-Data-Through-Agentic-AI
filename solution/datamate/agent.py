@@ -1,5 +1,6 @@
 """One question -> one answer: prompt the LLM for code, run it, repair once on error, validate, else abstain."""
 import json
+import math
 import os
 import re
 import time
@@ -17,6 +18,10 @@ _DATE = re.compile(r"^\d{4}-\d{2}(-\d{2})?$")
 _MONTH_TEXT = re.compile(r"^(?:thang\s*|th\s*|t\s*)?(\d{1,2})\s*(?:[/\-.]|\s+nam\s+)\s*(\d{4}|\d{2})$", re.I)
 _WALK_IN = re.compile(r"^(khách\s*)?(lẻ|vãng\s*lai)$|^kl$")  # walk-in customers are not customers (rulebook)
 _DAY_TEXT = re.compile(r"^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4})$")
+_EN_MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+              "november", "december"]
+_EN_MONTH_TEXT = re.compile(r"^(" + "|".join(m[:3] + r"\w*" for m in _EN_MONTHS) + r")\.?,?\s+(\d{4})$", re.I)
+_PHONE_TAIL = re.compile(r"\s+(?:84|0)(?:\s?\d){8,10}$")  # "an 0327 988 481" after norm_str
 
 
 def _as_date(v):
@@ -29,6 +34,9 @@ def _as_date(v):
     m = _MONTH_TEXT.match(unaccent(v).lower())
     if m and 1 <= int(m[1]) <= 12:
         return f"{m[2] if len(m[2]) == 4 else '20' + m[2]}-{int(m[1]):02d}"
+    m = _EN_MONTH_TEXT.match(v)
+    if m:
+        return f"{m[2]}-{[x[:3] for x in _EN_MONTHS].index(m[1][:3].lower()) + 1:02d}"
     m = _DAY_TEXT.match(v)
     if m and 1 <= int(m[2]) <= 12 and 1 <= int(m[1]) <= 31:
         return f"{m[3]}-{int(m[2]):02d}-{int(m[1]):02d}"
@@ -59,7 +67,7 @@ def extract_code(text):
 
 
 def _clean_num(v, money_like):
-    if isinstance(v, bool) or not isinstance(v, (int, float)):
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
         return None
     if abs(v - round(v)) < 1e-9:
         return int(round(v))
@@ -81,7 +89,8 @@ def normalise(ans):
     if t == "number":
         v = _clean_num(v, money_like=False)
     elif t == "percent":
-        v = round(float(v), 2) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+        v = _clean_num(v, money_like=False)
+        v = None if v is None else round(float(v), 2)
     elif t == "string":
         v = v.strip() if isinstance(v, str) and v.strip() else None
     elif t == "date":
@@ -123,12 +132,13 @@ def suspicious(rec):
 
 
 def vote_key(rec):
-    """Answers that the scorer would treat as equal get the same key (strings normalised, table rows as a set)."""
+    """Answers that the scorer would treat as equal get the same key (strings normalised, table rows as a set;
+    a customer name with or without the phone written after it, both accepted by the rulebook)."""
     t, v = rec["type"], rec.get("answer")
     if t == "string":
-        v = norm_str(v)
+        v = _PHONE_TAIL.sub("", norm_str(v))
     elif t == "list":
-        v = [norm_str(x) if isinstance(x, str) else x for x in v]
+        v = [_PHONE_TAIL.sub("", norm_str(x)) if isinstance(x, str) else x for x in v]
     elif t == "table":
         cols = [norm_str(c) for c in v["columns"]]
         rows = sorted(json.dumps([norm_str(x) if isinstance(x, str) else x for x in r], ensure_ascii=False)

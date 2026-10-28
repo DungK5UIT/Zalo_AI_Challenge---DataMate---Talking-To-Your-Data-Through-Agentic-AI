@@ -171,6 +171,16 @@ _TOPICS = [
     (r"\b(moi|cac|1|mot)\s+(ngay\s+)?(thu\s+(hai|ba|tu|nam|sau|bay|[2-7])|chu nhat)\b",
      "Average per weekday X: divide by the NUMBER of weekday-X days in the period, days without orders "
      "included."),
+    (r"dong may|phu kien|\bmay moi\b|\bmay cu\b|so may\b|may (dien thoai|dt)\b|"
+     r"\b(may|bao nhieu|bnhiu|bn|nhieu|nhiu) may\b|\bmay (samsung|iphone|xiaomi|oppo|vivo|apple|nokia|realme)\b",
+     "Phones: when L has product_type, a phone ('máy') is a line with product_type 'máy mới' or 'máy cũ'; "
+     "'phụ kiện' lines are never phones (left out of phone counts, dòng máy, hãng). Dòng máy = product_name before "
+     "the capacity '…GB' (the whole name when there is none: 'Nokia 105 4G'); hãng = first word of the name, "
+     "'iPhone' -> Apple. Phones customers trade in are not phones sold."),
+    (r"bao hanh",
+     "Warranty (rulebook industry section): count warranty visits by their received date in the period, visits "
+     "of phones / vehicles sold earlier included. Phone shop rate = visits / phones sold in the same period "
+     "(product_type 'máy mới' + 'máy cũ', counts True)."),
     (r"\bdoi gia|\btang gia|\blen gia",
      "Price-increase effect: D = the day of the increase (first time it reached that price, per PR). Compare "
      "qty_base of the product in H.next_n_days(N, D) with H.before(that period) (N days right before D), both "

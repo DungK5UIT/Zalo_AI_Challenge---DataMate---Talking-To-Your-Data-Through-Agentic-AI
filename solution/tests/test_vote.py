@@ -189,3 +189,18 @@ def test_selector_error_or_invalid_reply_keeps_the_vote(monkeypatch):
     assert rec["answer"] == 5 and "server down" in log["select"]["error"]
     rec, log, _ = _run_select(SPLIT, "not sure", monkeypatch, select_routes=("split vote",))
     assert rec["answer"] == 5 and log["select"]["fallback"]
+
+
+def test_lone_answer_below_min_votes_when_no_sample_disagrees(monkeypatch):
+    failed = num(0)  # gated (zero answer): an attempt that is not a candidate
+    one = {0: num(5), 1: failed, 2: failed, 3: failed, 4: failed, 5: failed}
+    rec, log, _ = _run_select(one, "", monkeypatch, early_stop=True, lone=True)
+    assert rec == {"id": "q1", "type": "number", "answer": 5} and "stopped_after" not in log
+    rec, _, _ = _run_select(one, "", monkeypatch)  # off: the vote abstains
+    assert rec == {"id": "q1", "type": "abstain"}
+    two = {0: num(5), 1: num(7), 2: failed, 3: failed, 4: failed, 5: failed}  # samples disagree: still abstain
+    rec, _, _ = _run_select(two, "", monkeypatch, lone=True)
+    assert rec == {"id": "q1", "type": "abstain"}
+    twelve = {k: failed for k in range(12)} | {0: num(5)}  # 1 of 12 is below one in six
+    rec, _, _ = _run_select(twelve, "", monkeypatch, lone=True)
+    assert rec == {"id": "q1", "type": "abstain"}

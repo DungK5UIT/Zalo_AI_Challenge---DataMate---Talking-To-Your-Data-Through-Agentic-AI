@@ -215,7 +215,7 @@ def decided(cands, remaining, min_votes):
 
 
 def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_votes=1, temperature=0.7,
-           early_stop=False, select_routes=()):
+           early_stop=False, select_routes=(), lone=False):
     """Return (submission_record, log_dict). `biz` has pickle path, readme and profile text.
 
     Sample 0 is greedy, the others are seeded samples at `temperature`. The most common answer wins; it is
@@ -223,8 +223,10 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
     early_stop: stop sampling once the remaining samples cannot change that decision (same answer, less time).
     select_routes: questions routed for one of these reasons (selector.ROUTES) are re-decided by the answer
     selector, which picks one of the executed answers or abstains. It needs every sample, so it turns early_stop off.
+    lone: below min_votes, still answer when every valid sample agrees (the others failed or were gated, none
+    disagrees) and at least one in six samples gave it. It needs every sample, so it turns early_stop off.
     """
-    early_stop = early_stop and not select_routes
+    early_stop = early_stop and not select_routes and not lone
     t0 = time.time()
     why = unrecorded.missing(q["question"], biz["recorded"]) if "recorded" in biz else None
     why = why or (unrecorded.out_of_range(q["question"], q["as_of_date"], biz["ranges"]) if "ranges" in biz else None)
@@ -257,7 +259,7 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
         counts = Counter(vote_key(c) for c in cands)
         best, n = counts.most_common(1)[0]
         log["votes"] = [n, samples]
-        if n >= min_votes:
+        if n >= min_votes or (lone and len(counts) == 1 and 6 * n >= samples):
             rec = next(c for c in cands if vote_key(c) == best)  # earliest sample, greedy first
     if select_routes:
         from . import selector  # selector imports this module

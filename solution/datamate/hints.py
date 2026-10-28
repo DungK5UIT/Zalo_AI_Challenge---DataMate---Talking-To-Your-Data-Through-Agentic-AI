@@ -30,7 +30,9 @@ _CHAT = [
 _CHAT = [(re.compile(p), r) for p, r in _CHAT]
 _MONTH_WORDS = {"mot": 1, "hai": 2, "ba": 3, "tu": 4, "nam": 5, "bay": 7, "tam": 8, "chin": 9,
                 "muoi mot": 11, "muoi hai": 12, "muoi": 10}
-_CHAT.append((re.compile(r"\bthang (" + "|".join(_MONTH_WORDS) + r")\b(?!\s*(?:nay|ngoai|truoc|roi)\b)"),
+# not "3 tháng từ th12/2025" (three months from), "2 tháng nay"
+_CHAT.append((re.compile(r"(?<!\d )\bthang (" + "|".join(_MONTH_WORDS) + r")\b"
+                         r"(?!\s*(?:nay|ngoai|truoc|roi|thang|th|t\s*\d|ngay|mung|dau|hom|khi|luc)\b)"),
               lambda m: f"thang {_MONTH_WORDS[m.group(1)]}"))
 
 
@@ -54,6 +56,10 @@ def time_hints(question):
         spans.append((m.start(), m.end()))
         found.append((m.start(), m.group(0).strip(), expr))
 
+    # "từ mùng 1 tới hết hôm nay" is this month, not today
+    for m in re.finditer(r"\b(?:tu )?(?:dau thang(?: nay)?|(?:mung|ngay) (?:1|mot)(?: (?:cua )?thang nay)?)\s+(?:den|toi)\s+(?:het\s+)?"
+                         r"(?:hom nay|hnay|bay gio|nay)\b", u):
+        add(m, "H.this_month(AS_OF)  (day 1 of this month to the end of today)")
     d = r"(\d{1,2})\s*/\s*(\d{1,2})\s*/\s*(\d{4})"
     for m in re.finditer(r"\btu\s+(?:ngay\s+)?" + d + r"\s+(?:den|toi|-)\s+(?:het\s+)?(?:ngay\s+)?" + d, u):
         g = [int(x) for x in m.groups()]
@@ -90,7 +96,7 @@ def time_hints(question):
             add(m, f"H.month({y - 1}, {mo})  (same month one year earlier)")
     simple = [
         (r"\b(tu dau nam|dau nam (toi|den) nay|tu 1/1 nam nay)\b", "H.year_to_date(AS_OF)"),
-        (r"\bcung ky thang truoc\b|\bcung (?:so )?ngay(?: dau)? (?:cua )?thang truoc\b",
+        (r"\bcung ky thang (?:truoc|roi)\b|\bcung (?:so )?ngay(?: dau)? (?:cua )?thang truoc\b",
          "H.prev_month_same_days(AS_OF)"),
         (r"\b(hom nay|hnay|bua nay|ngay hom nay)\b", "H.today(AS_OF)"),
         (r"\b(hom qua|hqua|bua qua|ngay hom qua)\b", "H.yesterday(AS_OF)"),
@@ -116,6 +122,16 @@ def time_hints(question):
         add(m, f"H.next_n_days({m.group(1)}, <that day>)")
     for m in re.finditer(r"\bthang\s*(\d{1,2})\b(?!\s*(?:/|-|\.|\d))", u):
         add(m, f"H.month_no_year({int(m.group(1))}, AS_OF)")
+    # "từ 02/2025 tới 04/2025": every month of the range, not only its two ends
+    months = sorted((s, e, tuple(map(int, re.findall(r"\d+", x[2])[:2])))
+                    for (s, e), x in zip(spans, found) if x[2].startswith("H.month("))
+    for (s1, e1, a), (s2, e2, b) in zip(months, months[1:]):
+        if re.fullmatch(r"\s*(?:den|toi|-|cho den)\s+(?:het\s+)?", u[e1:s2] + " ") and a < b:
+            ms, (y, mo) = [], a
+            while (y, mo) <= b and len(ms) < 24:
+                ms.append(f"H.month({y}, {mo})")
+                y, mo = (y, mo + 1) if mo < 12 else (y + 1, 1)
+            found.append((s1, u[s1:e2], "every month of the range, both ends included: " + ", ".join(ms)))
     found.sort()
     out, seen = [], set()
     for _, phrase, expr in found:
@@ -126,11 +142,12 @@ def time_hints(question):
 
 
 _TOPICS = [
-    (r"cong no|con no|ghi no|tra no|thu no|mua chiu|no them|dang no|no bao|khach no|so no|no qua han",
+    (r"cong no|con no|ghi no|tra no|thu no|mua chiu|no them|dang no|no bao|khach no|so no|no qua han|"
+     r"tra bot|mua thieu|ban thieu|thieu tien|con thieu|tuoi no",
      "Debt (rulebook §4): call H.debt_at(O, P, day) or H.debt_flows(O, P, period) with the FULL O and P (never "
      "pre-filter them), then filter the result rows (customer_key, age). Repayments = debt_flows(...).repaid, "
      "not all payments."),
-    (r"nhap hang|tien nhap|gia nhap|nhap vao|phieu nhap|nha cung cap|\bncc\b",
+    (r"nhap hang|tien nhap|gia nhap|nhap vao|nhap ve|phieu nhap|nha cung cap|\bncc\b|\b(cat|danh|lay) hang\b",
      "Purchases: use N. Spend = H.purchase_spend(N, period); average purchase price = "
      "H.avg_purchase_price(N, product_key, period) with the product_key found by H.find_names on N.product_name."),
     (r"tra gop|\bgop\b|ky gop|tien gop",
@@ -141,6 +158,29 @@ _TOPICS = [
      "H.debt_at(O, P, day) (installments included)."),
     (r"giao hang|dot giao|luot giao|chuyen giao|lan giao",
      "Deliveries: use D. Count = D[H.in_period(D.ts, period)][['order_id', 'round']].drop_duplicates() rows."),
+    (r"\b(trung bi(?:nh|n|h)|bi(?:nh|n) quan|tb|bq)\b.{0,40}\b(moi|1|mot)\s+(don|dh|o do|hoa don|bill)\b|"
+     r"\b(moi|1|mot)\s+(don|dh|o do|hoa don)\b.{0,30}\b(trung bi(?:nh|n|h)|bi(?:nh|n) quan|bq)\b|"
+     r"\b(trung bi(?:nh|n|h)|bi(?:nh|n) quan|bq)\s+(gia tri\s+)?(don|dh|o do|hoa don)\b",
+     "Average per order: revenue of the counted lines of the period / number of counted orders "
+     "(O[O.counts & in period].order_id.nunique()), never / number of lines."),
+    (r"\b(may|bao nhieu|bnhiu|bn)\s+(ngay|bua|hom)\b(?!\s*(nay|qua|truoc|kia|roi|nua|toi|gan|dau)\b)",
+     "Counting days: build the daily total first (counted lines of the period grouped by L.ts.dt.normalize(), "
+     "sum of amount), then count the days meeting the condition (e.g. >= the amount); days without sales have "
+     "0. The answer is a number of days, not money."),
+    (r"\bhuy\b",
+     "Cancelled orders: O[(H.order_status(O.status) == 'cancelled') & H.in_period(O.ts, period)]. Their counts "
+     "is False, so never combine a cancelled filter with O.counts (that always gives 0)."),
+    (r"\b(tra|thanh toan|tt)\s+(bang|qua)\b|\b(chuyen khoan|tien mat|vi dien tu|quet the|momo|zalopay|qr)\b",
+     "Payment method: 'trả bằng / thanh toán bằng X' is how a sale was paid (O.payment_method, compare with "
+     "H.name_key or contains, any spelling), not a returned order; revenue = counted orders paid that way."),
+    (r"\bthang (nao|mo)\b", "Which month: answer type date 'YYYY-MM' (e.g. \"2025-05\"), not text."),
+    (r"^(?!.*\b(may|mi|bao nhieu|bnhiu|bn|nhiu|nhieu tien|nao|ai|gi|j|mo|lan luot|top)\b)"
+     r"(.*\b(co|deu|luon|lien tuc)\b.*\b(khong|khoong|ko|hong|hok|ha|chu)|.*\b(phai|dung)\s+(khong|ko|hong))"
+     r"\s*[?.!]*\s*$",
+     "Yes / no question: answer type boolean (true / false), not the numbers behind it."),
+    (r"\b(ca) (thang|tuan|nam|quy)\b", "'ca tháng / cả tuần' = cả (the whole period), not a shift."),
+    (r"\bdh\b|\bo do\b|\b(may|mi|bao nhieu|bnhiu|bn|nhiu)\s+(don|dh)\b", "'đh' / 'dh' / 'o đờ' = đơn hàng: orders (count distinct counted orders when asked "
+     "'mấy / bao nhiêu đh')."),
     (r"hoat chat", "Active ingredient: L.active_ingredient == the ingredient exactly (combinations excluded)."),
     (r"ke don", "Prescription drugs: L.prescription (True); every other product is non-prescription."),
     (r"\bsize\b|sua (bot )?so \d|\bso \d\b",
@@ -157,7 +197,7 @@ _TOPICS = [
      "Shift: H.shift_mask(O.ts, 'morning') = 06:00-13:59, 'afternoon' = 14:00-21:59, by order time; revenue of "
      "a shift = counted orders of the period in that shift."),
     (r"\b(may|bao nhieu|bn|bnhiu|nhieu|nhiu|tong cong|tong so)\s+(ly|lon|chai|hop|goi|bich|bao|vien|vi|tuyp|thung|"
-     r"cay|kg|tam|bo|cai|chiec|may)\b",
+     r"cay|kg|tam|bo|cai|chiec|may)\b(?!\s*(nhieu|nhiu|nheiu)\b)",  # not "tổng cộng bao nhiêu"
      "Counting in a unit word ('mấy ly', 'bao nhiêu lon'): sum qty_base only over lines whose base_unit (or unit "
      "when there is no base_unit) is that unit; goods sold in other units (toppings in 'phần', cakes in 'cái') "
      "are not counted."),
@@ -221,8 +261,34 @@ def topic_hints(question):
     return out
 
 
+# money written the chat way: "10 củ" / "1tr5" = millions, "190k" = thousands, "9.500.000đ"
+_MONEY = re.compile(r"(?<![\d.,/-])(\d+(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)\s*(cu|trieu|tr|k|nghin|ngan|d|dong|vnd)"
+                    r"(?:\b|(?=\d))(\d)?(?!\s*(?:gb|kg|g|ml|l)\b)")
+_SCALE = {"cu": 10 ** 6, "trieu": 10 ** 6, "tr": 10 ** 6, "k": 1000, "nghin": 1000, "ngan": 1000}
+
+
+def money_amounts(question):
+    """[(text, amount in đồng)] for amounts written with a unit or thousands dots."""
+    out = []
+    for m in re.finditer(_MONEY, _normalise(question)):
+        num, unit, tail = m.groups()
+        if re.fullmatch(r"\d+(?:[.,]\d{3})+", num) and unit not in ("cu", "trieu", "tr") or unit in ("d", "dong",
+                                                                                                   "vnd"):
+            if tail:
+                continue
+            v = int(re.sub(r"\D", "", num))
+        else:
+            v = float(num.replace(",", ".")) * _SCALE[unit] + (int(tail) * _SCALE[unit] // 10 if tail else 0)
+        if unit in _SCALE or v >= 1000:
+            out.append((m.group(0).strip(), int(round(v))))
+    return out
+
+
 def hint_text(question):
     out = []
+    a = money_amounts(question)
+    if a:
+        out.append("Amounts in the question (in đồng): " + "; ".join(f'"{t}" = {v}' for t, v in a))
     h = time_hints(question)
     if h:
         out.append("Time phrases found in the question (build every period with these H calls, never type dates "

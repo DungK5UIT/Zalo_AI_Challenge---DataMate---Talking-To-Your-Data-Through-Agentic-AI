@@ -86,3 +86,17 @@ def test_name_with_phone_votes_with_the_bare_name_and_english_months_are_dates()
     assert vote_key({"type": "string", "answer": "Triệu Linh An - 0327 988 481"}) == vote_key(
         {"type": "string", "answer": "Triệu Linh An"})
     assert normalise({"type": "string", "answer": "March 2025"}) == {"type": "date", "answer": "2025-03"}
+
+
+def test_month_text_answer_becomes_the_named_month():
+    q = "T1/2026 tới T3/2026, tháng nào quán bán đc nhiều tiền nhất?"
+    assert agent.month_answer({"type": "string", "answer": "Tháng 3"}, q) == {"type": "date", "answer": "2026-03"}
+    assert agent.month_answer({"type": "string", "answer": "tháng 5"}, q) == {"type": "string", "answer": "tháng 5"}
+    assert agent.month_answer({"type": "string", "answer": "Tháng 3"}, "tháng nào bán nhiều nhất?")["type"] == "string"
+
+
+def test_share_outside_0_100_is_gated_but_a_change_is_not():
+    neg = {"type": "percent", "answer": -82.33}
+    assert agent.suspicious(neg, "Thang nay don ban tren san dong gop may phan tram tong doanh thu?")
+    assert not agent.suspicious(neg, "Doanh thu tháng 7 so với tháng 6 tăng hay giảm mấy %?")
+    assert not agent.suspicious(neg)

@@ -1,3 +1,4 @@
+from datamate import hints
 from datamate.hints import hint_text, time_hints
 
 
@@ -47,7 +48,7 @@ def test_topic_recipes():
 
 def test_new_definition_recipes():
     assert _topics("Th3/2026 trung bình mỗi thứ Tư tiệm sửa mấy lượt xe?") == ["Average per weekday X"]
-    assert _topics("Tuần trước bình quân một đơn có doanh thu bao nhiêu?") == []
+    assert _topics("Tuần trước bình quân một đơn có doanh thu bao nhiêu?") == ["Average per order"]
     assert _topics("Khách sộp nhất tháng 5/2026 là ai?") == ["Biggest spender ('khách sộp')"]
     assert "Biggest spender ('khách sộp')" not in _topics("Th này sốp bán ra bnhiu lon sữa bột số 4")
 
@@ -77,7 +78,8 @@ def test_chat_spellings_of_time_words():
 
 def test_next_month_is_not_june_and_ranges_keep_previous_month_generic():
     e = _exprs("Từ th5/2025 đến th7/2025 dthu tháng sau có luôn hơn tháng trước hông?")
-    assert e[:2] == ["H.month(2025, 5)", "H.month(2025, 7)"] and "H.month_no_year(6, AS_OF)" not in e
+    assert e[:3] == ["H.month(2025, 5)", "every month of the range, both ends included: H.month(2025, 5), "
+                 "H.month(2025, 6), H.month(2025, 7)", "H.month(2025, 7)"]
     assert _exprs("Tháng sáu 2025 bán bao nhiêu") == ["H.month(2025, 6)"]
     assert _exprs("Bán 6-12 tháng") == []
 
@@ -87,3 +89,31 @@ def test_profit_and_lot_recipes():
     assert "Lots / expiry" in _topics("Lô Oresol 245 DHG hộp 20 gói gần hết hạn nhất, hsd là ngày mấy z?")
     assert "Lots / expiry" not in _topics("có mấy đơn bán chịu ghi ngày phải trả muộn hơn hôm nay (hạn đúng hôm nay không tính)")
     assert "Profit" not in _topics("khách trả lại hàng bao nhiêu đơn")
+
+
+def test_month_to_date_ranges_and_chat_amounts():
+    assert _exprs("dthu tu mung 1 toi het hom nay so vs cung ky thang trc") == [
+        "H.this_month(AS_OF)  (day 1 of this month to the end of today)", "H.prev_month_same_days(AS_OF)"]
+    assert _exprs("Từ đầu tháng này đến hết hôm nay so cùng kỳ tháng rồi") == [
+        "H.this_month(AS_OF)  (day 1 of this month to the end of today)", "H.prev_month_same_days(AS_OF)"]
+    assert "H.month(2026, 1)" in _exprs("tháng nào cao nhất trong 3 tháng từ th12/2025 đến th2/2026")[1]
+    assert "H.month_no_year(4, AS_OF)" not in _exprs("3 tháng từ th12/2025 đến th2/2026")
+    assert hints.money_amounts("mấy bữa bán được từ 10 củ trở lên") == [("10 cu", 10000000)]
+    assert hints.money_amounts("đơn từ 1tr5, 190k, 9.500.000d, iPhone 128GB") == [
+        ("1tr5", 1500000), ("190k", 190000), ("9.500.000d", 9500000)]
+
+
+def test_chat_question_kinds():
+    assert _topics("9/2025 binh quan 1 don dc bao nhieu doanh thu?") == ["Average per order"]
+    assert _topics("Bìn quân 1 đơn th3/2026 bao nhiêu tiền?") == ["Average per order"]
+    assert _topics("T11/2025 bao nhieu ngay doanh thu tu 9.500.000d tro len?") == ["Counting days"]
+    assert _topics("Hôm nay bán đc bn hôm nay") == []
+    assert _topics("Thang 6 nam 2025 quan co may don bi huy?") == ["Cancelled orders", "'đh' / 'dh' / 'o đờ' = đơn hàng"]
+    assert _topics("Tháng này doanh thu các đơn trả bằng chuyển khoản được bao nhiêu?") == ["Payment method"]
+    assert _topics("Quý 3/2025 quán bán được bnhiu đh?") == ["'đh' / 'dh' / 'o đờ' = đơn hàng"]
+    assert _topics("Tháng 8/2026 quán cất hàng hết bao nhiêu tiền?") == ["Purchases"]
+    assert _topics("Ca th8/2025 quan ban duoc tong cong bao nhieu tien vay?") == ["'ca tháng / cả tuần' = cả (the whole period), not a shift."]
+    assert _topics("dthu th9/2025 wa th10/2025 rui th11/2025 co tang lien tuc khoong??") == ["Yes / no question"]
+    assert _topics("Dthu th1/2026, th2/2026, th3/2026 có tăng liên tục ko ha?") == ["Yes / no question"]
+    assert _topics("T4/2026 có mấy đơn bị huỷ ha?")[0] == "Cancelled orders"
+    assert _topics("Doanh thu 3 thang tu th3/2025 den th5/2025, thang nao cao nhat?") == ["Which month"]

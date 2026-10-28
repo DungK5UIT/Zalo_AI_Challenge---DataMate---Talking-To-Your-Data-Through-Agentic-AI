@@ -73,7 +73,8 @@ below is how the reference answer was computed, so apply it literally.
 - `pd`, `np`.
 
   Questions are typed like chat messages: abbreviations (hnay = hôm nay, hqua = hôm qua, dthu = doanh thu,
-  bnhiu / bn / nhiu = bao nhiêu, dc / đc = được, sp = sản phẩm, ko / k = không), missing accents and typos.
+  bnhiu / bn / nhiu = bao nhiêu, dc / đc = được, sp = sản phẩm, ko / k = không, đh / dh / o đờ = đơn
+  hàng (orders), củ = triệu, mô = nào, mí = mấy), missing accents and typos.
   Read them as the intended Vietnamese; every time word ("hqua", "tuần rồi") is a filter you must apply.
   Which period to use for common phrases:
   "hôm nay / hnay / bữa nay" H.today(AS_OF) · "hôm qua / hqua / bữa qua" H.yesterday(AS_OF) ·

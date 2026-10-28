@@ -8,7 +8,7 @@ from collections import Counter
 
 from openai import OpenAI
 
-from . import executor, prompt, unrecorded
+from . import executor, hints, prompt, unrecorded
 from .helpers import unaccent
 from .score import norm_str
 
@@ -22,6 +22,7 @@ _EN_MONTHS = ["january", "february", "march", "april", "may", "june", "july", "a
               "november", "december"]
 _EN_MONTH_TEXT = re.compile(r"^(" + "|".join(m[:3] + r"\w*" for m in _EN_MONTHS) + r")\.?,?\s+(\d{4})$", re.I)
 _PHONE_TAIL = re.compile(r"\s+(?:84|0)(?:\s?\d){8,10}$")  # "an 0327 988 481" after norm_str
+_MONTH_ONLY = re.compile(r"^(?:thang|th|t)\s*(\d{1,2})$")
 
 
 def _as_date(v):
@@ -112,9 +113,31 @@ def normalise(ans):
     return {"type": t, "answer": v}
 
 
-def suspicious(rec):
+def month_answer(rec, question):
+    """'Tháng 3' answering 'tháng nào' over named months -> date '2026-03' (rulebook format), the year taken from
+    the month named in the question; unchanged when the year is not certain."""
+    if not rec or rec["type"] != "string" or not question:
+        return rec
+    m = _MONTH_ONLY.match(unaccent(rec["answer"]).lower().strip())
+    if not m:
+        return rec
+    named = {(int(y), int(mo)) for _, e in hints.time_hints(question)
+             for y, mo in re.findall(r"H\.month\((\d{4}), (\d{1,2})\)", e)}
+    years = {y for y, mo in named if mo == int(m[1])}
+    return {"type": "date", "answer": f"{years.pop()}-{int(m[1]):02d}"} if len(years) == 1 else rec
+
+
+_SHARE = re.compile(r"\b(chiem|dong gop|ti trong|ty trong|ti le|ty le)\b")
+_CHANGE = re.compile(r"\b(tang|giam|so voi|so vs|so cung|so thang|hon|kem|chenh|thay doi|tang truong|len hay|xuong)\b")
+
+
+def suspicious(rec, question=None):
     """Answers that are almost never correct in train (4 of 2462 numeric references are 0): abstain instead."""
     t, v = rec["type"], rec.get("answer")
+    if t == "percent" and question and not 0 <= v <= 100:
+        u = unaccent(question).lower()
+        if _SHARE.search(u) and not _CHANGE.search(u):  # a share of a whole, not a change
+            return "share outside 0-100"
     if t == "unanswerable":  # 0 of 15 model "unanswerable" verdicts were right on train (e4+e5); base rate 2.3%
         return "unanswerable verdict"
     if t in ("number", "percent") and v == 0:
@@ -175,6 +198,7 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
     """
     t0 = time.time()
     why = unrecorded.missing(q["question"], biz["recorded"]) if "recorded" in biz else None
+    why = why or (unrecorded.out_of_range(q["question"], q["as_of_date"], biz["ranges"]) if "ranges" in biz else None)
     if why:  # rulebook §7: the shop does not record what the question needs
         rec = {"id": q["id"], "type": "unanswerable", "reason": f"the shop's files do not record {why}"}
         return rec, {"id": q["id"], "business_id": q["business_id"], "question": q["question"], "unrecorded": why,
@@ -187,11 +211,13 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
     for k in range(samples):
         rec, logs = _attempt(llm, msgs, biz, calendar_path, q["as_of_date"], 0.0 if k == 0 else temperature, k,
                              max_repairs)
+        rec = month_answer(rec, q["question"])
         log["attempts"] += logs
-        if rec is not None and not suspicious(rec):
+        why = suspicious(rec, q["question"]) if rec is not None else None
+        if rec is not None and not why:
             cands.append(rec)
         elif rec is not None:
-            log.setdefault("gated", []).append(suspicious(rec))
+            log.setdefault("gated", []).append(why)
     log["candidates"] = cands
     rec = None
     if cands:

@@ -162,3 +162,12 @@ def test_installment_book_gives_payments_and_schedule():
     assert I.loc[I["k"] == 3, "overdue"].item()
     assert not H.installments_at(G, P, "2025-11-23")["overdue"].any()  # due today is not overdue yet
     assert H.debt_at(o, P, "2025-11-24")["owed"].sum() == 7 * 300000
+
+
+def test_debt_at_accepts_the_up_to_period():
+    from datamate import helpers as H
+    O = pd.DataFrame({"order_id": ["A"], "ts": pd.to_datetime(["2026-07-01"]), "status": ["done"],
+                      "order_total": [100.0]})
+    P = pd.DataFrame({"order_id": ["A"], "ts": pd.to_datetime(["2026-07-01"]), "amount": [40.0]})
+    assert H.debt_at(O, P, H.up_to("2026-07-22"))["owed"].sum() == 60
+    assert H.debt_at(O, P, H.up_to("2026-07-22"))["age"].item() == 21

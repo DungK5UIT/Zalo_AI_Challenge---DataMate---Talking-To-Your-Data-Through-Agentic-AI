@@ -49,6 +49,11 @@ def _ts(d):
     return pd.Timestamp(d[0] if isinstance(d, tuple) else d)
 
 
+def _balance_day(d):
+    """The day a balance is taken at: a date, or the LAST day of a Period (H.up_to("2026-07-22") -> 22/07)."""
+    return (pd.Timestamp(d[1]) - DAY).normalize() if isinstance(d, tuple) else _ts(d).normalize()
+
+
 def day(d):
     """The single day d."""
     d = _ts(d).normalize()
@@ -272,7 +277,7 @@ def debt_at(O, P, d):
     """Debt per order at the end of day d (§4): order_total minus every payment up to the end of d, for orders
     placed up to d; only orders still owing (> 0). Columns: order_id, ts, customer_key, customer_name, owed,
     age (days since the order date: 0 for an order placed on d). Needs O.order_total and the payments P."""
-    end = _ts(d).normalize() + DAY
+    end = _balance_day(d) + DAY
     o = _debt_orders(O)
     o = o[o["ts"] < end]
     paid = P[P["ts"] < end].groupby("order_id")["amount"].sum()
@@ -309,7 +314,7 @@ def installments_at(G, P, d):
     customer_key, customer_name, k, due, amount, paid (instalment payments up to d, applied to the earliest
     instalments first), unpaid, due_by (due on or before d: 'tới hạn'), overdue (due strictly before d and not
     fully paid: 'quá hạn'; due on d is not)."""
-    end = _ts(d).normalize() + DAY
+    end = _balance_day(d) + DAY
     repaid = P[(P["ts"] < end) & (P.get("kind", "repay") == "repay")].groupby("order_id")["amount"].sum()
     g = G[G["ts"] < end].sort_values(["order_id", "k"]).copy()  # contracts signed by then
     before = g.groupby("order_id")["amount"].cumsum() - g["amount"]

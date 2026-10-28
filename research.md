@@ -56,6 +56,7 @@
 | **v3_pool6_3v_rx** (submissions/) — **NÊN NỘP** | train tương đương: gộp 6 mẫu @3 +0.320 + chạy lại bằng executor mới (+0.027..+0.040 trên e9, 0 câu tệ hơn) | chưa nộp | = v2 + `reexecute.py` trên log p2/p3 (p2 shard 1 chỉ 252/509 log được chạy lại — máy hết RAM giữa chừng). **597 trả lời** / 403 abstain: giữ nguyên 563 câu của v2, thêm 33 câu, đổi 1 |
 | **v4_sem_3v** (submissions/) — **ĐÃ NỘP** | lớp ngữ nghĩa + gợi ý; mẫu MỚI seed 11 (cfab386): @3 **+0.687** (114/11/25); seed 7 (e14): @3 +0.580 | **+0.359** (≈ 567 đúng / 208 sai, precision 73% vs train 91%) | public p15 (b5e967a, A100 + RTX PRO 6000 bf16, 2 shard, 6 mẫu) @3: **775 trả lời** / 225 abstain. Trên 142 câu v3_6v cũng trả lời: trùng 104, khác 38 (v3_6v sai ≈ 39) |
 | v4_sem_6v (submissions/) — dự phòng | mẫu mới seed 11 @6 +0.567 (87/2/61) | chờ user | cùng run, 6/6 phiếu: 481 trả lời. Nộp nếu v4_sem_3v ra LB thấp hơn kỳ vọng (gap train→public lớn như lần trước) |
+| **v5_audit_3v** (submissions/) — **NÊN NỘP** | train seed 23 mới (abde582) @3 **+0.700** (117/12/21) | chờ user | public p16 (abde582, RTX PRO 6000 bf16) @3: **805 trả lời** / 195. So v4: đổi đáp án nhiều nhất ở dev_014 (16), dev_012 (14) — đúng các shop vừa dựng bảng; trả lời thêm dev_011 +8, dev_014 +9, dev_012 +6, dev_006 +6 |
 
 ## §8. Báo cáo sáng 28/10 + trạng thái resume
 

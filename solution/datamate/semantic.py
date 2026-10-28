@@ -164,7 +164,39 @@ def build(T, readme):
             extras, f = f[nongoods].reset_index(drop=True), f[~nongoods]
     f["customer_key"] = customer_key(f)
     lines = f.reset_index(drop=True)
-    return {"lines": lines, "orders": _orders(lines), "has_order_ids": has_orders, "extras": extras}
+    orders = _orders(lines)
+    return {"lines": lines, "orders": orders, "has_order_ids": has_orders, "extras": extras,
+            "payments": _payments(T, RL, orders, {ln, on})}
+
+
+_PAY_TABLE = re.compile(r"thanh ?toan|phieu ?thu|so ?quy|payment")
+
+
+def _payments(T, RL, orders, skip):
+    """P: one row per customer payment (order_id, ts, amount, method), found by its values: a column of the
+    shop's order codes, a date-time column and an amount (README: 'mỗi lần khách trả tiền cho một đơn là một dòng')."""
+    if orders is None or not len(orders):
+        return None
+    ids = set(orders["order_id"].astype(str))
+    for n, df in T.items():
+        if n in skip or not _PAY_TABLE.search(_tname(n).replace("_", " ")):
+            continue
+        r = RL.get(n, {})
+        cols = [c for c in df.columns if not str(c).endswith("__raw") and c not in ("_sheet", "_file")]
+        oc = next((c for c in cols if df[c].dtype == object and df[c].astype(str).isin(ids).mean() > 0.5), None)
+        tc = next((c for c in cols if pd.api.types.is_datetime64_any_dtype(df[c])), None)
+        nums = [c for c in cols if pd.api.types.is_numeric_dtype(df[c]) and c != oc]
+        ac = next((c for c in nums if r.get(c) == "amount"), None) or next(
+            (c for c in nums if re.search(r"tien|tri|amount", H.unaccent(c))), None) or (nums[0] if nums else None)
+        if not (oc and tc and ac):
+            continue
+        mc = next((c for c in cols if r.get(c) == "payment_method" or re.search(
+            r"phuong ?thuc|pttt|httt|hinh ?thuc|loai ?tt|^tt$", H.unaccent(c))), None)
+        P = pd.DataFrame({"order_id": df[oc].astype(str), "ts": df[tc], "amount": pd.to_numeric(df[ac], errors="coerce")})
+        if mc:
+            P["method"] = df[mc]
+        return P.dropna(subset=["amount"]).reset_index(drop=True)
+    return None
 
 
 _WALK_IN = re.compile(r"^(khach\s*)?(le|vang\s*lai)$|^kl$|^none$|^nan$|^$")
@@ -329,6 +361,9 @@ def profile(S):
         if L is None:
             out.append("  no line table in this shop (no products / quantities); revenue = goods total of the order")
             out.append(_sample(O))
+    Pm = S.get("payments")
+    if Pm is not None:
+        out.append(f"P: {len(Pm)} customer payments; columns {list(Pm.columns)}")
     if X is not None and len(X):
         out.append(f"X: {len(X)} non-goods lines (vouchers, points, shipping fees); columns {list(X.columns)}")
         out.append("  values in product_name: " + str(X["product_name"].astype(str).str.replace(r"\d+", "<n>",

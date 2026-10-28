@@ -20,6 +20,8 @@ below is how the reference answer was computed, so apply it literally.
      customer_name, customer_group, channel, payment_method, staff, order_total, goods_total, order_discount,
      shipping, paid, debt (columns the shop does not record are absent).
   X: non-goods lines (Voucher, Dùng điểm, Phí ship) when the shop writes them as lines, else None.
+  P: customer payments, one row per payment: order_id, ts, amount, method (None when the shop has no
+     payment list). Debt questions (§4) use H.debt_at(O, P, day) / H.debt_flows(O, P, period) below.
   L / O / X are None when the shop has no sales table they could be built from: then use T.
 - `T`: dict {table_name: pandas.DataFrame} of the raw files, for what L / O lack (purchases, stock, payments,
   price history, product / customer lists, lots, deliveries, expenses, industry books). Money/quantity text is
@@ -33,6 +35,12 @@ below is how the reference answer was computed, so apply it literally.
   H.up_to(d), H.tet(lunar_year, CAL), H.before(period), H.in_period(datetime_series, period) -> bool mask,
   H.norm(s) (lowercase/trim), H.unaccent(s) (strip diacritics, to match names typed without accents),
   H.pct_change(new, old), H.pct(part, whole) (both rounded to 2 decimals),
+  H.debt_at(O, P, day) -> one row per order still owing at the end of `day` (order_id, ts, customer_key,
+  customer_name, owed, age in days since the order date), already following §4 (no cancelled, COD or
+  marketplace orders; returned orders kept while owing). Total debt = .owed.sum(); debtors = customer_key
+  (drop None); "đơn quá N ngày" = age > N.
+  H.debt_flows(O, P, period) -> per debt order: new_debt (left unpaid on the purchase day, orders placed in the
+  period) and repaid (payments after the purchase day, dated in the period): "ghi nợ thêm", "trả nợ / thu nợ".
   H.order_status(series) -> "cancelled" / "returned" / "ok" for status values written any way
   ("Không giao được" = cancelled, "Hoàn trả" = returned), H.is_sale(series) -> bool mask of "ok" orders.
 - `pd`, `np`.

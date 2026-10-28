@@ -254,3 +254,51 @@ def install_period_comparisons():
 
     S.between = period_between
     S._period_aware = True
+
+
+_NOT_DEBT = re.compile(r"\bcod\b|giao hang thu tien|thu ho|san|shopee|lazada|tiktok|tmdt|marketplace")
+
+
+def _debt_orders(O):
+    """Orders that can carry customer debt (§4): not cancelled, not COD, not sold on a marketplace."""
+    o = O[O["status"] != "cancelled"].copy()
+    for c in ("payment_method", "channel"):
+        if c in o:
+            o = o[~o[c].map(unaccent).str.contains(_NOT_DEBT, na=False)]
+    return o
+
+
+def debt_at(O, P, d):
+    """Debt per order at the end of day d (§4): order_total minus every payment up to the end of d, for orders
+    placed up to d; only orders still owing (> 0). Columns: order_id, ts, customer_key, customer_name, owed,
+    age (days since the order date: 0 for an order placed on d). Needs O.order_total and the payments P."""
+    end = _ts(d).normalize() + DAY
+    o = _debt_orders(O)
+    o = o[o["ts"] < end]
+    paid = P[P["ts"] < end].groupby("order_id")["amount"].sum()
+    o["owed"] = o["order_total"] - o["order_id"].astype(str).map(paid).fillna(0)
+    o = o[o["owed"] > 0.5]
+    o["age"] = (end - DAY - o["ts"].dt.normalize()).dt.days
+    cols = [c for c in ("order_id", "ts", "customer_key", "customer_name", "owed", "age") if c in o]
+    return o[cols].reset_index(drop=True)
+
+
+def debt_flows(O, P, period):
+    """Per debt order: new_debt = part of an order placed in the period left unpaid on its purchase day;
+    repaid = payments made after the purchase day, dated in the period (any order, also earlier ones and
+    returned ones). Columns: order_id, customer_key, customer_name, new_debt, repaid (§4)."""
+    s, e = period
+    s = s.start if isinstance(s, Period) else s
+    e = e.end if isinstance(e, Period) else e
+    o = _debt_orders(O).copy()
+    o["order_id"] = o["order_id"].astype(str)
+    p = P.merge(o[["order_id", "ts"]].rename(columns={"ts": "ots"}), on="order_id")
+    same_day = p["ts"].dt.normalize() == p["ots"].dt.normalize()
+    paid_on_day = p[same_day].groupby("order_id")["amount"].sum()
+    o["new_debt"] = (o["order_total"] - o["order_id"].map(paid_on_day).fillna(0)).clip(lower=0)
+    o.loc[~((o["ts"] >= s) & (o["ts"] < e)), "new_debt"] = 0
+    later = p[~same_day & (p["ts"] >= s) & (p["ts"] < e)].groupby("order_id")["amount"].sum()
+    o["repaid"] = o["order_id"].map(later).fillna(0)
+    o = o[(o["new_debt"] > 0) | (o["repaid"] > 0)]
+    cols = [c for c in ("order_id", "customer_key", "customer_name", "new_debt", "repaid") if c in o]
+    return o[cols].reset_index(drop=True)

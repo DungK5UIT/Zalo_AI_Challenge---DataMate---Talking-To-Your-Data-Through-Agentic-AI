@@ -52,8 +52,8 @@ S = {}
 if job.get("semantic"):
     with open(job["semantic"], "rb") as f:
         S = pickle.load(f) or {}
-L, O, X = S.get("lines"), S.get("orders"), S.get("extras")
-g = {"T": T, "CAL": CAL, "AS_OF": AS_OF, "H": H, "pd": pd, "np": np, "L": L, "O": O, "X": X}
+L, O, X, P = S.get("lines"), S.get("orders"), S.get("extras"), S.get("payments")
+g = {"T": T, "CAL": CAL, "AS_OF": AS_OF, "H": H, "pd": pd, "np": np, "L": L, "O": O, "X": X, "P": P}
 try:
     exec(compile(job["code"], "<agent>", "exec"), g)
 except KeyError:

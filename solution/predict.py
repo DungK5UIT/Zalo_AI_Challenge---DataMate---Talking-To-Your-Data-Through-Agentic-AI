@@ -34,6 +34,8 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--samples", type=int, default=1, help="code samples per question (majority vote)")
     ap.add_argument("--min-votes", type=int, default=1, help="abstain unless this many samples agree")
+    ap.add_argument("--early-stop", action="store_true",
+                    help="stop sampling a question once more samples cannot change its vote (same answers, faster)")
     ap.add_argument("--workers", type=int, default=1, help="questions answered in parallel (LLM server batches)")
     ap.add_argument("--shard", default="", help="i/n: answer only part i of n (split a run over machines)")
     args = ap.parse_args()
@@ -93,7 +95,8 @@ def main():
     def work(q):
         try:
             rec, log = agent.answer(llm, q, businesses[q["business_id"]], rulebook, calendar,
-                                    samples=args.samples, min_votes=args.min_votes)
+                                    samples=args.samples, min_votes=args.min_votes,
+                                    early_stop=args.early_stop)
         except Exception as e:  # one broken question (LLM timeout, bad data) must not stop the other answers
             rec = {"id": q["id"], "type": "abstain"}
             log = {"id": q["id"], "final": rec, "error": f"{type(e).__name__}: {e}", "elapsed_s": None}

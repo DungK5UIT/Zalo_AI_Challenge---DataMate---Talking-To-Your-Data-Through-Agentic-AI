@@ -193,11 +193,34 @@ def _attempt(llm, msgs, biz, calendar_path, as_of, temperature, seed, max_repair
     return None, logs
 
 
-def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_votes=1, temperature=0.7):
+def decided(cands, remaining, min_votes):
+    """True when `remaining` more samples cannot change the vote: no answer can reach min_votes any more, or the
+    leader cannot be caught (on a tie the answer seen first wins, as in Counter.most_common)."""
+    counts = Counter(vote_key(c) for c in cands)  # insertion order = first-seen order
+    if not counts:
+        return remaining < min_votes
+    order = list(counts)
+    lead = max(order, key=lambda key: (counts[key], -order.index(key)))
+    n1 = counts[lead]
+    if max(counts.values()) + remaining < min_votes:
+        return True  # abstain whatever comes
+    if n1 < min_votes:
+        return False
+    for key in order:
+        if key != lead:
+            seen_first = order.index(key) < order.index(lead)
+            if counts[key] + remaining > n1 or (seen_first and counts[key] + remaining == n1):
+                return False
+    return remaining <= n1  # an answer not seen yet comes later: it must pass n1 to win
+
+
+def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_votes=1, temperature=0.7,
+           early_stop=False):
     """Return (submission_record, log_dict). `biz` has pickle path, readme and profile text.
 
     Sample 0 is greedy, the others are seeded samples at `temperature`. The most common answer wins; it is
     kept only if at least `min_votes` samples agree (else abstain: a wrong answer costs a point).
+    early_stop: stop sampling once the remaining samples cannot change that decision (same answer, less time).
     """
     t0 = time.time()
     why = unrecorded.missing(q["question"], biz["recorded"]) if "recorded" in biz else None
@@ -221,6 +244,9 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
             cands.append(rec)
         elif rec is not None:
             log.setdefault("gated", []).append(why)
+        if early_stop and decided(cands, samples - k - 1, min_votes):
+            log["stopped_after"] = k + 1
+            break
     log["candidates"] = cands
     rec = None
     if cands:

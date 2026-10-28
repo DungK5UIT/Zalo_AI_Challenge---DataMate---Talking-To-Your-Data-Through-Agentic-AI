@@ -179,3 +179,21 @@ Còn mở: sổ nợ / sổ góp của shop điện thoại chưa vào P (≈ 15
 | 2. Dừng sớm theo đồng thuận + dồn thời gian cho câu chia phiếu | **làm (cho Docker)** | Không đổi đáp án khi k mẫu đầu đồng ý (6/6 đúng 171/178 trên train), tiết kiệm thời gian 6 h. THINK cho câu chia phiếu: e8 Δ +0.047 ± 0.074 (nhiễu), ×9 chậm ⇒ chỉ thử nếu dư thời gian sau khi đo runtime Docker |
 | 3. Nhiều lượt: chạy code xem dữ liệu rồi mới trả lời | **chưa** | Lỗi "6/6 cùng sai" soi được đều do bảng chuẩn sai — đã sửa tất định, rẻ hơn và không tốn token. Xem lại nếu v6 vẫn còn nhiều câu đồng thuận sai |
 | 4. Entropy logprob làm cổng abstain | **để sau** | Cần log logprobs (chưa lưu); precision train (6 phiếu 96%) ≠ public (~76%) nên hiệu chỉnh trên train dễ lệch. Phiếu bầu hiện là tín hiệu tự tin đã đo được |
+
+### Soi v6 theo từng shop → lỗi đọc câu kiểu chat (600d6fe, d91f02a), 28/10 chiều
+Đọc lại 1000 đáp án v6 (kèm số phiếu) theo shop, tìm câu "nhiều phiếu nhưng vô lý":
+| phát hiện | ví dụ | sửa |
+|---|---|---|
+| model bỏ vế sau của câu chat, trả tổng doanh thu | "9/2025 bình quân 1 đơn" = 285.872.900 (6/6); "bao nhiêu ngày dthu từ 9.500.000d" = doanh thu tháng; "bnhiu đh" / "o đờ" = doanh thu | gợi ý: trung bình mỗi đơn (÷ số đơn, không ÷ số dòng), đếm ngày ≥ ngưỡng, đh = đơn hàng |
+| tiền viết kiểu chat | "10 củ", "1tr5", "190k" | dòng "Amounts in the question" đổi sẵn ra đồng |
+| đếm đơn huỷ = 0 ⇒ bị cổng chặn | model lọc `O.counts & status == cancelled` | gợi ý: đơn huỷ không bao giờ có counts |
+| "trả bằng chuyển khoản" đọc thành đơn trả hàng | 180.000 (6/6) | gợi ý phương thức thanh toán |
+| "từ mùng 1 tới hết hôm nay" = hôm nay; "từ 02/2025 tới 04/2025" mất tháng 3; "3 tháng từ" = tháng tư | −89%, list 2 phần tử | mẫu thời gian mới |
+| "cất hàng" = nhập hàng; "Ca th8" = cả tháng; "tổng cộng bao nhiêu" ăn nhầm đơn vị "bao" | 146.562.947 = giá trị tồn | gợi ý / sửa regex |
+| "Tháng 3" (chuỗi) thay vì "2026-03"; tỉ trọng âm −82% | 3 + 1 câu | hậu xử lý tất định |
+| §7: chất lượng / ngon nhất, khách ở phố X (không có cột địa chỉ), lời khuyên thuốc (bà bầu, liều), tay nghề | 5 câu public | unrecorded |
+| §7: kỳ nằm hẳn ngoài khoảng ngày có dữ liệu | train: 23 câu | `out_of_range` |
+Train (tham chiếu): luật "không trả lời được" bắt **35/70** câu unanswerable (trước 12), **0 báo nhầm** trên 2930 câu còn lại.
+Gợi ý mới bật trên public: 55 trung bình/đơn, 124 đh, 42 huỷ, 19 đếm ngày, 60 câu có tiền kiểu chat.
+v6b_post_3v = mẫu v6 dựng lại với hậu xử lý mới: 8 câu đổi (đều theo luật). 109 test pass.
+Đang chạy: p21 (public, d91f02a, 2 shard G4) + e17 (train seed 31 lại, ghép cặp với e16).

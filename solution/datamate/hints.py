@@ -136,7 +136,7 @@ _TOPICS = [
     (r"tra gop|\bgop\b|ky gop|tien gop",
      "Instalments: when G is not None use I = H.installments_at(G, P, day): 'còn lại chưa góp, kể cả kỳ chưa tới "
      "hạn' = I.unpaid.sum(); 'tới hạn mấy kỳ' = I.due_by count; 'quá hạn' = I[I.overdue] (count customer_key / "
-     "sum unpaid). One customer: I[I.customer_name.map(H.name_key).str.contains(H.name_key('<name>'), "
+     "sum unpaid; 'tiền chậm góp' = unpaid of overdue instalments). One customer: I[I.customer_name.map(H.name_key).str.contains(H.name_key('<name>'), "
      "regex=False, na=False)] (names may carry a phone). Total debt questions still use "
      "H.debt_at(O, P, day) (installments included)."),
     (r"giao hang|dot giao|luot giao|chuyen giao|lan giao",
@@ -181,7 +181,9 @@ _TOPICS = [
      r"\b(may|bao nhieu|bnhiu|bn|nhieu|nhiu) may\b|\bmay (samsung|iphone|xiaomi|oppo|vivo|apple|nokia|realme)\b",
      "Phones: when L has product_type, a phone ('máy') is a line with product_type 'máy mới' or 'máy cũ'; "
      "'phụ kiện' lines are never phones (left out of phone counts, dòng máy, hãng). Dòng máy = product_name before "
-     "the capacity '…GB' (the whole name when there is none: 'Nokia 105 4G'); hãng = first word of the name, "
+     "the capacity, digits included: name.str.split(r'\\s*\\d+\\s*GB', regex=True).str[0].str.strip() "
+     "('iPhone 16 Pro Max 256GB Titan' -> 'iPhone 16 Pro Max'; the whole name when there is no GB: 'Nokia 105 "
+     "4G'); hãng = first word of the name, "
      "'iPhone' -> Apple. Phones customers trade in are not phones sold."),
     (r"bao hanh",
      "Warranty (rulebook industry section): count warranty visits by their received date in the period, visits "

@@ -48,7 +48,7 @@ def test_fill_then_dedup_and_whole_order_status():
     assert O.set_index("order_id")["status"].to_dict() == {"A": "done", "B": "done", "C": "returned"}
     assert L.loc[L.order_id == "C", "counts"].eq(False).all()
     assert L.loc[(L.order_id == "A") & (L.unit == "thùng"), "qty_base"].item() == 24
-    assert O.set_index("order_id")["customer_key"].to_dict() == {"A": "an", "B": "bình", "C": None}
+    assert O.set_index("order_id")["customer_key"].to_dict() == {"A": "an", "B": "binh", "C": None}
 
 
 def test_negative_quantity_marks_order_returned():
@@ -66,3 +66,15 @@ def test_status_of():
     assert semantic.status_of("Đang vận chuyển") == "shipping"
     assert semantic.status_of("Thành công") == "done"
     assert semantic.status_of(None) is None
+
+
+def test_spellings_of_one_product_are_one_product():
+    S = semantic.build(_T([
+        ["A", "2025-01-01", "Xong", "An", "Sữa tươi Vinamilk", 1, "hộp", 10],
+        ["B", "2025-01-01", "Xong", "an", "SỮA TƯƠI  VINAMILK", 1, "hộp", 10],
+        ["C", "2025-01-01", "Xong", "AN", "Sua tuoi Vinamilk", 1, "hộp", 10],
+        ["D", "2025-01-01", "Xong", "Bình", "Sữa tươi Vinamilk", 1, "hộp", 10],
+    ]), README)
+    L = S["lines"]
+    assert L["product_key"].nunique() == 1 and set(L["product_name"]) == {"Sữa tươi Vinamilk"}
+    assert L.groupby("customer_key").size().to_dict() == {"an": 3, "binh": 1}

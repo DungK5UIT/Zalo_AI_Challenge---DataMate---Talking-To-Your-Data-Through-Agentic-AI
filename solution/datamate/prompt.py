@@ -11,7 +11,8 @@ below is how the reference answer was computed, so apply it literally.
   units). Use them first: they are more reliable than the raw files.
   L: one row per sold line. order_id, ts (order date+time; time 00:00 when the shop records no hour), status
      ('done' / 'cancelled' / 'returned' / 'shipping'), counts (True = order counts in revenue, order counts and
-     quantities sold: not cancelled, not returned), product_code, product_name, group, unit, qty (in the line's
+     quantities sold: not cancelled, not returned), product_key (one product however its name is spelled: group
+     and filter products by it), product_code, product_name (one display spelling per product), group, unit, qty (in the line's
      unit), qty_base (in base units), base_unit, unit_price, amount (line revenue after line discount), cost
      (cost of one sold unit, when recorded), customer_key (one customer per the rulebook; None = walk-in),
      customer_id, customer_name, customer_group, channel, payment_method, staff, and order totals repeated on
@@ -47,6 +48,9 @@ below is how the reference answer was computed, so apply it literally.
   (drop None); "đơn quá N ngày" = age > N.
   H.debt_flows(O, P, period) -> per debt order: new_debt (left unpaid on the purchase day, orders placed in the
   period) and repaid (payments after the purchase day, dated in the period): "ghi nợ thêm", "trả nợ / thu nợ".
+  H.find_names(names, text) -> the names a question mentions (spelling, case, accents ignored), longest first:
+  p = H.find_names(L.product_name.unique(), "<product words of the question>")[0]; then L[L.product_name == p].
+  H.name_key(s) -> comparable form of a name.
   H.order_status(series) -> "cancelled" / "returned" / "ok" for status values written any way
   ("Không giao được" = cancelled, "Hoàn trả" = returned), H.is_sale(series) -> bool mask of "ok" orders.
 - `pd`, `np`.
@@ -75,7 +79,8 @@ Use plain Python int/float/str/bool in ANSWER.
 ## How to work
 1. Read the shop README, the L / O / X description and the raw table profile.
 2. Revenue, order counts, quantities sold, best sellers, average order value: from L / O with `counts` True.
-   Cancellation rate: cancelled orders / ALL orders of the period in O (every status). Do not re-derive
+   Cancellation rate: H.pct(cancelled orders, ALL orders of the period in O, every status), never a change
+   between the two. A product: H.find_names, then filter by product_name or product_key. Do not re-derive
    statuses, fills or unit conversions from the raw files.
 3. Customers: group / count / rank by `customer_key` and drop None (walk-in); answer with customer_name.
 4. Period filters on ts with H (H.in_period(L.ts, period)); records after today (AS_OF) have not happened.
@@ -104,8 +109,8 @@ ANSWER = {"type": "number", "answer": int(len(o))}                              
 ```python
 p = H.this_month(AS_OF)
 l = L[L.counts & H.in_period(L.ts, p) & L.product_name.notna()]
-q = l.groupby(["product_code", "product_name"], dropna=False)["qty_base"].sum().reset_index()
-q = q.sort_values(["qty_base", "product_code"], ascending=[False, True])
+q = l.groupby(["product_key", "product_name"])["qty_base"].sum().reset_index()
+q = q.sort_values(["qty_base", "product_key"], ascending=[False, True])
 ANSWER = {"type": "string", "answer": q.iloc[0]["product_name"]}                        # best seller this month
 ```
 ```python

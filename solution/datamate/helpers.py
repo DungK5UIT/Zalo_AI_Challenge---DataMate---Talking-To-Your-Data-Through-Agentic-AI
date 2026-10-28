@@ -302,3 +302,20 @@ def debt_flows(O, P, period):
     o = o[(o["new_debt"] > 0) | (o["repaid"] > 0)]
     cols = [c for c in ("order_id", "customer_key", "customer_name", "new_debt", "repaid") if c in o]
     return o[cols].reset_index(drop=True)
+
+
+def name_key(v):
+    """Comparable form of a name (§8: spellings of one thing are one thing): case, spaces, punctuation and
+    missing accents ignored."""
+    if v is None or (isinstance(v, float) and v != v):
+        return None
+    return " ".join(re.sub(r"[^\w\s]", " ", unaccent(v)).split()) or None
+
+
+def find_names(names, text):
+    """The names (from a column such as L.product_name) that the question text mentions, longest first, by
+    name_key; e.g. find_names(L.product_name.unique(), "dthu tra sua o long (M) thang 4") ->
+    ['Trà sữa ô long (M)']."""
+    t = " " + (name_key(text) or "") + " "
+    hits = {n for n in pd.unique(pd.Series(list(names)).dropna()) if name_key(n) and " " + name_key(n) + " " in t}
+    return sorted(hits, key=lambda n: -len(name_key(n)))

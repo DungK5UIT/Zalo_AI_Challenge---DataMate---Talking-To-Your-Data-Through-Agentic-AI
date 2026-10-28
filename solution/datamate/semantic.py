@@ -163,6 +163,7 @@ def build(T, readme):
         if nongoods.any():
             extras, f = f[nongoods].reset_index(drop=True), f[~nongoods]
     f["customer_key"] = customer_key(f)
+    f = _canonical_names(f)
     lines = f.reset_index(drop=True)
     orders = _orders(lines)
     return {"lines": lines, "orders": orders, "has_order_ids": has_orders, "extras": extras,
@@ -272,6 +273,28 @@ def _payments(T, RL, orders, skip):
 _WALK_IN = re.compile(r"^(khach\s*)?(le|vang\s*lai)$|^kl$|^none$|^nan$|^$")
 
 
+name_key = H.name_key
+
+
+def _canonical_names(f):
+    """product_key (product code, else the name key) and one display name per product / customer: the spelling
+    the shop uses most (every spelling in the file is accepted as an answer)."""
+    if "product_name" in f:
+        f["product_name_raw"] = f["product_name"]
+        keys = f["product_name"].map(name_key)
+        if "product_code" in f and f["product_code"].notna().any():
+            keys = f["product_code"].where(f["product_code"].notna() & (f["product_code"].astype(str) != "nan"), keys)
+        f["product_key"] = keys
+        best = f.groupby("product_key")["product_name"].agg(lambda s: s.value_counts().index[0] if s.notna().any() else None)
+        f["product_name"] = f["product_key"].map(best).fillna(f["product_name"])
+    elif "product_code" in f:
+        f["product_key"] = f["product_code"]
+    if "customer_name" in f and f["customer_key"].notna().any():
+        best = f.groupby("customer_key")["customer_name"].agg(lambda s: s.value_counts().index[0] if s.notna().any() else None)
+        f["customer_name"] = f["customer_key"].map(best).where(f["customer_key"].notna(), f["customer_name"])
+    return f
+
+
 def customer_key(f):
     """§3: one customer per customer code; without codes, per name written the same way (case, spaces and
     punctuation ignored). Walk-in orders (no code, "Khách lẻ", "kl", "vãng lai", blank) have no customer: None."""
@@ -281,9 +304,8 @@ def customer_key(f):
         return k
     if "customer_name" in f:
         def key(v):
-            n = re.sub(r"[^\w\s]", " ", H.norm(v))
-            n = " ".join(n.split())
-            return None if _WALK_IN.match(H.unaccent(n)) else n
+            n = name_key(v)
+            return None if n is None or _WALK_IN.match(n) else n
         return f["customer_name"].map(key)
     return pd.Series(None, index=f.index, dtype=object)
 

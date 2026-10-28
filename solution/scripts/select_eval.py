@@ -8,6 +8,8 @@
 
 Writes <out>/selection.jsonl (one line per question: route, choice, reply, vote and selector decisions),
 <out>/submission_vote.jsonl and <out>/submission_e2.jsonl. No reference answer is read here.
+--dump-contexts writes the generation prompt of every routed question (no LLM; the shop files are then not needed
+on the GPU machine) and --contexts reads it back.
 """
 import argparse
 import json
@@ -68,6 +70,8 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--cache", default="/tmp/datamate_cache")
     ap.add_argument("--workers", type=int, default=16)
+    ap.add_argument("--dump-contexts", help="write {id: user prompt} of the routed questions here and stop")
+    ap.add_argument("--contexts", help="user prompts written by --dump-contexts (instead of the shop files)")
     args = ap.parse_args()
 
     qs = {q["id"]: q for q in _read_jsonl(os.path.join(args.split, "questions.jsonl"))}
@@ -77,7 +81,23 @@ def main():
     todo = sorted((i for i in logs if i in qs), key=lambda i: (qs[i]["business_id"], i))
     routed_biz = {qs[i]["business_id"] for i in todo if not logs[i]["unrecorded"] and selector.route(
         selector.groups(logs[i]["attempts"], qs[i]["question"]), args.min_votes)}
-    businesses = {b: business(args.split, b, args.cache) for b in sorted(routed_biz)}
+    if args.contexts:
+        with open(args.contexts, encoding="utf-8") as f:
+            contexts = json.load(f)
+    else:
+        businesses = {b: business(args.split, b, args.cache) for b in sorted(routed_biz)}
+        contexts = {}
+        for i in todo:
+            q, biz = qs[i], businesses.get(qs[i]["business_id"])
+            if biz and not logs[i]["unrecorded"] and selector.route(selector.groups(logs[i]["attempts"], q["question"]),
+                                                                     args.min_votes):
+                contexts[i] = prompt.user_prompt(biz["readme"], biz["profile"], q["question"], q["as_of_date"],
+                                                 biz["sem_profile"], entities.hint_text(q["question"], biz["vocab"]))
+    if args.dump_contexts:
+        with open(args.dump_contexts, "w", encoding="utf-8", newline="\n") as f:
+            json.dump(contexts, f, ensure_ascii=False)
+        print(f"{len(contexts)} routed prompts -> {args.dump_contexts}")
+        return
     os.makedirs(args.out, exist_ok=True)
     llm, lock, rows = agent.LLM(), threading.Lock(), {}
 
@@ -91,11 +111,7 @@ def main():
             vote = selector.baseline(log["attempts"], q["question"], args.min_votes)
             grps = selector.groups(log["attempts"], q["question"])
             if selector.route(grps, args.min_votes):
-                biz = businesses[q["business_id"]]
-                msgs = [{"role": "system", "content": system},
-                        {"role": "user", "content": prompt.user_prompt(
-                            biz["readme"], biz["profile"], q["question"], q["as_of_date"], biz["sem_profile"],
-                            entities.hint_text(q["question"], biz["vocab"]))}]
+                msgs = [{"role": "system", "content": system}, {"role": "user", "content": contexts[i]}]
                 try:
                     rec, slog = selector.select(llm, msgs, log["attempts"], q["question"], args.samples,
                                                 args.min_votes)

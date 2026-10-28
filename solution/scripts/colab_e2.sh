@@ -3,7 +3,7 @@
 # runs with the answer selector twice (r1, r2: the determinism check).
 #   GEN_SPLIT=../train_ho GEN_OUT=../runs/e2ho SHARD=0/2 \
 #   SELECT="../train_ho|../runs/e2ho_0|6|3|../runs/e2sel_ho_0" bash solution/scripts/colab_e2.sh
-# SELECT: space-separated "split|run,run|samples|min_votes|out" items (paths relative to solution/).
+# SELECT: space-separated "split|run,run|samples|min_votes|out[|contexts.json]" items (paths relative to solution/).
 set -u
 cd "$(dirname "$0")/../.."
 pip install -q vllm python-calamine openai >/dev/null 2>&1
@@ -21,11 +21,11 @@ if [ -n "${GEN_SPLIT:-}" ]; then
       ${SHARD:+--shard $SHARD} || echo "[e2] generation exit $?"
 fi
 for spec in ${SELECT:-}; do
-  IFS='|' read -r split runs samples mv out <<< "$spec"
+  IFS='|' read -r split runs samples mv out ctx <<< "$spec"
   for r in 1 2; do
     echo "[e2] select $out r$r"
     python scripts/select_eval.py --split "$split" --runs ${runs//,/ } --samples "$samples" --min-votes "$mv" \
-        --out "${out}_r$r" --cache /tmp/dm_cache --workers 16 || echo "[e2] select exit $?"
+        --out "${out}_r$r" --cache /tmp/dm_cache --workers 16 ${ctx:+--contexts "$ctx"} || echo "[e2] select exit $?"
   done
 done
 kill $PID; wait $PID 2>/dev/null

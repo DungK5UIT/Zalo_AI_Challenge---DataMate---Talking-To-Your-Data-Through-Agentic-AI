@@ -58,6 +58,7 @@
 | v4_sem_6v (submissions/) — dự phòng | mẫu mới seed 11 @6 +0.567 (87/2/61) | chờ user | cùng run, 6/6 phiếu: 481 trả lời. Nộp nếu v4_sem_3v ra LB thấp hơn kỳ vọng (gap train→public lớn như lần trước) |
 | **v5_audit_3v** (submissions/) — **ĐÃ NỘP** | train seed 23 mới (abde582) @3 **+0.700** (117/12/21) | **+0.419** (≈ 612 đúng / 193 sai, precision 76%) | public p16 (abde582, RTX PRO 6000 bf16) @3: **805 trả lời** / 195. So v4: đổi đáp án nhiều nhất ở dev_014 (16), dev_012 (14) — đúng các shop vừa dựng bảng; trả lời thêm dev_011 +8, dev_014 +9, dev_012 +6, dev_006 +6 |
 | **v6_fixes_3v** (submissions/) — đề xuất nộp | train seed 31 mới, chạy lại mẫu nợ @3 **+0.727** (117/8/25), @1 +0.793 | — | p18 (ea70278) 804 câu + p19 (dev_008, nợ trong ghi chú) + p20 (97 câu: sổ nợ/sổ góp dev_014, lãi gộp, lô); mẫu gọi debt/installments_at chạy lại với helper cuối (3219284); 13 unanswerable "không ghi". @3 **833 trả lời** / 167. So v5: 84 đổi đáp án, 69 thêm, 41 bỏ |
+| **v8_p21p22_6of12** (submissions/) — **ĐÃ NỘP** | train seed 31: 12 mẫu (e17_rx+e18) @6 **+0.867** vs 6 mẫu @3 +0.833 | **+0.612** (≈ 735 đúng / 123 sai, precision 86%) | p21 (d91f02a, chạy lại helper) + p22 (c4a887b), 12 mẫu, ≥6 phiếu: 858 trả lời / 142 abstain. So v5 (+0.419): +123 đúng, −70 sai — các sửa tất định v6→v8 + gộp mẫu |
 
 ## §8. Báo cáo sáng 28/10 + trạng thái resume
 
@@ -209,3 +210,6 @@ Public p21 (d91f02a) → **v7_p21_3v**: 868 trả lời / 132 abstain; vs v6b: 7
 Lỗi còn thấy ở p21: "…bao nhieu tien vay?" đọc "vay" = vay nợ (sửa bảng từ chat); 2 prompt vượt 24k token trên Colab (nâng 32k như Docker); "nhóm bình sữa" bỏ lọc nhóm (gợi ý tên nhắm vào).
 Dừng sớm (Docker): chính xác (thử vét cạn mọi dãy 6 mẫu), ước tính dùng ~59% số mẫu.
 Đang chạy: p22 (public, code mới nhất) → gộp p21+p22 = 12 mẫu.
+
+### Public LB v8 = +0.612 (28/10)
+v8_p21p22_6of12: +0.612 (≈ 735 đúng / 123 sai / 142 abstain). CV↔LB cùng chiều (train +0.867). Khoảng cách train→public còn ~0.25. Đang thử E2 (selector chọn giữa các đáp án đã chạy khi phiếu chia; nhánh e2-selector): dev 150 câu +0.833→+0.880 (9 câu chuyển, 4 tốt / 0 xấu), chờ holdout 10 shop (work/e2_holdout.json, 1182 câu). Public: 243 câu chuyển, E2 trả lời thêm 96 câu v8 bỏ qua — chỉ nhận nếu holdout cho thấy các câu đó đúng đủ nhiều.

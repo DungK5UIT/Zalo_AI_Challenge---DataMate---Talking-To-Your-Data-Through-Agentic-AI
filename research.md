@@ -82,3 +82,29 @@ câu đang đúng (kiểm 120/120). Trên public v3 trả lời 597 câu, v2 564
 2. `reexecute.py` p2 shard 1 còn dở (252/509) và e5/e7 chưa chạy lại — chạy khi máy rảnh RAM:
    `python scripts/reexecute.py ../runs/p2_Qwen3-14B_public_1 ../public_test/public_test --out ../runs/p2_Qwen3-14B_public_1_rx`.
 3. Docker: chưa build/thử; base image phải theo hướng dẫn BTC. `predict.sh` đã mặc định 6 mẫu / 3 phiếu.
+
+## §9. Public LB 28/10 — hướng cũ sai, làm lại
+
+| bản | public LB | suy ra |
+|---|---|---|
+| v3_pool6_3v_rx (597 trả lời) | **−0.023** | ≈ 287 đúng / 310 sai → precision 48% (train cùng cấu hình ≈ 75%) |
+| v3_pool6_6v_rx (151 trả lời, 6/6 phiếu) | **+0.073** | ≈ 112 đúng / 39 sai → precision 74% (train 6/6: 89–92%) |
+
+LB top: 1.0, ~30 đội ≥ 0.85 sau 2 ngày ⇒ bài giải gần trọn được; trần của "LLM viết code từ đầu cho từng câu + bỏ phiếu" quá thấp.
+
+Chẩn đoán (lỗi train e9_rx có ≥ 4/6 phiếu đồng ý — sai mà model rất chắc):
+- Phần lớn là **hiểu sai data của shop**, lặp lại có hệ thống: doanh thu lệch 0.3–2% (biz_117 Q1 6/6 phiếu sai,
+  biz_125, biz_128, biz_123 — khử trùng / trả hàng / chiết khấu dòng), đơn vị (biz_118 m3), giá bán theo đơn vị cơ bản
+  (biz_101 480000 vs 12000), số đơn (biz_110 111 vs 6236), đếm ngày ra 134 > 30 ngày (biz_118).
+- Mỗi câu model tự đoán lại ngữ nghĩa shop từ đầu ⇒ cùng một sai lầm của shop lặp ở mọi câu; bỏ phiếu không chữa
+  được sai có hệ thống (6/6 phiếu vẫn sai).
+- Public thêm 3 loại shop + ~15 định nghĩa mới trong rulebook mà prompt/ví dụ (chỉnh trên train) kéo model lệch.
+
+Hướng mới (làm lại):
+1. **Lớp ngữ nghĩa theo shop, làm MỘT lần, kiểm kỹ**: mỗi shop → bảng chuẩn (dòng bán: mã đơn, ngày đặt, trạng thái
+   chuẩn, khách, mặt hàng, SL theo đơn vị cơ bản, tiền dòng sau CK; đơn; nhập; nợ/thu nợ; tồn; danh mục + quy đổi).
+   LLM viết code chuẩn hoá cho cả shop (nhiều mẫu), chọn bằng kiểm tra tự nhất quán (tổng dòng = tổng đơn, ngày trong
+   kỳ dữ liệu, SL > 0…). Lỗi shop sửa một chỗ thay vì đoán lại ở 100 câu.
+2. **Câu hỏi → họ câu + tham số** (JSON có cấu trúc), họ câu lấy từ 3000 câu train; mỗi họ một hàm tất định theo
+   rulebook trên bảng chuẩn. Câu không khớp họ nào → LLM viết code nhưng trên bảng chuẩn (dễ hơn nhiều).
+3. **Thước đo trung thực**: giữ riêng một nhóm shop train không dùng để chỉnh; mẫu lớn hơn (≥ 300 câu) để SE ≈ 0.03.

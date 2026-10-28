@@ -41,7 +41,8 @@ def test_topic_recipes():
     assert _topics("nhang đổi giá từ 26.000đ lên 27.500đ vào ngày 24/01/2026, 7 ngày kể từ ngày đó") == [
         "Price-increase effect"]
     assert _topics("ngày 25/09/2025 cửa hàng bán Kẹo Alpenliebe giá bao nhiêu một gói") == ["Price on day D"]
-    assert _topics("Cà phê muối (L) bán được bao nhiêu ly tháng 3/2026") == []
+    assert _topics("Cà phê muối (L) bán được bao nhiêu ly tháng 3/2026") == [
+        "Counting in a unit word ('mấy ly', 'bao nhiêu lon')"]  # the size in the name is not a size question
 
 
 def test_new_definition_recipes():

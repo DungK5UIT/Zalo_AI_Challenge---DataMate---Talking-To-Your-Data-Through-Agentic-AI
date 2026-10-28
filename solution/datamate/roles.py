@@ -1,0 +1,164 @@
+"""Column roles: what each column of a shop's tables means, read from the README.
+
+Most READMEs describe every column with a fixed vocabulary ("- **Tổng tiền**: thành tiền sau giảm"); that text
+decides the role. Columns without a description (POS / software exports) are looked up by their name in a small
+lexicon of the usual export names. `assign(T, readme)` returns {table: {column: role}}.
+"""
+import re
+
+from .helpers import unaccent
+
+# (pattern on the unaccented description, role), most specific first
+_BY_DESC = [
+    (r"cot trong", "ignore"),
+    (r"so thu tu don .*trong so|so hoa don, ghi o moi dong", "order_id"),
+    (r"so thu tu dong", "line_no"),
+    (r"^ma don$|^ma don hang$|^ma hoa don$", "order_id"),
+    (r"ma phieu nhap", "purchase_id"),
+    (r"ma phieu thu", "payment_id"),
+    (r"ma nha cung cap|^nha cung cap", "supplier"),
+    (r"ma nhan vien", "staff"),
+    (r"^ma khach", "customer_id"),
+    (r"^ma hang|^ma san pham|^ma sku", "product_code"),
+    (r"so luong khach tra lai", "returned_qty"),
+    (r"so luong ban lay tu lo", "lot_qty"),
+    (r"so luong nhap", "qty"),
+    (r"so luong da doi ra don vi co ban", "qty_base"),
+    (r"so luong giao", "qty"),
+    (r"^so luong", "qty"),
+    (r"^ten hang|^hang ban", "product_name"),
+    (r"^don vi co ban", "base_unit"),
+    (r"^don vi lon", "big_unit"),
+    (r"^he so", "factor"),
+    (r"^don vi nhap|^don vi tinh", "unit"),
+    (r"gio dat don", "time"),
+    (r"thoi diem dat don", "datetime"),
+    (r"^ngay (ban|dat|nhap|sua|giao|thu)|^ngay$|^ngay ban|thoi diem thu|^ngay chi", "date"),
+    (r"^ngay bat dau ap dung", "date"),
+    (r"^trang thai", "status"),
+    (r"thanh tien sau giam|thanh tien cua dong", "amount"),
+    (r"tien nhap cua ca dong", "amount"),
+    (r"tien giam cua ca dong", "line_discount"),
+    (r"giam gia cua ca don|tien bot cho ca don", "order_discount"),
+    (r"^giam gia$", "discount"),
+    (r"tong tien phieu nhap|tong tien cua ca phieu", "purchase_total"),
+    (r"tong tien hang|tien hang cua don", "goods_total"),
+    (r"tong tien don|phai tra cho ca don|can tra cho ca don", "order_total"),
+    (r"tong tien ca phieu", "order_total"),
+    (r"da thanh toan|khach da tra|so tien khach tra", "paid"),
+    (r"con no", "debt"),
+    (r"phi giao", "shipping"),
+    (r"^kenh ban", "channel"),
+    (r"hinh thuc thanh toan", "payment_method"),
+    (r"^ghi chu", "note"),
+    (r"^gia von", "cost"),
+    (r"gia ban hien tai", "list_price"),
+    (r"^gia ban ap dung", "price"),
+    (r"gia truoc lan doi", "old_price"),
+    (r"^gia nhap mot don vi", "unit_price"),
+    (r"^don gia", "unit_price"),
+    (r"^ten khach|khach hang mua", "customer_name"),
+    (r"^ten$", "name"),
+    (r"^nhom hang", "group"),
+    (r"^nhom khach", "customer_group"),
+    (r"^so lo", "lot"),
+    (r"^han su dung", "expiry"),
+    (r"^ton kho", "stock"),
+    (r"^so tien", "amount"),
+    (r"^so dien thoai", "phone"),
+]
+_BY_DESC = [(re.compile(p), r) for p, r in _BY_DESC]
+
+# names of undescribed export columns (unaccented, lowercase, letters/digits only)
+_BY_NAME = {
+    "mahoadon": "order_id", "madonhang": "order_id", "orderid": "order_id", "magiaodich": "order_id",
+    "donso": "order_id", "madon": "order_id", "mabill": "order_id", "soct": "order_id",
+    "thoigian": "datetime", "ngaylap": "date", "thoigianlap": "datetime", "ngayban": "date", "ngayhd": "date",
+    "gioaodon": "time", "giotaodon": "time",
+    "trangthai": "status", "tinhtrang": "status",
+    "makh": "customer_id", "makhachhang": "customer_id", "makhmua": "customer_id", "makhach": "customer_id",
+    "khachhang": "customer_name", "tenkh": "customer_name", "khachhangten": "customer_name",
+    "tongtienhang": "goods_total", "tientientruocgiam": "goods_total", "tienhangtruocgiam": "goods_total",
+    "giamgia": "discount", "ck": "order_discount", "tiengiam": "order_discount", "chietkhau": "discount",
+    "tongsaugiamgia": "order_total", "tongtien": "order_total", "tongthanhtoan": "order_total",
+    "khachdatra": "paid", "datra": "paid", "dathu": "paid", "khachdatrara": "paid",
+    "conno": "debt", "congno": "debt", "conphaithu": "debt",
+    "phuongthucthanhtoan": "payment_method", "phuongthuctt": "payment_method", "hinhthucthanhtoan": "payment_method",
+    "phuongthuctt_": "payment_method",
+    "kenhban": "channel", "nguondon": "channel", "nguon": "channel", "kenhbanhang": "channel",
+    "nguoiban": "staff", "manvban": "staff", "manhanvien": "staff",
+    "phiship": "shipping", "phivanchuyen": "shipping",
+    "ghichu": "note", "diengiai": "note",
+    "mahang": "product_code", "mahanghoa": "product_code", "masp": "product_code", "mahh": "product_code",
+    "barcode": "product_code",
+    "tenhang": "product_name", "hanghoa": "product_name", "chitiethang": "product_name", "tengoi": "name",
+    "soluong": "qty", "slg": "qty", "sl": "qty",
+    "soluongquydoi": "qty_base", "slcoban": "qty_base", "slquydoi": "qty_base", "sldvcoban": "qty_base",
+    "donvitinh": "unit", "dvt": "unit", "dvi": "unit", "dv": "unit",
+    "dongia": "unit_price", "gia1dv": "unit_price", "gianiemyet": "unit_price", "giadonvi": "unit_price",
+    "khuyenmai": "line_discount", "giamd": "line_discount",
+    "thanhtien": "amount", "thanhtiend": "amount", "trigia": "amount",
+    "giavon": "cost", "giavonlucban": "cost",
+    "stt": "line_no", "dong": "line_no", "ttdong": "line_no", "sothutu": "line_no",
+}
+
+
+def _key(s):
+    return re.sub(r"[^a-z0-9]", "", unaccent(str(s)).lower())
+
+
+def readme_columns(readme):
+    """{file or 'file::sheet' (as written): {column: description}} from the '## Cột trong' sections."""
+    out, cur = {}, None
+    for line in readme.splitlines():
+        m = re.match(r"^## Cột trong `([^`]+)`(?:, sheet `([^`]+)`)?", line)
+        if m:
+            cur = m.group(1) + ("::" + m.group(2) if m.group(2) else "")
+            out[cur] = {}
+            continue
+        if line.startswith("## "):
+            cur = None
+        elif cur is not None:
+            m = re.match(r"^- \*\*(.+?)\*\*: (.+)$", line)
+            if m:
+                out[cur][m.group(1).strip()] = m.group(2).strip()
+    return out
+
+
+def role_of_description(desc):
+    d = unaccent(desc).lower().strip()
+    for pat, role in _BY_DESC:
+        if pat.search(d):
+            return role
+    return None
+
+
+def _described(table, described):
+    """The README section that describes `table` (sections name a file, optionally a sheet)."""
+    tk = _key(table.split("::")[0].replace("*", ""))
+    sheet = _key(table.split("::")[1]) if "::" in table else ""
+    best = None
+    for sec, cols in described.items():
+        f, _, sh = sec.partition("::")
+        fk = _key(re.sub(r"[\d_]+", "", f))
+        if (fk and fk in _key(re.sub(r"[\d_]+", "", table.split("::")[0]))) or _key(f) == tk:
+            if not sh or _key(sh) == sheet or not sheet:
+                best = cols
+    return best
+
+
+def assign(T, readme):
+    """{table: {column: role}} for every table; columns without a known role are left out."""
+    described = readme_columns(readme)
+    out = {}
+    for name, df in T.items():
+        desc = _described(name, described) or {}
+        roles = {}
+        for c in df.columns:
+            if str(c).endswith("__raw") or c in ("_sheet", "_file"):
+                continue
+            r = role_of_description(desc[c]) if c in desc else _BY_NAME.get(_key(c))
+            if r and r != "ignore":
+                roles[c] = r
+        out[name] = roles
+    return out

@@ -29,10 +29,11 @@ below is how the reference answer was computed, so apply it literally.
   N: purchase lines (slip header joined): purchase_id, ts (slip date), supplier, product_code / product_name /
      product_key (same as in L), unit (purchase unit of the line), qty, unit_price, amount (line cost), lot,
      expiry, purchase_total (whole slip, repeated on EVERY line of the slip), cancelled (leave those out).
-     Purchase spend of a period = N[~cancelled & in period].drop_duplicates("purchase_id").purchase_total.sum()
-     (sum of amount when there is no purchase_total). Average purchase price of a product in a period =
-     amount.sum() / qty.sum() over its non-cancelled lines (weighted by quantity, never a mean of prices).
-     None when absent.
+     Purchase spend of a period = H.purchase_spend(N, period); average purchase price of a product =
+     H.avg_purchase_price(N, product_key, period) (per purchase unit, weighted by quantity). None when absent.
+  D: deliveries, one row per delivered line: order_id, ts (delivery day), round (delivery run of that order),
+     product_name, qty_base. Number of deliveries in a period = distinct (order_id, round) with ts in it (runs
+     of orders later returned count too). None when the shop records no deliveries.
   PR: selling-price history: product_code, product_name, ts (day the price starts), price (per base unit),
      old_price; a price applies from its ts until the next change of the same product. None when absent.
   L / O / X are None when the shop has no sales table they could be built from: then use T.

@@ -319,3 +319,21 @@ def find_names(names, text):
     t = " " + (name_key(text) or "") + " "
     hits = {n for n in pd.unique(pd.Series(list(names)).dropna()) if name_key(n) and " " + name_key(n) + " " in t}
     return sorted(hits, key=lambda n: -len(name_key(n)))
+
+
+def purchase_spend(N, period):
+    """Money spent on purchases in the period: slips dated in it, cancelled slips left out; the slip total when
+    the shop records one (counted once per slip), else the sum of the line amounts."""
+    n = N[~N["cancelled"] & in_period(N["ts"], period)]
+    if "purchase_total" in n and n["purchase_total"].notna().any():
+        return float(n.drop_duplicates("purchase_id")["purchase_total"].sum()) if "purchase_id" in n else float(
+            n["purchase_total"].sum())
+    return float(n["amount"].sum())
+
+
+def avg_purchase_price(N, product_key, period):
+    """Average purchase price of one product in the period, per purchase unit, weighted by quantity
+    (rulebook: not a mean of prices); None when it was not bought then."""
+    n = N[~N["cancelled"] & in_period(N["ts"], period) & N["product_key"].eq(product_key)]
+    q = n["qty"].sum()
+    return float(n["amount"].sum() / q) if q else None

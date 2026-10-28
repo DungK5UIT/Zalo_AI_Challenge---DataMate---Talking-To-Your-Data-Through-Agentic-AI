@@ -170,7 +170,29 @@ def build(T, readme):
     return {"lines": lines, "orders": orders, "has_order_ids": has_orders, "extras": extras,
             "payments": _safe(_payments, T, RL, orders, {ln, on}),
             "purchases": _safe(lambda: _names_from_lines(_purchases(T, RL), lines)),
-            "prices": _safe(lambda: _names_from_lines(_prices(T, RL, lines), lines))}
+            "prices": _safe(lambda: _names_from_lines(_prices(T, RL, lines), lines)),
+            "deliveries": _safe(_deliveries, T, RL, ln)}
+
+
+def _deliveries(T, RL, ln):
+    """D: one row per delivered line: order_id, ts (delivery day), round (delivery run of the order, 1, 2, ...),
+    product_name, qty_base. A delivery run = one (order_id, round)."""
+    for n, r in RL.items():
+        v = _role_cols(r)
+        if n == ln or "order_id" not in v or not ({"date", "datetime"} & set(v)):
+            continue
+        if "delivery_round" not in v and not re.search(r"giao", _tname(n)):
+            continue
+        f = _frame(T[n], r, ["order_id", "date", "datetime", "delivery_round", "product_name", "qty_base", "qty"])
+        f["ts"] = _timestamp(f)
+        f = f.rename(columns={"delivery_round": "round"})
+        if "qty_base" not in f and "qty" in f:
+            f = f.rename(columns={"qty": "qty_base"})
+        if "round" not in f:  # no run number: one run per order and day
+            f["round"] = f.groupby("order_id")["ts"].rank(method="dense").astype(int)
+        keep = [c for c in ("order_id", "ts", "round", "product_name", "qty_base") if c in f]
+        return f[keep].reset_index(drop=True)
+    return None
 
 
 def _names_from_lines(df, lines):
@@ -509,6 +531,9 @@ def profile(S):
     PR = S.get("prices")
     if PR is not None:
         out.append(f"PR: {len(PR)} price changes; columns {list(PR.columns)}")
+    D = S.get("deliveries")
+    if D is not None:
+        out.append(f"D: {len(D)} delivered lines; columns {list(D.columns)}")
     Pm = S.get("payments")
     if Pm is not None:
         out.append(f"P: {len(Pm)} customer payments; columns {list(Pm.columns)}")

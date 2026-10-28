@@ -8,7 +8,8 @@ from datamate.score import is_correct, norm_str, score
 @pytest.mark.parametrize("raw,want", [
     ("5tr520", 5_520_000), ("5tr5", 5_500_000), ("3,045tr", 3_045_000), ("90k", 90_000), ("1,5k", 1_500),
     ("1.500đ", 1_500), ("105.000đ", 105_000), ("92,286.0000", 92_286), ("18.6", 18.6), ("-12.5", -12.5),
-    ("2 cái", 2), ("1 bao 25kg", 1), ("-1 cây", -1), (45000, 45000),
+    ("2 cái", 2), ("1 bao 25kg", 1), ("-1 cây", -1), (45000, 45000), ("3 m3", 3), ("1 m", 1), ("5 m2", 5),
+    ("3m5", 3_500_000),
 ])
 def test_to_num(raw, want):
     assert to_num(raw) == pytest.approx(want)

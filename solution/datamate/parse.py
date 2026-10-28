@@ -7,6 +7,7 @@ import pandas as pd
 
 _CURRENCY = re.compile(r"\s*(vnđ|vnd|đồng|₫|đ)$")
 _TR = re.compile(r"^(-?\d+(?:[.,]\d+)?)\s*(tr|triệu|trieu|m)\s*(\d*)$")
+_METRE = re.compile(r"^(-?\d+(?:[.,]\d+)?)\s+m[23]?$")
 _K = re.compile(r"^(-?\d+(?:[.,]\d+)?)\s*(k|nghìn|nghin|ngàn|ngan)$")
 _THOUSANDS = re.compile(r"^-?\d{1,3}([.,]\d{3})+$")
 _LEAD_NUM = re.compile(r"^(-?\d+(?:[.,]\d+)?)\s+[^\W\d_].*$")  # "2 cái", "1 bao 25kg"; not "51C-750.95"
@@ -39,6 +40,9 @@ def to_num(v):
         return _plain_number(s.replace(" ", ""))
     except ValueError:
         pass
+    m = _METRE.match(s)
+    if m:  # "3 m3", "1 m": a quantity in metres, not "3m" = 3 million
+        return _plain_number(m.group(1))
     m = _TR.match(s.replace(" ", ""))
     if m:  # in "3,045tr" / "1.5tr" the separator is a decimal point
         base = float(m.group(1).replace(",", ".")) * 1_000_000

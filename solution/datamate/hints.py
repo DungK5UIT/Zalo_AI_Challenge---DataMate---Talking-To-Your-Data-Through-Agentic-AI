@@ -47,6 +47,15 @@ def time_hints(question):
     for m in re.finditer(r"(?<![/\d])\b(\d{1,2})\s*/\s*" + _Y + r"\b(?!\s*/)", u):
         if 1 <= int(m.group(1)) <= 12:
             add(m, f"H.month({_year(m.group(2))}, {int(m.group(1))})")
+    # "tháng trước" / "cùng kỳ năm trước" next to a named month is relative to THAT month, not to today
+    named = [tuple(map(int, re.findall(r"\d+", e))) for _, _, e in found if e.startswith("H.month(")]
+    if named:
+        y, mo = named[0]
+        py, pm = (y, mo - 1) if mo > 1 else (y - 1, 12)
+        for m in re.finditer(r"\b(?:thang|th)\s+(?:truoc|roi|lien truoc|ngay truoc)(?:\s+do)?\b", u):
+            add(m, f"H.month({py}, {pm})  (the month before {mo}/{y})")
+        for m in re.finditer(r"\bcung ky (?:nam|nam truoc|nam ngoai|nam roi)\b", u):
+            add(m, f"H.month({y - 1}, {mo})  (same month one year earlier)")
     simple = [
         (r"\b(tu dau nam|dau nam (toi|den) nay|tu 1/1 nam nay)\b", "H.year_to_date(AS_OF)"),
         (r"\bcung ky thang truoc\b", "H.prev_month_same_days(AS_OF)"),
@@ -86,8 +95,10 @@ _TOPICS = [
      "pre-filter them), then filter the result rows (customer_key, age). Repayments = debt_flows(...).repaid, "
      "not all payments."),
     (r"nhap hang|tien nhap|gia nhap|nhap vao|phieu nhap|nha cung cap|\bncc\b",
-     "Purchases: use N. Spend = distinct purchase_id purchase_total; average purchase price = amount.sum() / "
-     "qty.sum() of the product's non-cancelled lines in the period; find the product by product_key."),
+     "Purchases: use N. Spend = H.purchase_spend(N, period); average purchase price = "
+     "H.avg_purchase_price(N, product_key, period) with the product_key found by H.find_names on N.product_name."),
+    (r"giao hang|dot giao|luot giao|chuyen giao|lan giao",
+     "Deliveries: use D. Count = D[H.in_period(D.ts, period)][['order_id', 'round']].drop_duplicates() rows."),
     (r"hoat chat", "Active ingredient: L.active_ingredient == the ingredient exactly (combinations excluded)."),
     (r"ke don", "Prescription drugs: L.prescription (True); every other product is non-prescription."),
     (r"\bsize\s*[sml]\b",

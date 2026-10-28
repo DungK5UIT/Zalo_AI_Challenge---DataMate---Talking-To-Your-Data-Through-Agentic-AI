@@ -108,3 +108,15 @@ Hướng mới (làm lại):
 2. **Câu hỏi → họ câu + tham số** (JSON có cấu trúc), họ câu lấy từ 3000 câu train; mỗi họ một hàm tất định theo
    rulebook trên bảng chuẩn. Câu không khớp họ nào → LLM viết code nhưng trên bảng chuẩn (dễ hơn nhiều).
 3. **Thước đo trung thực**: giữ riêng một nhóm shop train không dùng để chỉnh; mẫu lớn hơn (≥ 300 câu) để SE ≈ 0.03.
+
+### Tiến độ làm lại (28/10)
+Lớp ngữ nghĩa `semantic.py` (vai trò cột từ README → bảng chuẩn), kiểm bằng đáp án train **không cần LLM**:
+| bảng / hàm | họ câu kiểm | khớp |
+|---|---|---|
+| L/O (dòng bán, đơn) | doanh thu cả shop theo tháng/quý/ngày | 151/155 (4 lệch = câu theo mặt hàng lọt bộ lọc) |
+| O | số đơn theo kỳ (câu trơn) | đúng hết; lệch chỉ do bộ lọc đọc sai "từ đầu năm" / câu có ngưỡng |
+| P + H.debt_at / H.debt_flows | tổng nợ đến ngày X / số khách nợ / thu nợ trong tháng | 10/11 · 15/15 · 32/32 |
+| N (nhập hàng) | tổng tiền nhập theo tháng | 29/29 |
+Lỗi lớn tìm ra: bỏ dòng trùng **trước** khi điền ô cấp đơn làm mất ~40% doanh thu ở shop kiểu "DonHang_ChiTiet"
+(dòng tiếp theo của đơn trống mã đơn ⇒ bị coi là trùng giữa các đơn). LLM cũ mắc đúng kiểu lỗi này ở mọi câu.
+Đang chạy: e11 (L/O + prompt mới), e12 (+ P/N/PR) — 150 câu train, 6 mẫu, so với e9_rx (@4 +0.327).

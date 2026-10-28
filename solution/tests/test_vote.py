@@ -204,3 +204,10 @@ def test_lone_answer_below_min_votes_when_no_sample_disagrees(monkeypatch):
     twelve = {k: failed for k in range(12)} | {0: num(5)}  # 1 of 12 is below one in six
     rec, _, _ = _run_select(twelve, "", monkeypatch, lone=True)
     assert rec == {"id": "q1", "type": "abstain"}
+
+
+def test_extract_code_without_a_fence_when_it_sets_answer():
+    bare = 'p = H.this_week(AS_OF)\nANSWER = {"type": "number", "answer": 3}'
+    assert agent.extract_code(bare) == bare
+    assert agent.extract_code("```python\n" + bare) == bare  # fence never closed
+    assert agent.extract_code("The data does not record this.") == ""

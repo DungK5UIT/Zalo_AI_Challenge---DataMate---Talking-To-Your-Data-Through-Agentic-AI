@@ -3,6 +3,7 @@
 # runs with the answer selector twice (r1, r2: the determinism check).
 #   GEN_SPLIT=../train_ho GEN_OUT=../runs/e2ho SHARD=0/2 \
 #   SELECT="../train_ho|../runs/e2ho_0|6|3|../runs/e2sel_ho_0" bash solution/scripts/colab_e2.sh
+# GEN_ARGS: extra predict.py arguments (e.g. "--min-votes 3 --select split --lone").
 # SELECT: space-separated "split|run,run|samples|min_votes|out[|contexts.json]" items (paths relative to solution/).
 set -u
 cd "$(dirname "$0")/../.."
@@ -18,7 +19,7 @@ export DATAMATE_LLM_URL=http://localhost:8000/v1 DATAMATE_MODEL="$MODEL" DATAMAT
 cd solution
 if [ -n "${GEN_SPLIT:-}" ]; then
   python predict.py --split "$GEN_SPLIT" --out "$GEN_OUT" --cache /tmp/dm_cache --samples 6 --workers 16 \
-      ${SHARD:+--shard $SHARD} || echo "[e2] generation exit $?"
+      ${GEN_ARGS:-} ${SHARD:+--shard $SHARD} || echo "[e2] generation exit $?"
 fi
 for spec in ${SELECT:-}; do
   IFS='|' read -r split runs samples mv out ctx <<< "$spec"

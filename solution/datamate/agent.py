@@ -14,6 +14,7 @@ from .score import norm_str
 
 TYPES = {"number", "percent", "string", "date", "boolean", "list", "table", "unanswerable"}
 _CODE = re.compile(r"```(?:python|py)?\s*\n(.*?)```", re.S)
+_BARE_ANSWER = re.compile(r"^ANSWER\s*=", re.M)
 _DATE = re.compile(r"^\d{4}-\d{2}(-\d{2})?$")
 _MONTH_TEXT = re.compile(r"^(?:thang\s*|th\s*|t\s*)?(\d{1,2})\s*(?:[/\-.]|\s+nam\s+)\s*(\d{4}|\d{2})$", re.I)
 _WALK_IN = re.compile(r"^(khách\s*)?(lẻ|vãng\s*lai)$|^kl$")  # walk-in customers are not customers (rulebook)
@@ -64,7 +65,11 @@ class LLM:
 def extract_code(text):
     text = text.rpartition("</think>")[2] if "</think>" in text else text  # drafts inside the reasoning are not the answer
     blocks = _CODE.findall(text)
-    return max(blocks, key=len) if blocks else ""
+    if blocks:
+        return max(blocks, key=len)
+    if _BARE_ANSWER.search(text):  # code written without a ``` fence (or one never closed): run it as it is
+        return re.sub(r"^\s*```(?:python|py)?\s*\n", "", text.strip())
+    return ""
 
 
 def _clean_num(v, money_like):

@@ -16,13 +16,16 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
 from datamate import agent
-from datamate import entities, semantic, unrecorded
+from datamate import entities, selector, semantic, unrecorded
 from datamate.loader import load_cached, profile
 
 
 def _read_jsonl(path):
     with open(path, encoding="utf-8") as f:
         return [json.loads(line) for line in f if line.strip()]
+
+
+SELECT_ROUTES = {"off": (), "split": ("split vote",), "all": selector.ROUTES}
 
 
 def main():
@@ -38,6 +41,8 @@ def main():
                     help="stop sampling a question once more samples cannot change its vote (same answers, faster)")
     ap.add_argument("--workers", type=int, default=1, help="questions answered in parallel (LLM server batches)")
     ap.add_argument("--shard", default="", help="i/n: answer only part i of n (split a run over machines)")
+    ap.add_argument("--select", choices=["off", "split", "all"], default="off",
+                    help="answer selector on split votes only, or also on votes that abstain (turns --early-stop off)")
     args = ap.parse_args()
 
     questions = _read_jsonl(os.path.join(args.split, "questions.jsonl"))
@@ -97,7 +102,7 @@ def main():
         try:
             rec, log = agent.answer(llm, q, businesses[q["business_id"]], rulebook, calendar,
                                     samples=args.samples, min_votes=args.min_votes,
-                                    early_stop=args.early_stop)
+                                    early_stop=args.early_stop, select_routes=SELECT_ROUTES[args.select])
         except Exception as e:  # one broken question (LLM timeout, bad data) must not stop the other answers
             rec = {"id": q["id"], "type": "abstain"}
             log = {"id": q["id"], "final": rec, "error": f"{type(e).__name__}: {e}", "elapsed_s": None}

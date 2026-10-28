@@ -215,13 +215,16 @@ def decided(cands, remaining, min_votes):
 
 
 def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_votes=1, temperature=0.7,
-           early_stop=False):
+           early_stop=False, select_routes=()):
     """Return (submission_record, log_dict). `biz` has pickle path, readme and profile text.
 
     Sample 0 is greedy, the others are seeded samples at `temperature`. The most common answer wins; it is
     kept only if at least `min_votes` samples agree (else abstain: a wrong answer costs a point).
     early_stop: stop sampling once the remaining samples cannot change that decision (same answer, less time).
+    select_routes: questions routed for one of these reasons (selector.ROUTES) are re-decided by the answer
+    selector, which picks one of the executed answers or abstains. It needs every sample, so it turns early_stop off.
     """
+    early_stop = early_stop and not select_routes
     t0 = time.time()
     why = unrecorded.missing(q["question"], biz["recorded"]) if "recorded" in biz else None
     why = why or (unrecorded.out_of_range(q["question"], q["as_of_date"], biz["ranges"]) if "ranges" in biz else None)
@@ -256,6 +259,16 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
         log["votes"] = [n, samples]
         if n >= min_votes:
             rec = next(c for c in cands if vote_key(c) == best)  # earliest sample, greedy first
+    if select_routes:
+        from . import selector  # selector imports this module
+        try:
+            sel, slog = selector.select(llm, msgs, log["attempts"], q["question"], samples, min_votes,
+                                        routes=select_routes)
+            log["select"] = slog
+            if slog["routed"] and not slog.get("fallback"):
+                rec = sel
+        except Exception as e:  # server error: the vote decides, as without the selector
+            log["select"] = {"error": f"{type(e).__name__}: {e}"}
     rec = {"id": q["id"], **(rec or {"type": "abstain"})}
     log.update(final=rec, elapsed_s=round(time.time() - t0, 2))
     return rec, log

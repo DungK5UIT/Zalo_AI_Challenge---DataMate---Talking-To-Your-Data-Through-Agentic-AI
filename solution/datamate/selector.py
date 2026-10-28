@@ -93,13 +93,18 @@ def parse(reply, n_groups):
     return i if i < min(n_groups, _MAX_GROUPS) else None
 
 
-def select(llm, messages, attempts, question, n_samples, min_votes, max_tokens=700):
-    """(record or None for abstain, log). Not routed or an invalid reply: the vote decides, as without E2."""
+ROUTES = ("vote abstains", "split vote")
+
+
+def select(llm, messages, attempts, question, n_samples, min_votes, max_tokens=700, routes=ROUTES):
+    """(record or None for abstain, log). Not routed (or routed for a reason outside `routes`) or an invalid reply:
+    the vote decides, as without E2."""
     grps = groups(attempts, question)
     vote = None
     if grps and grps[0][1] >= min_votes:
         vote = grps[0][0]
     why = route(grps, min_votes)
+    why = why if why in routes else None
     log = {"routed": why, "groups": [[_show(g[0]), g[1]] for g in grps]}
     if not why:
         return vote, log

@@ -139,3 +139,53 @@ def test_early_stop_gives_the_same_vote_as_all_samples():
                     break
             full = [r for r in seq if r is not None]
             assert final(stopped if stopped is not None else full, k) == final(full, k), (seq, k)
+
+
+class SelectorLLM(FakeLLM):
+    """Code replies per seed, and `choice` for the selector turn (or raises it when it is an exception)."""
+
+    def __init__(self, by_seed, choice):
+        super().__init__(by_seed)
+        self.choice, self.selector_calls = choice, 0
+
+    def chat(self, messages, max_tokens=1500, temperature=0.0, seed=0):
+        if "CHOICE:" not in messages[-1]["content"]:
+            return super().chat(messages, max_tokens, temperature, seed)
+        self.selector_calls += 1
+        if isinstance(self.choice, Exception):
+            raise self.choice
+        return self.choice
+
+
+def _run_select(by_seed, choice, monkeypatch, **kw):
+    monkeypatch.setattr(agent.executor, "run", lambda code, *a, **k: (eval(code), "", ""))
+    q = {"id": "q1", "business_id": "b", "question": "?", "as_of_date": "2026-01-01"}
+    llm = SelectorLLM(by_seed, choice)
+    rec, log = agent.answer(llm, q, {"pickle": "", "readme": "", "profile": ""}, "", "", samples=len(by_seed),
+                            min_votes=3, **kw)
+    return rec, log, llm
+
+
+SPLIT = {0: num(5), 1: num(5), 2: num(5), 3: num(5), 4: num(7), 5: num(7)}
+
+
+def test_selector_redecides_a_split_vote_and_keeps_every_sample(monkeypatch):
+    rec, log, llm = _run_select(SPLIT, "CHOICE: B", monkeypatch, early_stop=True, select_routes=("split vote",))
+    assert rec == {"id": "q1", "type": "number", "answer": 7}
+    assert len(log["attempts"]) == 6 and "stopped_after" not in log  # early stop would have ended at 4 samples
+    assert log["select"]["routed"] == "split vote" and llm.selector_calls == 1
+
+
+def test_selector_off_or_route_not_selected_keeps_the_vote(monkeypatch):
+    rec, _, llm = _run_select(SPLIT, "CHOICE: B", monkeypatch)
+    assert rec["answer"] == 5 and llm.selector_calls == 0
+    abstains = {0: num(5), 1: num(5), 2: num(7), 3: num(7), 4: num(9), 5: num(9)}
+    rec, log, llm = _run_select(abstains, "CHOICE: A", monkeypatch, select_routes=("split vote",))
+    assert rec == {"id": "q1", "type": "abstain"} and llm.selector_calls == 0 and log["select"]["routed"] is None
+
+
+def test_selector_error_or_invalid_reply_keeps_the_vote(monkeypatch):
+    rec, log, _ = _run_select(SPLIT, RuntimeError("server down"), monkeypatch, select_routes=("split vote",))
+    assert rec["answer"] == 5 and "server down" in log["select"]["error"]
+    rec, log, _ = _run_select(SPLIT, "not sure", monkeypatch, select_routes=("split vote",))
+    assert rec["answer"] == 5 and log["select"]["fallback"]

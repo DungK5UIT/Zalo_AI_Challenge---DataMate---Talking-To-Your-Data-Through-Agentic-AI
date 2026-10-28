@@ -231,3 +231,9 @@ v8_p21p22_6of12: +0.612 (≈ 735 đúng / 123 sai / 142 abstain). CV↔LB cùng 
 - 12 mẫu (gộp run cũ + mới) vs 6 mẫu code mới, vote+lone: +0.801 vs +0.801 ⇒ gộp 12 mẫu không lợi.
 - v11_p23 = public p23 chạy thẳng predict.py như Docker: 915 trả lời / 85 bỏ. vs v10: 889 trùng, 34 đổi, 66 chỉ v11, 11 chỉ v10. Thời gian: ~35′/500 câu trên 1 RTX PRO 6000 ⇒ 1000 câu ≈ 70′.
 - Sự cố: 2 lần mất máy Colab vì đăng nhập Google hết hạn (20:28, 00:31) — đổi tài khoản Colab.
+
+### Public LB v11 = +0.605 (29/10) — train ↔ public NGƯỢC CHIỀU
+- v11_p23 (915 trả lời) +0.605 < v8 (858) +0.612 ⇒ ≈ 760 đúng / 155 sai: so v8 thêm ~25 đúng, ~32 sai. Câu "trả lời thêm" ở public đúng ~45%, holdout báo 76%.
+- Holdout precision 94–96% ở mọi ngưỡng; public ~83–86% ⇒ holdout (shop train) KHÔNG đại diện cho câu biên ở public; mọi nới ngưỡng (6@3, lone) có lợi trên train nhưng không trên public.
+- Bài học: trên public chỉ tin thay đổi KHÔNG thêm câu trả lời biên. Lần nộp sau: v9 (= v8 + selector chỉ trên split vote: 35 đổi, 6 bỏ, 0 thêm) để tách riêng tác dụng selector trên public.
+- Docker: chưa đổi mặc định cho tới khi có LB v9; hướng cẩn trọng: bỏ --lone.

@@ -129,4 +129,9 @@ Lỗi e12 còn lại phần lớn là **truy cập dữ liệu**, đã sửa t�
 gợi ý cụm thời gian (bữa qua, quý, khoảng ngày) · N có tên hàng (giá nhập bình quân) · danh mục thuốc nối vào L
 (hoạt chất, kê đơn) · nối danh mục theo name_key (tên không dấu) · công thức theo chủ đề (nợ dùng H.debt_flows với
 O/P đầy đủ, tăng giá, giá bán ngày D theo dòng bán, size).
-Đang chạy: e13 (tên chuẩn + find_names), e14 (tất cả, seed 7) và e14h (mẫu MỚI seed 11 — thước trung thực).
+| e13 | + tên chuẩn, find_names | +0.567 | +0.527 | Δ@1 +0.093 ± 0.053 vs e12 (≈1.8 SE) |
+| e14 | + gợi ý thời gian/chủ đề, N có tên, thuốc (máy L4 = AWQ!) | +0.580 | +0.580 | Δ@3 +0.053 ± 0.060 vs e13 (nhiễu, lẫn AWQ) |
+| **e14h** | như e14, **mẫu MỚI seed 11** (A100 bf16) | +0.693 | @2 **+0.707** (120/14/16) | thước trung thực |
+Từ lỗi e14h sửa tiếp (b5e967a): "3 m3" bị đọc thành 3 triệu (6 shop VLXD, có dev_004 public), "so với tháng trước" của
+tháng có tên, bảng D đợt giao, H.purchase_spend / H.avg_purchase_price. Lần đo sau phải dùng seed khác (11 đã nhìn).
+Public p15 (code b5e967a, 2 shard) đang chạy → v4.

@@ -213,3 +213,14 @@ Dừng sớm (Docker): chính xác (thử vét cạn mọi dãy 6 mẫu), ước
 
 ### Public LB v8 = +0.612 (28/10)
 v8_p21p22_6of12: +0.612 (≈ 735 đúng / 123 sai / 142 abstain). CV↔LB cùng chiều (train +0.867). Khoảng cách train→public còn ~0.25. Đang thử E2 (selector chọn giữa các đáp án đã chạy khi phiếu chia; nhánh e2-selector): dev 150 câu +0.833→+0.880 (9 câu chuyển, 4 tốt / 0 xấu), chờ holdout 10 shop (work/e2_holdout.json, 1182 câu). Public: 243 câu chuyển, E2 trả lời thêm 96 câu v8 bỏ qua — chỉ nhận nếu holdout cho thấy các câu đó đúng đủ nhiều.
+
+### E2 holdout (28/10, 10 shop giữ riêng, 1182 câu, run mới 6 mẫu @3)
+| | PA | đúng | bỏ | sai |
+|---|---|---|---|---|
+| vote | +0.7758 | 999 | 101 | 82 |
+| E2 toàn bộ (r1 / r2) | +0.8139 / +0.8080 | 1045 | 54 | 83 |
+| E2 chỉ split vote (r1 / r2) | +0.8080 / +0.8046 | | | |
+| luôn chọn A (đối chứng) | +0.7851 | | | |
+- Paired Δ E2 toàn bộ +0.038 ± 0.011, shop bootstrap [+0.008, +0.069]; 7/10 shop tốt hơn. Rerun 132/148 quyết định giống.
+- Split vote (83 câu): vote +9 → E2 +47 (đối chứng A +9). Vote abstains (65 câu): E2 +7 / +4, đối chứng A +11 ⇒ E2 không hơn hạ ngưỡng; độ chính xác câu "cứu" ~55%, public thấp hơn train ⇒ không dùng.
+- Quyết định: v9 = v8 + E2 chỉ trên split vote (35 đổi đáp án, 6 thành bỏ; 852 trả lời). Chọn biến thể sau khi xem holdout (thiên lệch nhẹ), dev đồng chiều (+0.833 → +0.873).

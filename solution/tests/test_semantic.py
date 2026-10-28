@@ -140,3 +140,25 @@ def test_debt_written_in_the_order_note():
     paid = P.groupby("order_id")["amount"].sum()
     assert paid.to_dict() == {"A": 100000, "B": 200000, "C": 30000}
     assert P[P.order_id == "B"]["ts"].max() == pd.Timestamp("2026-07-03 23:59")  # settled, day not written
+
+
+def test_installment_book_gives_payments_and_schedule():
+    from datamate import helpers as H
+    from datamate.semantic import _credit_books
+    orders = pd.DataFrame({"order_id": [1.0, 2.0], "ts": pd.to_datetime(["2025-08-23", "2025-08-24"]),
+                           "status": ["done", "done"], "paid": [4550000.0, 80000.0], "customer_key": ["an", None], "customer_name": ["An", None]})
+    inst = pd.DataFrame({"Ngày": pd.to_datetime(["2025-08-23", None, None]), "STT": [1, 1, 1],
+                         "Giá": [4550000.0, None, None], "Trả trước": [1850000.0, None, None],
+                         "Số kỳ": [9.0, None, None], "Góp/tháng": [300000.0, None, None],
+                         "Hạn góp (ngày)": [23.0, None, None],
+                         "Ngày góp": pd.to_datetime(["2025-09-23", "2025-10-22", "2025-11-30"]),
+                         "Đã góp": [300000.0, 300000.0, 300000.0]})
+    o, P, G = _credit_books({"SoNo::Trả góp": inst}, orders)
+    assert o["order_total"].tolist() == [4550000.0, 80000.0]
+    assert P.groupby("order_id")["amount"].sum().to_dict() == {"1.0": 2750000.0, "2.0": 80000.0}
+    assert len(G) == 9 and G["due"].iloc[0] == pd.Timestamp("2025-09-23")
+    I = H.installments_at(G, P, "2025-11-24")  # third instalment due 23/11, paid only on 30/11
+    assert I["due_by"].sum() == 3 and I["overdue"].sum() == 1 and I["unpaid"].sum() == 7 * 300000
+    assert I.loc[I["k"] == 3, "overdue"].item()
+    assert not H.installments_at(G, P, "2025-11-23")["overdue"].any()  # due today is not overdue yet
+    assert H.debt_at(o, P, "2025-11-24")["owed"].sum() == 7 * 300000

@@ -133,6 +133,12 @@ _TOPICS = [
     (r"nhap hang|tien nhap|gia nhap|nhap vao|phieu nhap|nha cung cap|\bncc\b",
      "Purchases: use N. Spend = H.purchase_spend(N, period); average purchase price = "
      "H.avg_purchase_price(N, product_key, period) with the product_key found by H.find_names on N.product_name."),
+    (r"tra gop|\bgop\b|ky gop|tien gop",
+     "Instalments: when G is not None use I = H.installments_at(G, P, day): 'còn lại chưa góp, kể cả kỳ chưa tới "
+     "hạn' = I.unpaid.sum(); 'tới hạn mấy kỳ' = I.due_by count; 'quá hạn' = I[I.overdue] (count customer_key / "
+     "sum unpaid). One customer: I[I.customer_name.map(H.name_key).str.contains(H.name_key('<name>'), "
+     "regex=False, na=False)] (names may carry a phone). Total debt questions still use "
+     "H.debt_at(O, P, day) (installments included)."),
     (r"giao hang|dot giao|luot giao|chuyen giao|lan giao",
      "Deliveries: use D. Count = D[H.in_period(D.ts, period)][['order_id', 'round']].drop_duplicates() rows."),
     (r"hoat chat", "Active ingredient: L.active_ingredient == the ingredient exactly (combinations excluded)."),

@@ -178,14 +178,19 @@ def build(T, readme):
     f = _canonical_names(f)
     lines = f.reset_index(drop=True)
     orders = _orders(lines)
-    payments = _safe(_payments, T, RL, orders, {ln, on})
+    payments, installments = _safe(_payments, T, RL, orders, {ln, on}), None
     if payments is None:
-        payments = _safe(_payments_from_notes, lines, orders)
+        books = _safe(_credit_books, T, orders)
+        if books:
+            orders, payments, installments = books
+        else:
+            payments = _safe(_payments_from_notes, lines, orders)
     return {"lines": lines, "orders": orders, "has_order_ids": has_orders, "extras": extras,
             "payments": payments,
             "purchases": _safe(lambda: _names_from_lines(_purchases(T, RL), lines)),
             "prices": _safe(lambda: _names_from_lines(_prices(T, RL, lines), lines)),
-            "deliveries": _safe(_deliveries, T, RL, ln), "aliases": _safe(_aliases, T, RL)}
+            "deliveries": _safe(_deliveries, T, RL, ln), "aliases": _safe(_aliases, T, RL),
+            "installments": installments}
 
 
 def _model_groups(models):
@@ -469,6 +474,81 @@ def _payments_from_notes(lines, orders):
     if not any(_note_debt(n, 1.0) for n in notes.dropna()):
         return None
     return pd.DataFrame(rows, columns=["order_id", "ts", "amount"])
+
+
+def _credit_books(T, orders):
+    """A shop that keeps a debt book and an installment book next to its sales book (phone shops: 'Sổ nợ',
+    'Trả góp'), linked by the order number. The sales book's 'Khách trả' is what the customer owes for the whole
+    order. Returns (orders with order_total, P, G) or None:
+    P: every order paid on its day except the part written in a book, then each later repayment / instalment
+    (kind 'repay'); G: one row per instalment (order_id, ts of the purchase, k, due, amount): due on the instalment day of the k-th
+    month after the purchase month (rulebook: an instalment unpaid by its due day is debt, overdue after it)."""
+    if orders is None or not len(orders) or "paid" not in orders or "order_total" in orders:
+        return None
+    keyed = {n: {R._key(c): c for c in df.columns if not str(c).endswith("__raw")} for n, df in T.items()}
+    inst = next((n for n, k in keyed.items() if {"soky", "gopthang", "dagop", "ngaygop"} <= set(k)), None)
+    debt = next((n for n, k in keyed.items() if {"no", "datra", "ngaytra"} <= set(k)), None)
+    if inst is None and debt is None:
+        return None
+    ids = {}
+    for oid in orders["order_id"]:
+        v = parse.to_num(str(oid))
+        if v is not None:
+            ids[v] = oid
+
+    def order_of(v):
+        n = parse.to_num(re.sub(r"[^\d.]", "", str(v))) if v is not None and v == v else None
+        return ids.get(n)
+
+    o = orders.copy()
+    o["order_total"] = o["paid"]
+    total = dict(zip(o["order_id"], o["order_total"]))
+    ts = dict(zip(o["order_id"], o["ts"]))
+    pay, sched, booked = [], [], {}
+    if inst is not None:
+        k, df = keyed[inst], T[inst]
+        oid = df[k["stt"]].map(order_of) if "stt" in k else None
+        if oid is not None:
+            for o_id, g in df.assign(_o=oid).dropna(subset=["_o"]).groupby("_o", sort=False):
+                head = g.iloc[0]
+                n, per, day = head[k["soky"]], head[k["gopthang"]], head[k.get("hangopngay", k["soky"])]
+                if not (n == n and per == per):
+                    continue
+                booked[o_id] = float(n) * float(per)
+                start = ts[o_id].normalize().replace(day=1)
+                for j in range(1, int(n) + 1):
+                    m = start + pd.DateOffset(months=j)
+                    due = m + pd.Timedelta(days=min(int(day), m.days_in_month) - 1) if day == day else m
+                    sched.append((o_id, ts[o_id], j, due, float(per)))
+                for d, a in zip(g[k["ngaygop"]], g[k["dagop"]]):
+                    if a == a and d == d:
+                        pay.append((o_id, d, float(a), "repay"))
+    if debt is not None:
+        k, df = keyed[debt], T[debt]
+        link = k.get("ghichu") or k.get("stt")
+        if link:
+            oid = df[link].map(order_of).ffill()
+            for o_id, g in df.assign(_o=oid).dropna(subset=["_o"]).groupby("_o", sort=False):
+                owed = g[k["no"]].dropna()
+                if o_id in booked or owed.empty:
+                    continue
+                booked[o_id] = float(owed.iloc[0])
+                for d, a in zip(g[k["ngaytra"]], g[k["datra"]]):
+                    if a == a and d == d:
+                        pay.append((o_id, d, float(a), "repay"))
+    for o_id, t in total.items():
+        if t == t and t - booked.get(o_id, 0.0) > 0:
+            pay.append((o_id, ts[o_id], t - booked.get(o_id, 0.0), "purchase"))
+    P = pd.DataFrame(pay, columns=["order_id", "ts", "amount", "kind"])
+    P["order_id"] = P["order_id"].astype(str)
+    G = pd.DataFrame(sched, columns=["order_id", "ts", "k", "due", "amount"])
+    G["order_id"] = G["order_id"].astype(str)
+    if len(G):
+        info = o.assign(order_id=o["order_id"].astype(str)).set_index("order_id")
+        for c in ("customer_key", "customer_name"):
+            if c in info:
+                G[c] = G["order_id"].map(info[c])
+    return o, P, (G if len(G) else None)
 
 
 _WALK_IN = re.compile(r"^(khach\s*)?(le|vang\s*lai)$|^kl$|^none$|^nan$|^$")
@@ -770,6 +850,9 @@ def profile(S):
     Pm = S.get("payments")
     if Pm is not None:
         out.append(f"P: {len(Pm)} customer payments; columns {list(Pm.columns)}")
+    G = S.get("installments")
+    if G is not None:
+        out.append(f"G: {len(G)} instalments of installment orders; columns {list(G.columns)}")
     if X is not None and len(X):
         out.append(f"X: {len(X)} non-goods lines (vouchers, points, shipping fees); columns {list(X.columns)}")
         out.append("  values in product_name: " + str(X["product_name"].astype(str).str.replace(r"\d+", "<n>",

@@ -304,6 +304,23 @@ def debt_flows(O, P, period):
     return o[cols].reset_index(drop=True)
 
 
+def installments_at(G, P, d):
+    """Instalments at the end of day d of the contracts signed by then, one row per instalment: order_id,
+    customer_key, customer_name, k, due, amount, paid (instalment payments up to d, applied to the earliest
+    instalments first), unpaid, due_by (due on or before d: 'tới hạn'), overdue (due strictly before d and not
+    fully paid: 'quá hạn'; due on d is not)."""
+    end = _ts(d).normalize() + DAY
+    repaid = P[(P["ts"] < end) & (P.get("kind", "repay") == "repay")].groupby("order_id")["amount"].sum()
+    g = G[G["ts"] < end].sort_values(["order_id", "k"]).copy()  # contracts signed by then
+    before = g.groupby("order_id")["amount"].cumsum() - g["amount"]
+    left = g["order_id"].map(repaid).fillna(0) - before
+    g["paid"] = left.clip(lower=0).clip(upper=g["amount"])
+    g["unpaid"] = g["amount"] - g["paid"]
+    g["due_by"] = g["due"] < end
+    g["overdue"] = (g["due"] < end - DAY) & (g["unpaid"] > 0.5)
+    return g.reset_index(drop=True)
+
+
 def name_key(v):
     """Comparable form of a name (§8: spellings of one thing are one thing): case, spaces, punctuation and
     missing accents ignored."""

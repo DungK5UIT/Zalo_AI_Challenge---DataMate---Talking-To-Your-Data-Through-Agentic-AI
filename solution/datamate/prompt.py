@@ -34,6 +34,10 @@ below is how the reference answer was computed, so apply it literally.
   D: deliveries, one row per delivered line: order_id, ts (delivery day), round (delivery run of that order),
      product_name, qty_base. Number of deliveries in a period = distinct (order_id, round) with ts in it (runs
      of orders later returned count too). None when the shop records no deliveries.
+  G: instalments of installment orders ('trả góp'; None in other shops): order_id, ts (purchase), k, due, amount, customer_key,
+     customer_name. H.installments_at(G, P, day) adds paid, unpaid, due_by ('tới hạn': due on or before the day),
+     overdue ('quá hạn': due strictly before the day and not fully paid). Installment orders are debt orders:
+     H.debt_at / H.debt_flows with O and P already include them (P.kind 'repay' = later repayments).
   PR: selling-price history: product_code, product_name, ts (day the price starts), price (per base unit),
      old_price; a price applies from its ts until the next change of the same product. None when absent.
   R: repair shops (vehicle repair book): one row per slip = one vehicle visit: ts, model (one name per model:

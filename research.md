@@ -224,3 +224,10 @@ v8_p21p22_6of12: +0.612 (≈ 735 đúng / 123 sai / 142 abstain). CV↔LB cùng 
 - Paired Δ E2 toàn bộ +0.038 ± 0.011, shop bootstrap [+0.008, +0.069]; 7/10 shop tốt hơn. Rerun 132/148 quyết định giống.
 - Split vote (83 câu): vote +9 → E2 +47 (đối chứng A +9). Vote abstains (65 câu): E2 +7 / +4, đối chứng A +11 ⇒ E2 không hơn hạ ngưỡng; độ chính xác câu "cứu" ~55%, public thấp hơn train ⇒ không dùng.
 - Quyết định: v9 = v8 + E2 chỉ trên split vote (35 đổi đáp án, 6 thành bỏ; 852 trả lời). Chọn biến thể sau khi xem holdout (thiên lệch nhẹ), dev đồng chiều (+0.833 → +0.873).
+
+### Pipeline mới trên holdout + v11 (29/10)
+- Sửa: cột loại khách (LoaiKhachHang / Nhóm khách hàng) → customer_group (5 shop: biz_109, biz_123, dev_006-008; public 11 câu nhóm khách trước đều abstain); chạy code model viết không có ``` (public dev_006/dev_013: 90/1275 mẫu bị vứt).
+- Holdout 10 shop, pipeline mới đúng cấu hình predict.sh (6@3 + selector split + lone): **+0.838** (1050/72/60) vs luật v10 trên run cũ +0.824; paired +0.014, shop bootstrap [−0.003, +0.030]. biz_123 (nhóm khách) +0.051.
+- 12 mẫu (gộp run cũ + mới) vs 6 mẫu code mới, vote+lone: +0.801 vs +0.801 ⇒ gộp 12 mẫu không lợi.
+- v11_p23 = public p23 chạy thẳng predict.py như Docker: 915 trả lời / 85 bỏ. vs v10: 889 trùng, 34 đổi, 66 chỉ v11, 11 chỉ v10. Thời gian: ~35′/500 câu trên 1 RTX PRO 6000 ⇒ 1000 câu ≈ 70′.
+- Sự cố: 2 lần mất máy Colab vì đăng nhập Google hết hạn (20:28, 00:31) — đổi tài khoản Colab.

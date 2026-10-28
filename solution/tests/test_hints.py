@@ -49,3 +49,14 @@ def test_new_definition_recipes():
     assert _topics("Tuần trước bình quân một đơn có doanh thu bao nhiêu?") == []
     assert _topics("Khách sộp nhất tháng 5/2026 là ai?") == ["Biggest spender ('khách sộp')"]
     assert "Biggest spender ('khách sộp')" not in _topics("Th này sốp bán ra bnhiu lon sữa bột số 4")
+
+
+def test_shift_and_unit_count_recipes():
+    assert _topics("ca chieu tuan roi dthu duoc bao nhieu") == ["Shift"]
+    assert _topics("Tuần trước cửa hàng bán ra tổng cộng mấy ly?") == ["Counting in a unit word ('mấy ly', 'bao nhiêu lon')"]
+
+
+def test_no_control_characters_in_source():
+    import pathlib
+    for p in pathlib.Path(__file__).resolve().parents[1].joinpath("datamate").glob("*.py"):
+        assert "\x08" not in p.read_text(encoding="utf-8"), p.name

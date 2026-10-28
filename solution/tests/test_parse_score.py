@@ -76,3 +76,9 @@ def test_score_values():
     assert score({"type": "abstain"}, ref) == 0
     assert score(None, ref) == 0
     assert score({"type": "number", "answer": 0}, ref) == -1
+
+
+def test_month_answers_written_as_text_become_dates():
+    from datamate.agent import _as_date
+    for s in ("thang 7/2025", "Tháng 07 năm 2025", "T7/2025", "07/2025"):
+        assert _as_date(s) == "2025-07"

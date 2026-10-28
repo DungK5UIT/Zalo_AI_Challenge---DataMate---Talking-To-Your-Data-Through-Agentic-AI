@@ -337,3 +337,9 @@ def avg_purchase_price(N, product_key, period):
     n = N[~N["cancelled"] & in_period(N["ts"], period) & N["product_key"].eq(product_key)]
     q = n["qty"].sum()
     return float(n["amount"].sum() / q) if q else None
+
+
+def shift_mask(ts, shift):
+    """Rulebook shifts by order time: "morning" (ca sáng) 06:00-13:59, "afternoon" (ca chiều) 14:00-21:59."""
+    h = pd.to_datetime(ts).dt.hour
+    return h.between(6, 13) if shift == "morning" else h.between(14, 21)

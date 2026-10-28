@@ -111,6 +111,14 @@ _TOPICS = [
     (r"thanh vien moi|dang ky moi|khach moi dang ky",
      "New members of a month: customers in the customer list whose registration date is in that month, "
      "bought or not (raw customer table in T)."),
+    (r"\bca (sang|chieu)\b",
+     "Shift: H.shift_mask(O.ts, 'morning') = 06:00-13:59, 'afternoon' = 14:00-21:59, by order time; revenue of "
+     "a shift = counted orders of the period in that shift."),
+    (r"\b(may|bao nhieu|bn|bnhiu|nhieu|nhiu|tong cong|tong so)\s+(ly|lon|chai|hop|goi|bich|bao|vien|vi|tuyp|thung|"
+     r"cay|kg|tam|bo|cai|chiec|may)\b",
+     "Counting in a unit word ('mấy ly', 'bao nhiêu lon'): sum qty_base only over lines whose base_unit (or unit "
+     "when there is no base_unit) is that unit; goods sold in other units (toppings in 'phần', cakes in 'cái') "
+     "are not counted."),
     (r"trung thanh nhat", "Most loyal customer: the customer_key with the most DISTINCT days with a counted "
      "order in the period."),
     (r"khach sop|sop nhat", "Biggest spender ('khách sộp'): highest average revenue per counted order, only "

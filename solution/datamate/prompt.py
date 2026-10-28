@@ -62,6 +62,8 @@ below is how the reference answer was computed, so apply it literally.
   H.find_names(names, text) -> the names a question mentions (spelling, case, accents ignored), longest first:
   p = H.find_names(L.product_name.unique(), "<product words of the question>")[0]; then L[L.product_name == p].
   H.name_key(s) -> comparable form of a name.
+  H.purchase_spend(N, period), H.avg_purchase_price(N, product_key, period); H.shift_mask(ts, "morning" /
+  "afternoon") -> bool mask of the rulebook shifts.
   H.order_status(series) -> "cancelled" / "returned" / "ok" for status values written any way
   ("Không giao được" = cancelled, "Hoàn trả" = returned), H.is_sale(series) -> bool mask of "ok" orders.
 - `pd`, `np`.

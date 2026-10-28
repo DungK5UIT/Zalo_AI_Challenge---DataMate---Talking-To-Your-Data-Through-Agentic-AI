@@ -137,3 +137,19 @@ O/P đầy đủ, tăng giá, giá bán ngày D theo dòng bán, size).
 Từ lỗi e14h sửa tiếp (b5e967a): "3 m3" bị đọc thành 3 triệu (6 shop VLXD, có dev_004 public), "so với tháng trước" của
 tháng có tên, bảng D đợt giao, H.purchase_spend / H.avg_purchase_price. Lần đo sau phải dùng seed khác (11 đã nhìn).
 Public p15 (code b5e967a, 2 shard) đang chạy → v4.
+
+### Public LB v4 = +0.359 (28/10) → audit shop public (abde582)
+775 trả lời ⇒ ≈ 567 đúng / 208 sai, precision 73% (train held-out 91%). Câu dính định nghĩa mới của rulebook public
+chỉ ~1 câu/loại ⇒ không giải thích được khoảng hở. Nguyên nhân chính: **bố cục file shop public chưa gặp ở train**.
+`scripts/audit_semantic.py` (không cần đáp án: vai trò cột, cột không vai trò, ô trống, trạng thái, doanh thu đơn vs
+tổng tiền hàng, số sản phẩm) tìm ra:
+| shop | lỗi | sửa |
+|---|---|---|
+| dev_006 (111 câu), train biz_123 | danh mục có cột giá bán bị coi là bảng lịch sử giá ⇒ L không có tên hàng | chỉ coi là lịch sử giá khi có cả cột ngày |
+| dev_010 | mã hàng dính khoảng trắng ⇒ 15.6% dòng không tên | strip mọi cột mã |
+| dev_002 | topping ghi chung ô món ⇒ 351 "sản phẩm" | tách topping thành dòng riêng (luật public) ⇒ 50 |
+| dev_011, dev_014 | tên hàng ghi tắt + sheet Ghi tắt; dev_014 "cùng **STT** là một đơn" bị đọc là số dòng (10282 "đơn"); tên khách kèm SĐT viết khác nhau | bảng ghi tắt → tên đầy đủ + loại hàng; đọc quy ước README; khoá khách bỏ khoảng trắng ⇒ 6334 đơn |
+| dev_012 sửa xe | không có bảng chuẩn | bảng R: phiếu, dòng xe gộp viết tắt (ab = air blade…), biển số, thợ = họ tên |
+| dev_013 mẹ và bé | Số / Size, Hãng, Tên gọi khác không dùng | nối vào L, tên gọi khác vào profile |
+| mọi shop | 3 regex chứa ký tự backspace thay vì \b ⇒ không bao giờ khớp | sửa |
+Train oracle doanh thu giữ 151/155; 88/88 test. Đang chạy: p16 (public, 2 shard) + e15 (train seed 23 mới).

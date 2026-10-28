@@ -173,7 +173,9 @@ _TOPICS = [
     (r"\b(tra|thanh toan|tt)\s+(bang|qua)\b|\b(chuyen khoan|tien mat|vi dien tu|quet the|momo|zalopay|qr)\b",
      "Payment method: 'trả bằng / thanh toán bằng X' is how a sale was paid (O.payment_method, compare with "
      "H.name_key or contains, any spelling), not a returned order; revenue = counted orders paid that way."),
-    (r"\bthang (nao|mo)\b", "Which month: answer type date 'YYYY-MM' (e.g. \"2025-05\"), not text."),
+    (r"\b(lan luot|moi ben|tung ben|moi kenh|tung kenh|tung thang)\b",
+     "Several values asked: answer type list, one value per item in the order the question names them."),
+    (r"\bthang (nao|mo)\b","Which month: answer type date 'YYYY-MM' (e.g. \"2025-05\"), not text."),
     (r"^(?!.*\b(may|mi|bao nhieu|bnhiu|bn|nhiu|nhieu tien|nao|ai|gi|j|mo|lan luot|top)\b)"
      r"(.*\b(co|deu|luon|lien tuc)\b.*\b(khong|khoong|ko|hong|hok|ha|chu)|.*\b(phai|dung)\s+(khong|ko|hong))"
      r"\s*[?.!]*\s*$",

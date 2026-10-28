@@ -128,12 +128,15 @@ def month_answer(rec, question):
 
 
 _SHARE = re.compile(r"\b(chiem|dong gop|ti trong|ty trong|ti le|ty le)\b")
+_SEVERAL = re.compile(r"\b(lan luot|moi ben|tung ben|moi kenh|tung kenh|tung thang)\b")
 _CHANGE = re.compile(r"\b(tang|giam|so voi|so vs|so cung|so thang|hon|kem|chenh|thay doi|tang truong|len hay|xuong)\b")
 
 
 def suspicious(rec, question=None):
     """Answers that are almost never correct in train (4 of 2462 numeric references are 0): abstain instead."""
     t, v = rec["type"], rec.get("answer")
+    if t in ("number", "percent", "string", "date") and question and _SEVERAL.search(unaccent(question).lower()):
+        return "one value for several"  # 28 of 28 such train references are lists
     if t == "percent" and question and not 0 <= v <= 100:
         u = unaccent(question).lower()
         if _SHARE.search(u) and not _CHANGE.search(u):  # a share of a whole, not a change

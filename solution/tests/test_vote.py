@@ -100,3 +100,10 @@ def test_share_outside_0_100_is_gated_but_a_change_is_not():
     assert agent.suspicious(neg, "Thang nay don ban tren san dong gop may phan tram tong doanh thu?")
     assert not agent.suspicious(neg, "Doanh thu tháng 7 so với tháng 6 tăng hay giảm mấy %?")
     assert not agent.suspicious(neg)
+
+
+def test_one_value_for_a_several_value_question_is_gated():
+    q = "th5/2026 đơn bán trên sàn với đơn bán wa Zalo OA, tung ben dthu bnhiu"
+    assert agent.suspicious({"type": "number", "answer": 187952000}, q) == "one value for several"
+    assert not agent.suspicious({"type": "list", "answer": [1, 2]}, q)
+    assert not agent.suspicious({"type": "number", "answer": 5}, "trung bình mỗi tháng bán bao nhiêu?")

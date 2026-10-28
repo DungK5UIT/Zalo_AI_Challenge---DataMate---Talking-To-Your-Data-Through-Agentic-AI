@@ -197,3 +197,15 @@ Train (tham chiếu): luật "không trả lời được" bắt **35/70** câu 
 Gợi ý mới bật trên public: 55 trung bình/đơn, 124 đh, 42 huỷ, 19 đếm ngày, 60 câu có tiền kiểu chat.
 v6b_post_3v = mẫu v6 dựng lại với hậu xử lý mới: 8 câu đổi (đều theo luật). 109 test pass.
 Đang chạy: p21 (public, d91f02a, 2 shard G4) + e17 (train seed 31 lại, ghép cặp với e16).
+
+### Đo trên train (seed 31, cùng 150 câu, ghép cặp) — 28/10 tối
+| run | code | @3 | so với e16_rx |
+|---|---|---|---|
+| e16_rx | 3219284 | +0.727 (117/8/25) | — |
+| e17_rx | d91f02a gợi ý chat + đơn huỷ + thanh toán + kỳ ngoài dữ liệu, giá nhập làm tròn | **+0.800** | Δ +0.073 ± 0.034 (16/5) |
+| e18 | + gợi ý tên (entities.py: tên hàng/nhóm/kênh/nhóm khách/NV/NCC/khách có trong data) | **+0.833** | Δ **+0.107 ± 0.048** (23/7); vs e17_rx +0.033 ± 0.037 (nhiễu, cùng chiều) |
+Thắng chủ yếu: đếm đơn huỷ (5 câu, trước 0 bị cổng chặn), thanh toán ví/chuyển khoản/tiền mặt, kỳ ngoài dữ liệu, giá nhập bình quân.
+Public p21 (d91f02a) → **v7_p21_3v**: 868 trả lời / 132 abstain; vs v6b: 744 trùng, 62 đổi (phần lớn sửa đúng các lỗi đã soi: bình quân/đơn, "đh", đếm ngày, chuyển khoản, từ đầu tháng, chậm góp, dòng máy).
+Lỗi còn thấy ở p21: "…bao nhieu tien vay?" đọc "vay" = vay nợ (sửa bảng từ chat); 2 prompt vượt 24k token trên Colab (nâng 32k như Docker); "nhóm bình sữa" bỏ lọc nhóm (gợi ý tên nhắm vào).
+Dừng sớm (Docker): chính xác (thử vét cạn mọi dãy 6 mẫu), ước tính dùng ~59% số mẫu.
+Đang chạy: p22 (public, code mới nhất) → gộp p21+p22 = 12 mẫu.

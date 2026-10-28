@@ -61,3 +61,22 @@ def test_no_control_characters_in_source():
     import pathlib
     for p in pathlib.Path(__file__).resolve().parents[1].joinpath("datamate").glob("*.py"):
         assert "\x08" not in p.read_text(encoding="utf-8"), p.name
+
+
+def test_chat_spellings_of_time_words():
+    assert _exprs("Hom ni quan duoc may don roi?") == ["H.today(AS_OF)"]
+    assert _exprs("6-2025 trung binh 1 don dem ve bao nhieu doanh thu?") == ["H.month(2025, 6)"]
+    assert _exprs("Q1/2026 tiem co tat ca bao nhieu don?") == ["H.quarter(2026, 1)"]
+    assert _exprs("tuần trc ca chiều được mấy đơn") == ["H.last_week(AS_OF)"]
+    assert _exprs("Đầu năm tới chừ quán được mấy đơn") == ["H.year_to_date(AS_OF)"]
+    assert _exprs("Dthu th này so với cùng số ngày đầu th trước") == [
+        "H.this_month(AS_OF)", "H.prev_month_same_days(AS_OF)"]
+    assert _exprs("Tháng ba quán có bao nhiêu đơn bị huỷ") == ["H.month_no_year(3, AS_OF)"]
+    assert _exprs("tháng mười một 2025 bán bao nhiêu") == ["H.month(2025, 11)"]
+
+
+def test_next_month_is_not_june_and_ranges_keep_previous_month_generic():
+    e = _exprs("Từ th5/2025 đến th7/2025 dthu tháng sau có luôn hơn tháng trước hông?")
+    assert e[:2] == ["H.month(2025, 5)", "H.month(2025, 7)"] and "H.month_no_year(6, AS_OF)" not in e
+    assert _exprs("Tháng sáu 2025 bán bao nhiêu") == ["H.month(2025, 6)"]
+    assert _exprs("Bán 6-12 tháng") == []

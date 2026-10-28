@@ -15,9 +15,36 @@ def _year(y):
     return int(y) + 2000 if len(y) == 2 else int(y)
 
 
+# chat spellings of time words, rewritten to the standard ones before matching ("th ni" = "tháng này",
+# "tuần trc" = "tuần trước", "tới chừ" = "tới nay", "Q1/2026" = "quý 1/2026")
+_CHAT = [
+    (r"\bni\b", "nay"),
+    (r"\btrc\b", "truoc"),
+    (r"\b(toi|den) chu\b", r"\1 nay"),
+    (r"\bq\s*([1-4])\b", r"quy \1"),
+    (r"\b(?:th|thg)\s*(?=\d)", "thang "),
+    (r"\b(?:th|thg)\b(?=\s+(?:nay|truoc|roi|hien tai|lien truoc))", "thang"),
+    (r"\bthangs\b", "thang"),
+    (r"\bcungf\b", "cung"),
+]
+_CHAT = [(re.compile(p), r) for p, r in _CHAT]
+_MONTH_WORDS = {"mot": 1, "hai": 2, "ba": 3, "tu": 4, "nam": 5, "bay": 7, "tam": 8, "chin": 9,
+                "muoi mot": 11, "muoi hai": 12, "muoi": 10}
+_CHAT.append((re.compile(r"\bthang (" + "|".join(_MONTH_WORDS) + r")\b(?!\s*(?:nay|ngoai|truoc|roi)\b)"),
+              lambda m: f"thang {_MONTH_WORDS[m.group(1)]}"))
+
+
+def _normalise(question):
+    # "tháng sáu" (June) and "tháng sau" (next month) are the same once accents go
+    u = unaccent(re.sub(r"tháng\s+sáu", "tháng 6", question.lower())).lower()
+    for p, r in _CHAT:
+        u = p.sub(r, u)
+    return u
+
+
 def time_hints(question):
     """[(phrase as found, H expression)] in the order they appear."""
-    u = unaccent(question)
+    u = _normalise(question)
     found, spans = [], []
 
     def add(m, expr):
@@ -44,12 +71,17 @@ def time_hints(question):
         add(m, f"quarter {m.group(1)} without a year: this year unless it starts after today, else last year")
     for m in re.finditer(r"\b(?:thang|th|t)\s*(\d{1,2})\s*(?:/|-|\.|\s+nam\s+)\s*" + _Y + r"\b", u):
         add(m, f"H.month({_year(m.group(2))}, {int(m.group(1))})")
+    for m in re.finditer(r"\bthang\s*(\d{1,2})\s+(\d{4})\b", u):  # "tháng 11 2025"
+        add(m, f"H.month({m.group(2)}, {int(m.group(1))})")
     for m in re.finditer(r"(?<![/\d])\b(\d{1,2})\s*/\s*" + _Y + r"\b(?!\s*/)", u):
         if 1 <= int(m.group(1)) <= 12:
             add(m, f"H.month({_year(m.group(2))}, {int(m.group(1))})")
+    for m in re.finditer(r"(?<![-/\d])\b(\d{1,2})\s*-\s*(\d{4})\b(?!\s*[-/])", u):  # "6-2025"
+        if 1 <= int(m.group(1)) <= 12:
+            add(m, f"H.month({m.group(2)}, {int(m.group(1))})")
     # "tháng trước" / "cùng kỳ năm trước" next to a named month is relative to THAT month, not to today
     named = [tuple(map(int, re.findall(r"\d+", e))) for _, _, e in found if e.startswith("H.month(")]
-    if named:
+    if len(set(named)) == 1:  # with a range of months, "tháng trước" is each month's previous one
         y, mo = named[0]
         py, pm = (y, mo - 1) if mo > 1 else (y - 1, 12)
         for m in re.finditer(r"\b(?:thang|th)\s+(?:truoc|roi|lien truoc|ngay truoc)(?:\s+do)?\b", u):
@@ -58,7 +90,8 @@ def time_hints(question):
             add(m, f"H.month({y - 1}, {mo})  (same month one year earlier)")
     simple = [
         (r"\b(tu dau nam|dau nam (toi|den) nay|tu 1/1 nam nay)\b", "H.year_to_date(AS_OF)"),
-        (r"\bcung ky thang truoc\b", "H.prev_month_same_days(AS_OF)"),
+        (r"\bcung ky thang truoc\b|\bcung (?:so )?ngay(?: dau)? (?:cua )?thang truoc\b",
+         "H.prev_month_same_days(AS_OF)"),
         (r"\b(hom nay|hnay|bua nay|ngay hom nay)\b", "H.today(AS_OF)"),
         (r"\b(hom qua|hqua|bua qua|ngay hom qua)\b", "H.yesterday(AS_OF)"),
         (r"\btuan nay\b", "H.this_week(AS_OF)"),
@@ -76,6 +109,9 @@ def time_hints(question):
         add(m, f"H.year({m.group(1)})")
     for m in re.finditer(r"\b(\d+)\s*ngay\s*(gan (day|nhat)|qua|vua qua|cuoi)\b", u):
         add(m, f"H.last_n_days({m.group(1)}, AS_OF)")
+    for m in re.finditer(r"\b(\d+)\s*ngay\s*(toi|sap toi|nua)\b", u):
+        add(m, f"from today to the END of day today + {m.group(1)} (both included): AS_OF.normalize() <= x <= "
+               f"AS_OF.normalize() + pd.Timedelta(days={m.group(1)})")
     for m in re.finditer(r"\b(\d+)\s*ngay\s*(ke tu|tu)\b", u):
         add(m, f"H.next_n_days({m.group(1)}, <that day>)")
     for m in re.finditer(r"\bthang\s*(\d{1,2})\b(?!\s*(?:/|-|\.|\d))", u):
@@ -130,7 +166,7 @@ _TOPICS = [
     (r"dat khach nhat", "Busiest day: the day with the most counted orders in the period."),
     (r"cao diem|khung gio|gio nao", "Peak hour: the whole hour (h:00 to before h+1:00) of the order time with "
      "the most counted orders; answer the starting hour h as type number."),
-    (r"nha cung cap chinh|ncc chinh", "Main supplier: the most non-cancelled purchase slips (distinct "
+    (r"(nha cung cap|ncc) (chinh|uy tin|dang tin cay|tin cay)", "Main supplier: the most non-cancelled purchase slips (distinct "
      "purchase_id) in the period, not the most money."),
     (r"\b(moi|cac|1|mot)\s+(ngay\s+)?(thu\s+(hai|ba|tu|nam|sau|bay|[2-7])|chu nhat)\b",
      "Average per weekday X: divide by the NUMBER of weekday-X days in the period, days without orders "
@@ -139,7 +175,10 @@ _TOPICS = [
      "Price-increase effect: D = the day of the increase (first time it reached that price, per PR). Compare "
      "qty_base of the product in H.next_n_days(N, D) with H.before(that period) (N days right before D), both "
      "with counts True: H.pct_change(after, before)."),
-    (r"\bgia\b.{0,40}\bngay\b|\bngay\b.{0,60}\b(gia|don gia)\b",
+    (r"(ton|du|con lai).{0,30}gia von|gia von.{0,30}(ton|du)\b",
+     "Stock value: stock at the END of that day of each product x the cost of one base unit written in the "
+     "product catalog (not purchase prices, not average cost); only products with stock > 0."),
+    (r"\bgia\b(?! von).{0,40}\bngay\b|\bngay\b.{0,60}\b(gia|don gia)\b(?! von)",
      "Price on day D: unit_price on the product's sales lines of orders on H.day(D), per base unit (unit_price "
      "* qty / qty_base), before line discount, lines of cancelled and returned orders included."),
 ]
@@ -148,7 +187,7 @@ _TOPICS = [(re.compile(p), t) for p, t in _TOPICS]
 
 def topic_hints(question):
     """Recipes for question kinds the model tends to compute its own way (debt, purchases, drugs, size, price)."""
-    u = unaccent(question)
+    u = _normalise(question)
     out = [t for p, t in _TOPICS if p.search(u)]
     if any(t.startswith("Price-increase") for t in out):  # its "ngày D" is the change day, not a price question
         out = [t for t in out if not t.startswith("Price on day")]

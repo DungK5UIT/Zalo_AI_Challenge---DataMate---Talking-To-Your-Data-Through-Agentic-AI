@@ -99,6 +99,12 @@ _BY_NAME = {
     "khuyenmai": "line_discount", "giamd": "line_discount",
     "thanhtien": "amount", "thanhtiend": "amount", "trigia": "amount",
     "giavon": "cost", "giavonlucban": "cost",
+    "manhaphang": "purchase_id", "maphieunhap": "purchase_id", "madonnhap": "purchase_id",
+    "mancc": "supplier", "manhacungcap": "supplier", "nhacungcap": "supplier",
+    "cantrancc": "purchase_total", "tonggiatrinhap": "purchase_total", "ngaynhapkho": "date", "ngaynhap": "date",
+    "dongianhap": "unit_price", "gianhap": "unit_price", "slnhap": "qty", "soluongnhap": "qty",
+    "malo": "lot", "lo": "lot", "hansudung": "expiry", "hsd": "expiry",
+    "sophieu": "order_id", "product": "product_name", "dvtnhap": "unit", "mota": "note", "luuy": "note",
     "stt": "line_no", "dong": "line_no", "ttdong": "line_no", "sothutu": "line_no",
 }
 

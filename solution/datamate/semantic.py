@@ -166,7 +166,46 @@ def build(T, readme):
     lines = f.reset_index(drop=True)
     orders = _orders(lines)
     return {"lines": lines, "orders": orders, "has_order_ids": has_orders, "extras": extras,
-            "payments": _payments(T, RL, orders, {ln, on})}
+            "payments": _payments(T, RL, orders, {ln, on}), "purchases": _purchases(T, RL)}
+
+
+_PURCHASE_ROLES = ["purchase_id", "date", "datetime", "supplier", "status", "note", "purchase_total",
+                   "product_code", "product_name", "name", "unit", "qty", "unit_price", "amount", "lot", "expiry"]
+
+
+def _purchases(T, RL):
+    """N: one row per purchase line: purchase_id, ts, supplier, product_code, product_name, unit, qty,
+    unit_price, amount (line cost), lot, expiry, cancelled (slip cancelled), purchase_total (whole slip)."""
+    heads, lines = [], []
+    for n, r in RL.items():
+        tn = _tname(n).replace("_", " ")
+        if not (re.search(r"nhap", tn) or "purchase_id" in r.values()) or re.search(r"lo ?hang|ton", tn):
+            continue
+        r = {c: ("purchase_id" if role == "order_id" else role) for c, role in r.items()}
+        if "purchase_id" not in r.values() and not ({"product_name", "product_code"} & set(r.values())):
+            continue
+        f = _frame(T[n], r, _PURCHASE_ROLES)
+        if "name" in f and "product_name" not in f:
+            f = f.rename(columns={"name": "product_name"})
+        (lines if {"product_name", "product_code"} & set(f.columns) else heads).append(f)
+    if not lines:
+        return None
+    N = max(lines, key=len)
+    if heads and "purchase_id" in N:
+        h = max(heads, key=len).drop_duplicates("purchase_id")
+        N = N.drop(columns=[c for c in h.columns if c != "purchase_id" and c in N]).merge(h, on="purchase_id", how="left")
+    if "purchase_id" in N:
+        N = _fill_orders(N.rename(columns={"purchase_id": "order_id"}), ["date", "datetime", "supplier", "status",
+                                                                      "note", "purchase_total"])
+        N = N.rename(columns={"order_id": "purchase_id"})
+    N["ts"] = _timestamp(N)
+    st = N["status"].map(status_of) if "status" in N else pd.Series(None, index=N.index)
+    if "note" in N:
+        st = st.fillna(N["note"].map(lambda v: "cancelled" if status_of(v) == "cancelled" else None))
+    N["cancelled"] = st.eq("cancelled")
+    if "amount" not in N and {"qty", "unit_price"} <= set(N.columns):
+        N["amount"] = N["qty"] * N["unit_price"]
+    return N.reset_index(drop=True)
 
 
 _PAY_TABLE = re.compile(r"thanh ?toan|phieu ?thu|so ?quy|payment")
@@ -361,6 +400,9 @@ def profile(S):
         if L is None:
             out.append("  no line table in this shop (no products / quantities); revenue = goods total of the order")
             out.append(_sample(O))
+    N = S.get("purchases")
+    if N is not None:
+        out.append(f"N: {len(N)} purchase lines; columns {list(N.columns)}")
     Pm = S.get("payments")
     if Pm is not None:
         out.append(f"P: {len(Pm)} customer payments; columns {list(Pm.columns)}")

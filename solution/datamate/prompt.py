@@ -22,6 +22,10 @@ below is how the reference answer was computed, so apply it literally.
   X: non-goods lines (Voucher, Dùng điểm, Phí ship) when the shop writes them as lines, else None.
   P: customer payments, one row per payment: order_id, ts, amount, method (None when the shop has no
      payment list). Debt questions (§4) use H.debt_at(O, P, day) / H.debt_flows(O, P, period) below.
+  N: purchase lines (slip header joined): purchase_id, ts (slip date), supplier, product_code / product_name,
+     unit (purchase unit of the line), qty, unit_price, amount (line cost), lot, expiry, purchase_total (whole
+     slip, repeated on its lines), cancelled (slip cancelled: leave it out). Purchase spend of a period = sum of
+     purchase_total over distinct purchase_id (or of amount when there is no slip total). None when absent.
   L / O / X are None when the shop has no sales table they could be built from: then use T.
 - `T`: dict {table_name: pandas.DataFrame} of the raw files, for what L / O lack (purchases, stock, payments,
   price history, product / customer lists, lots, deliveries, expenses, industry books). Money/quantity text is

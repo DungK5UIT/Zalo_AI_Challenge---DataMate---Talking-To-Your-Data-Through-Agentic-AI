@@ -21,3 +21,26 @@ def test_profit_needs_a_cost_column():
     assert missing("Cho hỏi tháng 3/2025 cửa hàng lãi gộp bao nhiêu tiền?", {"ngay", "thanhtien"}) == (
         "the cost of goods sold")
     assert missing("Cho hỏi tháng 3/2025 cửa hàng lãi gộp bao nhiêu tiền?", {"giavonlucban"}) is None
+
+
+def test_product_quality_and_customer_area():
+    cols = {"tenhang", "sl", "thanhtien", "khach"}
+    assert missing("Mặt hàng có chất lượng tốt nhất tháng 10/2025 là gì?", cols) == "product quality"
+    assert missing("Trong tháng 11/2025, sản phẩm nào ngon nhất?", cols) == "product quality"
+    assert missing("Tháng 8/2025 khách ở Trường Chinh mua nhiều tiền hơn hay khách ở Lạc Long Quân?", cols) == \
+        "customer address"
+    assert missing("Tháng 1/2026 đơn bán tại quầy chiếm mấy % doanh thu?", cols) is None
+
+
+def test_advice_and_periods_outside_the_data():
+    import pandas as pd
+    from datamate.unrecorded import out_of_range
+    cols = {"tenhang"}
+    assert missing("thuốc nhôm phosphat người lớn nên uống mỗi lần mấy viên", cols) == "advice that is not shop data"
+    assert missing("Bà bầu dùng Acemuc Kids 200mg hộp 30 gói được không?", cols) == "advice that is not shop data"
+    assert missing("Th7/2025 ban ra bao nhieu chiec dien thoai, ca may moi lan may cu?", cols) is None
+    r = {"lines": (pd.Timestamp("2025-04-01"), pd.Timestamp("2026-08-10"))}
+    assert out_of_range("dthu thang 2/2025 bnhiu", "2026-09-14", r)
+    assert out_of_range("Tháng này doanh thu bao nhiêu?", "2026-09-14", r)  # data ended in August
+    assert out_of_range("Tháng 4/2025 doanh thu bao nhiêu?", "2026-09-14", r) is None  # partly inside: computed
+    assert out_of_range("Tháng 4/2025 so với tháng trước tăng mấy %?", "2026-09-14", r)  # March has no data

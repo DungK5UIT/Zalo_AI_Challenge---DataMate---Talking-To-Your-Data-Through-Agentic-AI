@@ -86,7 +86,7 @@ def main():
             sp = os.path.abspath(os.path.join(args.cache, b + ".sem.pkl"))
             with open(sp, "wb") as f:
                 pickle.dump(sem, f)
-            businesses[b].update(semantic=sp, sem_profile=semantic.profile(sem))
+            businesses[b].update(semantic=sp, sem_profile=semantic.profile(sem), ranges=unrecorded.data_ranges(sem))
         del tables
     lock, n_done = threading.Lock(), [0]
 

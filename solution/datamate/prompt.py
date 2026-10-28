@@ -1,4 +1,5 @@
 """Prompt construction. Order: shared instructions + rulebook (cacheable prefix) -> business -> question."""
+from .hints import hint_text
 
 SYSTEM = """You are DataMate, an expert data analyst for Vietnamese small shops. You answer a question by writing
 Python (pandas) code over the shop's data. The answer is graded by EXACT match: every rule in the RULEBOOK
@@ -84,6 +85,8 @@ Use plain Python int/float/str/bool in ANSWER.
    statuses, fills or unit conversions from the raw files.
 3. Customers: group / count / rank by `customer_key` and drop None (walk-in); answer with customer_name.
 4. Period filters on ts with H (H.in_period(L.ts, period)); records after today (AS_OF) have not happened.
+   Every time phrase of the question is a filter: use the H call listed under "Time phrases found" for it.
+   Never type period dates yourself or compare ts with <= a date (a day's records have hours).
 5. Match product/customer names from the question tolerantly (H.unaccent, substring) but answer with the name
    exactly as in the data. Ranking ties: the smaller product_code (else name) first.
 6. A period from H is a plain (start, end) tuple: only pass it to H.in_period / H.before. Never index a
@@ -130,8 +133,10 @@ def system_prompt(rulebook):
 def user_prompt(readme, profile_text, question, as_of, sem_profile=""):
     sem = (f"# Standard sales tables L / O / X\n{sem_profile}\n\n" if sem_profile else
            "# Standard sales tables\nL / O / X are None for this shop: use T.\n\n")
+    hints = hint_text(question)
+    hints = f"{hints}\n\n" if hints else ""
     return (f"# Shop README\n{readme}\n\n{sem}# Raw tables T (profile)\n{profile_text}\n\n"
-            f"# Question\nas_of_date (today): {as_of}\nQuestion: {question}\n\n"
+            f"# Question\nas_of_date (today): {as_of}\nQuestion: {question}\n\n{hints}"
             "Write the Python code that sets ANSWER.")
 
 

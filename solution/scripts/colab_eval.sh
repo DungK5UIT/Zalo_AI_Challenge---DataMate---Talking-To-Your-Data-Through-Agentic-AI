@@ -20,9 +20,9 @@ for MODEL in "$@"; do
   SHORT=$(basename "$MODEL")
   SERVE=$MODEL; [ "$SMALL" = 1 ] && SERVE="$MODEL-AWQ"
   echo "[eval] serving $SERVE"
-  # Longest prompt (rulebook + README + profile) is ~37k characters, about 14k tokens; 24k leaves room for a repair.
+  # Longest prompts (rulebook + README + profile + hints) passed 24k tokens in p21; 32k, as in predict.sh.
   python -m vllm.entrypoints.openai.api_server --model "$SERVE" --served-model-name "$MODEL" \
-      --max-model-len $([ "${THINK:-0}" = "1" ] && echo 32768 || echo 24576) --port 8000 --gpu-memory-utilization 0.92 --seed 0 --enable-prefix-caching \
+      --max-model-len 32768 --port 8000 --gpu-memory-utilization 0.92 --seed 0 --enable-prefix-caching \
       > "/tmp/vllm_$SHORT.log" 2>&1 &
   PID=$!
   for i in $(seq 1 180); do curl -sf localhost:8000/v1/models >/dev/null && break; sleep 5; done

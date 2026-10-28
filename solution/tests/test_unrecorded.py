@@ -15,3 +15,9 @@ def test_lookalike_words_are_not_unrecorded():
     assert missing("Hết ngày 08/08/2026, hàng tồn trong kho tính giá vốn là bao nhiêu tiền?", cols) is None
     assert missing("dthu Sữa tươi trân châu đường đen (L) tháng 6", cols) is None
     assert missing("Trong tháng 9/2025, ai là thợ chăm chỉ nhất?", cols) is None  # defined by the rulebook
+
+
+def test_profit_needs_a_cost_column():
+    assert missing("Cho hỏi tháng 3/2025 cửa hàng lãi gộp bao nhiêu tiền?", {"ngay", "thanhtien"}) == (
+        "the cost of goods sold")
+    assert missing("Cho hỏi tháng 3/2025 cửa hàng lãi gộp bao nhiêu tiền?", {"giavonlucban"}) is None

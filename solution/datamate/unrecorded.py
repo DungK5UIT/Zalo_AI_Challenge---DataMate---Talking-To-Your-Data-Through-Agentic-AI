@@ -13,6 +13,9 @@ _KINDS = [
      re.compile(r"gioitinh|gender|^phai$|^nu$"), "customer gender"),
     (re.compile(r"\b(o|tai|nha o|khach) duong [a-z]|\bdia chi\b"),
      re.compile(r"diachi|addr|address|^duong$"), "customer address"),
+    # gross profit needs the cost written on the sales lines; the rulebook forbids rebuilding it from purchases
+    (re.compile(r"\blaix? gop|loi nhuan gop|\blai rong|\bloi nhat|(lai|loi) (cao|nhieu) nhat|cho loi|lai that"),
+     re.compile(r"giavon|^cost|costprice"), "the cost of goods sold"),
     # "kho tinh theo gia von" is stock valued at cost, not "khó tính"
     (re.compile(r"trung thuc|kho tinh nhat|(khach|nguoi|ai) (hay |rat )?kho tinh|than thien|le phep|chu dao|"
                 r"nhiet tinh|vui ve|de thuong|tot bung|lich su|tu te|de chiu|kho chiu|hai long nhat"),

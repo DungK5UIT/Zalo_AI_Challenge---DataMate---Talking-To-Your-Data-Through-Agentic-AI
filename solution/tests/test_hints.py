@@ -80,3 +80,10 @@ def test_next_month_is_not_june_and_ranges_keep_previous_month_generic():
     assert e[:2] == ["H.month(2025, 5)", "H.month(2025, 7)"] and "H.month_no_year(6, AS_OF)" not in e
     assert _exprs("Tháng sáu 2025 bán bao nhiêu") == ["H.month(2025, 6)"]
     assert _exprs("Bán 6-12 tháng") == []
+
+
+def test_profit_and_lot_recipes():
+    assert "Profit" in _topics("Lợi nhuận gộp 2/2026 được bnhiu?")
+    assert "Lots / expiry" in _topics("Lô Oresol 245 DHG hộp 20 gói gần hết hạn nhất, hsd là ngày mấy z?")
+    assert "Lots / expiry" not in _topics("có mấy đơn bán chịu ghi ngày phải trả muộn hơn hôm nay (hạn đúng hôm nay không tính)")
+    assert "Profit" not in _topics("khách trả lại hàng bao nhiêu đơn")

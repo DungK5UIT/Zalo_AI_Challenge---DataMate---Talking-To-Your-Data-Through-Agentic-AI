@@ -181,6 +181,15 @@ _TOPICS = [
      "Warranty (rulebook industry section): count warranty visits by their received date in the period, visits "
      "of phones / vehicles sold earlier included. Phone shop rate = visits / phones sold in the same period "
      "(product_type 'máy mới' + 'máy cũ', counts True)."),
+    (r"\blaix? gop|\blai rong|loi nhuan|\bloi nhat|\b(lai|loi) that|\b(lai|loi) (cao|nhieu) nhat|\btien (lai|loi)\b",
+     "Profit: gross profit (lãi gộp) = revenue - sum(qty * cost) over counted lines, with qty in the line's own "
+     "unit (the unit of unit_price and cost), NOT qty_base. Net profit (lãi ròng) of a month = gross profit - "
+     "every expense of that month in the expense book."),
+    (r"het han|can date|han dung(?! hom| ngay hom)|\bhsd\b",  # not "hạn đúng hôm nay" (a due date)
+     "Lots / expiry: remaining stock of a lot = its imported quantity minus what was sold from it (returns go "
+     "back to their lot). Nearest-expiry lot = among lots still in stock and not expired today, the earliest "
+     "expiry. Expiring in the next N days = lots in stock with expiry from today to the end of today + N; their "
+     "cost = remaining base units x that lot's own purchase price per base unit."),
     (r"\bdoi gia|\btang gia|\blen gia",
      "Price-increase effect: D = the day of the increase (first time it reached that price, per PR). Compare "
      "qty_base of the product in H.next_n_days(N, D) with H.before(that period) (N days right before D), both "

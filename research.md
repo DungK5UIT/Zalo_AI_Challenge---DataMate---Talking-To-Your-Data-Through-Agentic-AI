@@ -168,3 +168,13 @@ thì kỳ vọng ≈ +0.66, thực tế +0.419 ⇒ khoảng 120 câu sai **dù c
 Bỏ phiếu lại trên log train: không câu nào tụt (e14 @3 +0.580 → +0.613, còn lại bằng). 96/96 test.
 Còn mở: sổ nợ / sổ góp của shop điện thoại chưa vào P (≈ 15 câu dev_014), lãi ròng / chi phí, khách "trung thực".
 Đang chạy: public p18 (ea70278, 2 shard G4) → v6; train e16 (e113bbe, **seed mới 31**).
+
+### Gợi ý từ repo Learn-Kaggle (AIMO3 hạng 1, Nemotron), xét 28/10
+Đối chiếu rules.md: fine-tune được (luật 2), dữ liệu tự sinh được (luật 6), **private có loại shop không có ở train/public** (dòng 67),
+6 h / 2×5090, chạy tất định.
+| ý | quyết định | lý do |
+|---|---|---|
+| 1. LLM chỉ phân tích câu → (họ câu, tham số), hàm tất định tính | **không thay pipeline; dùng một phần** | Phần tất định đã có và đang lớn dần đúng theo ý này: lớp ngữ nghĩa L/O/P/N/G + helper (debt_at, installments_at, purchase_spend…) + gợi ý công thức; LLM chỉ viết vài dòng pandas trên đó. Một bộ họ câu đóng sẽ gãy với loại shop / câu hỏi mới ở private, còn code tự do thì không. Mọi lỗi lớn tìm được hôm nay (khoảng trắng mã đơn, sổ nợ/sổ góp, nợ trong ghi chú, Period ở debt_at) là lỗi **đọc dữ liệu**, sửa ở lớp tất định ⇒ đúng tinh thần "LLM làm máy tính". SFT LoRA cho bước phân tích: để sau, cần nhãn họ câu (suy từ oracle) — chưa đủ thời gian trước 16/11 |
+| 2. Dừng sớm theo đồng thuận + dồn thời gian cho câu chia phiếu | **làm (cho Docker)** | Không đổi đáp án khi k mẫu đầu đồng ý (6/6 đúng 171/178 trên train), tiết kiệm thời gian 6 h. THINK cho câu chia phiếu: e8 Δ +0.047 ± 0.074 (nhiễu), ×9 chậm ⇒ chỉ thử nếu dư thời gian sau khi đo runtime Docker |
+| 3. Nhiều lượt: chạy code xem dữ liệu rồi mới trả lời | **chưa** | Lỗi "6/6 cùng sai" soi được đều do bảng chuẩn sai — đã sửa tất định, rẻ hơn và không tốn token. Xem lại nếu v6 vẫn còn nhiều câu đồng thuận sai |
+| 4. Entropy logprob làm cổng abstain | **để sau** | Cần log logprobs (chưa lưu); precision train (6 phiếu 96%) ≠ public (~76%) nên hiệu chỉnh trên train dễ lệch. Phiếu bầu hiện là tín hiệu tự tin đã đo được |

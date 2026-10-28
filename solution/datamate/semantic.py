@@ -157,6 +157,7 @@ def build(T, readme):
     if not has_orders:  # a book without order codes: every line is its own record (§8 "Bảng không ghi theo đơn")
         f["order_id"] = ["L%d" % i for i in range(len(f))]
     f = _join_catalogs(T, RL, f, ln)
+    f = _join_drugs(T, RL, f)
     extras = None
     if "qty" in f and "product_name" in f:  # Voucher / Dùng điểm / Phí ship lines carry no quantity: not goods
         nongoods = f["qty"].isna() & f["product_name"].notna()
@@ -167,8 +168,30 @@ def build(T, readme):
     lines = f.reset_index(drop=True)
     orders = _orders(lines)
     return {"lines": lines, "orders": orders, "has_order_ids": has_orders, "extras": extras,
-            "payments": _safe(_payments, T, RL, orders, {ln, on}), "purchases": _safe(_purchases, T, RL),
-            "prices": _safe(_prices, T, RL, lines)}
+            "payments": _safe(_payments, T, RL, orders, {ln, on}),
+            "purchases": _safe(lambda: _names_from_lines(_purchases(T, RL), lines)),
+            "prices": _safe(lambda: _names_from_lines(_prices(T, RL, lines), lines))}
+
+
+def _names_from_lines(df, lines):
+    """Give a side table keyed by product_code the product_name / product_key / group of the sales lines, so a
+    product is found the same way in every table."""
+    if df is None:
+        return df
+    if "product_code" not in df or lines is None or "product_code" not in lines:
+        if "product_name" in df and "product_key" not in df:
+            df["product_key"] = df["product_name"].map(lambda v: H.name_key(v) if isinstance(v, str) else None)
+        return df
+    cols = [c for c in ("product_name", "product_key", "group") if c in lines]
+    ref = lines.dropna(subset=["product_code"]).drop_duplicates("product_code").set_index("product_code")[cols]
+    ref.index = ref.index.astype(str)
+    code = df["product_code"].astype(str)
+    for c in cols:
+        got = code.map(ref[c])
+        df[c] = df[c].fillna(got) if c in df else got
+    if "product_key" not in df and "product_name" in df:
+        df["product_key"] = df["product_name"].map(lambda v: H.name_key(v) if isinstance(v, str) else None)
+    return df
 
 
 def _safe(fn, *args):
@@ -353,10 +376,12 @@ def _join_catalogs(T, RL, f, ln):
             f["product_code"] = f["product_code"].astype(str)
             f = f.merge(p.drop_duplicates("pc"), left_on="product_code", right_on="pc", how="left").drop(columns="pc")
         elif "pn" in p and "product_name" in f:
-            p["_k"] = p["pn"].map(H.norm)
-            f["_k"] = f["product_name"].map(H.norm)
-            f = f.merge(p.drop(columns=[c for c in ("pc",) if c in p]).drop_duplicates("_k"), on="_k",
-                        how="left").drop(columns="_k")
+            p["_k"] = p["pn"].map(name_key)
+            f["_k"] = f["product_name"].map(name_key)
+            f = f.merge(p.drop_duplicates("_k"), on="_k", how="left").drop(columns="_k")
+            if "pc" in f:  # lines named by text only: take the list's code, so code-keyed lists join too
+                f["product_code"] = f["pc"] if "product_code" not in f else f["product_code"].fillna(f["pc"])
+                f = f.drop(columns="pc")
         else:
             continue
         if "pn" in f:
@@ -366,6 +391,31 @@ def _join_catalogs(T, RL, f, ln):
             if role + "_x" in f:
                 f[role] = f[role + "_x"].fillna(f[role + "_y"])
                 f = f.drop(columns=[role + "_x", role + "_y"])
+    return f
+
+
+def _join_drugs(T, RL, f):
+    """Pharmacies: active_ingredient (as written, combinations kept whole) and prescription (bool) from the
+    drug list, by product code. Products missing from the list are not prescription drugs (rulebook)."""
+    if "product_code" not in f:
+        return f
+    for n, r in RL.items():
+        v = _role_cols(r)
+        if "product_code" not in v or not ({"active_ingredient", "prescription"} & set(v)):
+            continue
+        d = pd.DataFrame({"product_code": T[n][v["product_code"]].astype(str)})
+        if "active_ingredient" in v:
+            d["active_ingredient"] = T[n][v["active_ingredient"]].where(T[n][v["active_ingredient"]].notna(), None)
+        if "prescription" in v:
+            d["prescription"] = T[n][v["prescription"]].map(
+                lambda x: H.norm(x) in ("1", "1.0", "true", "co", "có", "x", "yes"))
+        d = d.drop_duplicates("product_code")
+        f = f.drop(columns=[c for c in d.columns if c != "product_code" and c in f])
+        code = f["product_code"].where(f["product_code"].isna(), f["product_code"].astype(str))
+        f = f.assign(product_code=code).merge(d, on="product_code", how="left")
+        if "prescription" in f:
+            f["prescription"] = f["prescription"].eq(True)
+        return f
     return f
 
 

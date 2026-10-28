@@ -78,3 +78,14 @@ def test_spellings_of_one_product_are_one_product():
     L = S["lines"]
     assert L["product_key"].nunique() == 1 and set(L["product_name"]) == {"Sữa tươi Vinamilk"}
     assert L.groupby("customer_key").size().to_dict() == {"an": 3, "binh": 1}
+
+
+def test_drug_list_joins_by_code():
+    T = _T([["A", "2025-01-01", "Xong", "An", "Natri clorid 0.9%", 1, "chai", 10],
+            ["B", "2025-01-01", "Xong", "An", "Panadol", 1, "vỉ", 20]])
+    T["ban_hang.csv"]["Mã hàng"] = ["SP1", "SP2"]
+    T["thuoc.csv"] = pd.DataFrame({"Mã hàng": ["SP1", "SP2"], "Hoạt chất": ["Natri clorid", "Paracetamol"],
+                                   "Kê đơn": [True, False]})
+    L = semantic.build(T, README.replace("- **Tiền**", "- **Mã hàng**: mã hàng\n- **Tiền**"))["lines"]
+    assert L.set_index("product_code")["active_ingredient"].to_dict() == {"SP1": "Natri clorid", "SP2": "Paracetamol"}
+    assert L.set_index("product_code")["prescription"].to_dict() == {"SP1": True, "SP2": False}

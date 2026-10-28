@@ -28,3 +28,17 @@ def test_range_and_end_of_day():
 
 def test_no_time_phrase_no_hint():
     assert hint_text("mặt hàng nào bán chạy nhất") == ""
+
+
+def _topics(q):
+    from datamate.hints import topic_hints
+    return [t.split(":")[0] for t in topic_hints(q)]
+
+
+def test_topic_recipes():
+    assert _topics("khach Phung Dat Trang thang 2/2025 no them bao nhieu, tra duoc bao nhieu") == ["Debt (rulebook §4)"]
+    assert _topics("Giá nhập bình quân một hộp Efferalgan tháng 2 năm 2026") == ["Purchases"]
+    assert _topics("nhang đổi giá từ 26.000đ lên 27.500đ vào ngày 24/01/2026, 7 ngày kể từ ngày đó") == [
+        "Price-increase effect"]
+    assert _topics("ngày 25/09/2025 cửa hàng bán Kẹo Alpenliebe giá bao nhiêu một gói") == ["Price on day D"]
+    assert _topics("Cà phê muối (L) bán được bao nhiêu ly tháng 3/2026") == []

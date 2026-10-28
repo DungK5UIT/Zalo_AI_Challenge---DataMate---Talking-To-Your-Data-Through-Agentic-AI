@@ -80,10 +80,45 @@ def time_hints(question):
     return out
 
 
+_TOPICS = [
+    (r"cong no|con no|ghi no|tra no|thu no|mua chiu|no them|dang no|no bao|khach no|so no|no qua han",
+     "Debt (rulebook §4): call H.debt_at(O, P, day) or H.debt_flows(O, P, period) with the FULL O and P (never "
+     "pre-filter them), then filter the result rows (customer_key, age). Repayments = debt_flows(...).repaid, "
+     "not all payments."),
+    (r"nhap hang|tien nhap|gia nhap|nhap vao|phieu nhap|nha cung cap|\bncc\b",
+     "Purchases: use N. Spend = distinct purchase_id purchase_total; average purchase price = amount.sum() / "
+     "qty.sum() of the product's non-cancelled lines in the period; find the product by product_key."),
+    (r"hoat chat", "Active ingredient: L.active_ingredient == the ingredient exactly (combinations excluded)."),
+    (r"ke don", "Prescription drugs: L.prescription (True); every other product is non-prescription."),
+    (r"\bsize\s*[sml]\b",
+     'Size: products whose name ends with "(M)" / "(L)" (str.endswith or str.contains(regex=False)).'),
+    (r"\bdoi gia|\btang gia|\blen gia",
+     "Price-increase effect: D = the day of the increase (first time it reached that price, per PR). Compare "
+     "qty_base of the product in H.next_n_days(N, D) with H.before(that period) (N days right before D), both "
+     "with counts True: H.pct_change(after, before)."),
+    (r"\bgia\b.{0,40}\bngay\b|\bngay\b.{0,60}\b(gia|don gia)\b",
+     "Price on day D: unit_price on the product's sales lines of orders on H.day(D), per base unit (unit_price "
+     "* qty / qty_base), before line discount, lines of cancelled and returned orders included."),
+]
+_TOPICS = [(re.compile(p), t) for p, t in _TOPICS]
+
+
+def topic_hints(question):
+    """Recipes for question kinds the model tends to compute its own way (debt, purchases, drugs, size, price)."""
+    u = unaccent(question)
+    out = [t for p, t in _TOPICS if p.search(u)]
+    if any(t.startswith("Price-increase") for t in out):  # its "ngày D" is the change day, not a price question
+        out = [t for t in out if not t.startswith("Price on day")]
+    return out
+
+
 def hint_text(question):
+    out = []
     h = time_hints(question)
-    if not h:
-        return ""
-    lines = "\n".join(f'- "{p}" -> {e}' for p, e in h)
-    return ("Time phrases found in the question (build every period with these H calls, never type dates by "
-            "hand):\n" + lines)
+    if h:
+        out.append("Time phrases found in the question (build every period with these H calls, never type dates "
+                   "by hand):\n" + "\n".join(f'- "{p}" -> {e}' for p, e in h))
+    t = topic_hints(question)
+    if t:
+        out.append("How to compute this kind of question:\n" + "\n".join(f"- {x}" for x in t))
+    return "\n\n".join(out)

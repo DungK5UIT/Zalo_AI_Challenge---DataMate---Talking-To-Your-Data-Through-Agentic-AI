@@ -18,16 +18,21 @@ below is how the reference answer was computed, so apply it literally.
      (cost of one sold unit, when recorded), customer_key (one customer per the rulebook; None = walk-in),
      customer_id, customer_name, customer_group, channel, payment_method, staff, and order totals repeated on
      every line (order_total, goods_total, order_discount, shipping, paid, debt) when the shop records them.
+     Pharmacies also have active_ingredient (exactly as in the drug list; a combination "A + B" is its own
+     ingredient, not A) and prescription (True = prescription drug).
   O: one row per order: order_id, ts, status, counts, revenue (sum of its line amounts), n_lines, customer_key,
      customer_name, customer_group, channel, payment_method, staff, order_total, goods_total, order_discount,
      shipping, paid, debt (columns the shop does not record are absent).
   X: non-goods lines (Voucher, Dùng điểm, Phí ship) when the shop writes them as lines, else None.
   P: customer payments, one row per payment: order_id, ts, amount, method (None when the shop has no
      payment list). Debt questions (§4) use H.debt_at(O, P, day) / H.debt_flows(O, P, period) below.
-  N: purchase lines (slip header joined): purchase_id, ts (slip date), supplier, product_code / product_name,
-     unit (purchase unit of the line), qty, unit_price, amount (line cost), lot, expiry, purchase_total (whole
-     slip, repeated on its lines), cancelled (slip cancelled: leave it out). Purchase spend of a period = sum of
-     purchase_total over distinct purchase_id (or of amount when there is no slip total). None when absent.
+  N: purchase lines (slip header joined): purchase_id, ts (slip date), supplier, product_code / product_name /
+     product_key (same as in L), unit (purchase unit of the line), qty, unit_price, amount (line cost), lot,
+     expiry, purchase_total (whole slip, repeated on EVERY line of the slip), cancelled (leave those out).
+     Purchase spend of a period = N[~cancelled & in period].drop_duplicates("purchase_id").purchase_total.sum()
+     (sum of amount when there is no purchase_total). Average purchase price of a product in a period =
+     amount.sum() / qty.sum() over its non-cancelled lines (weighted by quantity, never a mean of prices).
+     None when absent.
   PR: selling-price history: product_code, product_name, ts (day the price starts), price (per base unit),
      old_price; a price applies from its ts until the next change of the same product. None when absent.
   L / O / X are None when the shop has no sales table they could be built from: then use T.
@@ -87,15 +92,18 @@ Use plain Python int/float/str/bool in ANSWER.
 4. Period filters on ts with H (H.in_period(L.ts, period)); records after today (AS_OF) have not happened.
    Every time phrase of the question is a filter: use the H call listed under "Time phrases found" for it.
    Never type period dates yourself or compare ts with <= a date (a day's records have hours).
-5. Match product/customer names from the question tolerantly (H.unaccent, substring) but answer with the name
-   exactly as in the data. Ranking ties: the smaller product_code (else name) first.
+5. Match product/customer names from the question tolerantly (H.find_names / H.name_key) but answer with the
+   name exactly as in the data. Names hold variants such as size: "Bạc xỉu (M)"; "size M" = names ending
+   "(M)". Always str.contains(..., regex=False) (parentheses are text). Ranking ties: the smaller product_code
+   (else name) first. A top-k list has k DIFFERENT names: group first, then rank.
 6. A period from H is a plain (start, end) tuple: only pass it to H.in_period / H.before. Never index a
    DataFrame with it. Do not use DataFrame.query / eval. Only the H functions listed above exist.
 7. ANSWER type follows the question: several numbers asked together -> list in the order asked; "top k / k ...
    nào" -> list of names; table only when the question asks one row per object with its measures; "bao nhiêu /
    mấy <things>" is one number. A percent is a percent number (12.4). Money is an integer VND.
 8. Never replace a missing value by 0 to get an answer: if no rows match, check your filters; if the data
-   truly lacks what is needed (rulebook §7), answer unanswerable.
+   truly lacks what is needed (rulebook §7: e.g. customer gender / age, an attribute no column records, stock
+   or costs the shop does not keep), answer unanswerable instead of guessing from names.
 9. Write straightforward code; no plotting, no file writes, no network. Output only one ```python code block.
 
 ## Examples

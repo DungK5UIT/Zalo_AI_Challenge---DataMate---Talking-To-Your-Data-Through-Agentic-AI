@@ -66,6 +66,8 @@ _BY_DESC = [
     (r"^ton kho", "stock"),
     (r"^so tien", "amount"),
     (r"^so dien thoai", "phone"),
+    (r"^hoat chat", "active_ingredient"),
+    (r"^thuoc ke don", "prescription"),
 ]
 _BY_DESC = [(re.compile(p), r) for p, r in _BY_DESC]
 
@@ -76,6 +78,8 @@ _BY_NAME = {
     "thoigian": "datetime", "ngaylap": "date", "thoigianlap": "datetime", "ngayban": "date", "ngayhd": "date",
     "gioaodon": "time", "giotaodon": "time",
     "trangthai": "status", "tinhtrang": "status",
+    "hoatchat": "active_ingredient", "thanhphanchinh": "active_ingredient",
+    "kedon": "prescription", "thuockedon": "prescription", "bantheodon": "prescription",
     "makh": "customer_id", "makhachhang": "customer_id", "makhmua": "customer_id", "makhach": "customer_id",
     "khachhang": "customer_name", "tenkh": "customer_name", "khachhangten": "customer_name",
     "tongtienhang": "goods_total", "tientientruocgiam": "goods_total", "tienhangtruocgiam": "goods_total",

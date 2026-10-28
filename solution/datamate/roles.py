@@ -97,6 +97,8 @@ _BY_NAME = {
     "kedon": "prescription", "thuockedon": "prescription", "bantheodon": "prescription",
     "makh": "customer_id", "makhachhang": "customer_id", "makhmua": "customer_id", "makhach": "customer_id",
     "khachhang": "customer_name", "tenkh": "customer_name", "khachhangten": "customer_name",
+    "loaikhachhang": "customer_group", "loaikhach": "customer_group", "loaikh": "customer_group",
+    "nhomkhachhang": "customer_group", "nhomkhach": "customer_group", "nhomkh": "customer_group",
     "tongtienhang": "goods_total", "tientientruocgiam": "goods_total", "tienhangtruocgiam": "goods_total",
     "giamgia": "discount", "ck": "order_discount", "tiengiam": "order_discount", "chietkhau": "discount",
     "tongsaugiamgia": "order_total", "tongtien": "order_total", "tongthanhtoan": "order_total",

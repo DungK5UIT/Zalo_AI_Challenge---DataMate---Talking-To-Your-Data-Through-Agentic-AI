@@ -171,3 +171,18 @@ def test_debt_at_accepts_the_up_to_period():
     P = pd.DataFrame({"order_id": ["A"], "ts": pd.to_datetime(["2026-07-01"]), "amount": [40.0]})
     assert H.debt_at(O, P, H.up_to("2026-07-22"))["owed"].sum() == 60
     assert H.debt_at(O, P, H.up_to("2026-07-22"))["age"].item() == 21
+
+
+def test_customer_type_column_is_the_customer_group():
+    assert roles._by_name("LoaiKhachHang") == "customer_group"
+    assert roles._by_name("Nhóm khách hàng") == "customer_group"
+
+
+def test_customer_group_from_the_customer_list_reaches_lines_and_orders():
+    T = _T([["A", "2025-01-01", "Xong", "An", "Bia", 1, "lon", 10],
+            ["B", "2025-01-01", "Xong", "Bình", "Bia", 2, "lon", 20]])
+    T["ban_hang.csv"]["Mã KH"] = ["KH1", "KH2"]
+    T["khach_hang.csv"] = pd.DataFrame({"Mã KH": ["KH1", "KH2"], "LoaiKhachHang": ["sỉ", "lẻ"]})
+    sem = semantic.build(T, README.replace("- **Tiền**", "- **Mã KH**: mã khách\n- **Tiền**"))
+    assert sem["lines"].set_index("order_id")["customer_group"].to_dict() == {"A": "sỉ", "B": "lẻ"}
+    assert sem["orders"].set_index("order_id")["customer_group"].to_dict() == {"A": "sỉ", "B": "lẻ"}

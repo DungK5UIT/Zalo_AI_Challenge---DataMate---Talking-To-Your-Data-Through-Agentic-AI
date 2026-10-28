@@ -186,6 +186,8 @@ def _attempt(llm, msgs, biz, calendar_path, as_of, temperature, seed, max_repair
         if not err and norm is None:
             err = f"ANSWER invalid for its type: {ans!r}"[:500]
         logs.append({"seed": seed, "code": code, "stdout": out[-1000:], "error": err[-3000:], "answer": ans})
+        if not code:  # what the model wrote instead (cut off at max_tokens? prose only?)
+            logs[-1]["reply"] = reply[:600] + (" …(cut)… " + reply[-600:] if len(reply) > 1200 else "")
         if norm is not None:
             return norm, logs
         msgs += [{"role": "assistant", "content": reply},

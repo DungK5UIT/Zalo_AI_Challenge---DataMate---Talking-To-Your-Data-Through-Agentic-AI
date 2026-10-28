@@ -22,7 +22,7 @@ from . import helpers as H
 from . import parse
 from . import roles as R
 
-ORDER_ROLES = ["ts", "date", "datetime", "time", "status", "note", "customer_id", "customer_name", "channel",
+ORDER_ROLES = ["ts", "date", "datetime", "time", "status", "note", "customer_id", "customer_name", "customer_group", "channel",
                "payment_method", "staff", "order_total", "goods_total", "order_discount", "shipping", "paid", "debt"]
 LINE_ROLES = ["product_code", "product_name", "group", "unit", "qty", "qty_base", "unit_price", "amount",
               "line_discount", "discount", "cost", "line_no", "returned_qty"]
@@ -607,7 +607,7 @@ def _join_catalogs(T, RL, f, ln):
         if is_cust and "customer_id" in f:
             name = v.get("name") or v.get("customer_name")
             c = T[n][[v["customer_id"]] + [x for x in (name, v.get("customer_group"), v.get("phone")) if x]].copy()
-            c.columns = ["customer_id"] + [k for k, x in (("cust_name", name), ("customer_group", v.get(
+            c.columns = ["customer_id"] + [k for k, x in (("cust_name", name), ("cust_group", v.get(
                 "customer_group")), ("phone", v.get("phone"))) if x]
             c["customer_id"] = c["customer_id"].astype(str)
             f["customer_id"] = f["customer_id"].where(f["customer_id"].isna(), f["customer_id"].astype(str))
@@ -615,6 +615,9 @@ def _join_catalogs(T, RL, f, ln):
             if "cust_name" in f:
                 f["customer_name"] = f["customer_name"].fillna(f["cust_name"]) if "customer_name" in f else f["cust_name"]
                 f = f.drop(columns="cust_name")
+            if "cust_group" in f:
+                f["customer_group"] = f["customer_group"].fillna(f["cust_group"]) if "customer_group" in f else f["cust_group"]
+                f = f.drop(columns="cust_group")
             continue
         has_prod = {"product_code", "product_name", "name"} & set(v)
         if not has_prod or is_cust or "purchase_id" in v or "order_id" in v or "stock" in v or (
@@ -752,8 +755,8 @@ def _orders_only(T, RL):
     o["revenue"] = o["goods_total"]
     o["customer_key"] = customer_key(o)
     keep = ["order_id", "ts", "status", "counts", "revenue"] + [c for c in o.columns if c in (
-        "customer_key", "customer_id", "customer_name", "channel", "payment_method", "staff", "order_total", "goods_total",
-        "order_discount", "shipping", "paid", "debt")]
+        "customer_key", "customer_id", "customer_name", "customer_group", "channel", "payment_method", "staff", "order_total",
+        "goods_total", "order_discount", "shipping", "paid", "debt")]
     return {"lines": None, "orders": o[keep].reset_index(drop=True)}
 
 

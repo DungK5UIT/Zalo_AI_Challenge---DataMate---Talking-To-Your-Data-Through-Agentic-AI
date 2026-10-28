@@ -63,6 +63,17 @@ def main():
     reran = rescued = 0
     with tempfile.TemporaryDirectory() as td:
         for biz, items in sorted(by_biz.items()):
+            if match is not None:  # only questions with a matching attempt are re-run; the rest keep their log
+                hit = [lg for lg in items if any(match.search(a.get("code") or "") for a in lg.get("attempts", []))]
+                for lg in items:
+                    if lg not in hit:
+                        keep = {k: lg[k] for k in ("id", "business_id", "question", "candidates", "unrecorded")
+                                if k in lg}
+                        with open(os.path.join(args.out, "logs", lg["id"] + ".json"), "w", encoding="utf-8") as f:
+                            json.dump(keep, f, ensure_ascii=False)
+                items = hit
+                if not items:
+                    continue
             pkl, sem = os.path.join(td, biz + ".pkl"), os.path.join(td, biz + ".sem.pkl")
             bdir = os.path.join(args.split_dir, "data", biz)
             tables = loader.load_business(bdir)

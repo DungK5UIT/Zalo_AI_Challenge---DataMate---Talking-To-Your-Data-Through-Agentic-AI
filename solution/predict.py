@@ -16,7 +16,7 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
 from datamate import agent
-from datamate import semantic
+from datamate import semantic, unrecorded
 from datamate.loader import load_cached, profile
 
 
@@ -75,7 +75,8 @@ def main():
             continue
         readme_path = os.path.join(bdir, "README.md")
         readme = open(readme_path, encoding="utf-8").read() if os.path.exists(readme_path) else ""
-        businesses[b] = {"pickle": os.path.abspath(pk), "readme": readme, "profile": profile(tables)}
+        businesses[b] = {"pickle": os.path.abspath(pk), "readme": readme, "profile": profile(tables),
+                         "recorded": unrecorded.recorded(tables)}
         try:  # standard sales tables L / O / X, built once per shop
             sem = semantic.build(tables, readme)
         except Exception as e:  # the agent then works on the raw tables only

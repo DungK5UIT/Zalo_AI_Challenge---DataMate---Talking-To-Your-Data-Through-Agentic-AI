@@ -10,14 +10,18 @@ Questions without enough agreeing samples (or never answered) are written as abs
 import argparse
 import json
 import os
+import pickle
 import sys
 from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from datamate import unrecorded  # noqa: E402
 from datamate.agent import normalise, suspicious, vote_key  # noqa: E402
 
 
 def decide(log, min_votes):
+    if log.get("unrecorded"):  # decided before the LLM (rulebook §7)
+        return {"type": "unanswerable", "reason": f"the shop's files do not record {log['unrecorded']}"}
     cands = [normalise(c) for c in log.get("candidates") or []]  # today's format rules and gate, also for old logs
     cands = [c for c in cands if c is not None and not suspicious(c)]
     if cands:
@@ -29,13 +33,15 @@ def decide(log, min_votes):
 
 def pooled_log(run_dirs, qid):
     """All candidates for one question across runs (a run that never reached it adds nothing)."""
-    cands = []
+    cands, why = [], None
     for d in run_dirs:
         p = os.path.join(d, "logs", qid + ".json")
         if os.path.exists(p):
             with open(p, encoding="utf-8") as f:
-                cands += json.load(f).get("candidates") or []
-    return {"candidates": cands}
+                log = json.load(f)
+            cands += log.get("candidates") or []
+            why = why or log.get("unrecorded")
+    return {"candidates": cands, "unrecorded": why}
 
 
 def main():
@@ -44,21 +50,33 @@ def main():
     ap.add_argument("--min-votes", type=int, required=True)
     ap.add_argument("--questions", help="write a line for every id of this questions.jsonl")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--recorded", help="pickle {business_id: recorded column keys} to apply the unrecorded check "
+                                       "to runs made before it existed (needs --questions)")
     args = ap.parse_args()
+    qs = {}
     if args.questions:
         with open(args.questions, encoding="utf-8") as f:
-            ids = [json.loads(line)["id"] for line in f if line.strip()]
+            qs = {q["id"]: q for q in (json.loads(line) for line in f if line.strip())}
+        ids = list(qs)
     else:
         ids = []
         for d in args.run_dirs:
             with open(os.path.join(d, "submission.jsonl"), encoding="utf-8") as f:
                 ids += [json.loads(line)["id"] for line in f if line.strip()]
         ids = list(dict.fromkeys(ids))
+    cols = None
+    if args.recorded:
+        with open(args.recorded, "rb") as f:
+            cols = pickle.load(f)
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     kinds = Counter()
     with open(args.out, "w", encoding="utf-8", newline="\n") as out:
         for qid in ids:
-            rec = decide(pooled_log(args.run_dirs, qid), args.min_votes)
+            log = pooled_log(args.run_dirs, qid)
+            if cols is not None and qid in qs and qs[qid]["business_id"] in cols and not log["unrecorded"]:
+                q = qs[qid]
+                log["unrecorded"] = unrecorded.missing(q["question"], cols[q["business_id"]])
+            rec = decide(log, args.min_votes)
             rec = {"id": qid, **(rec or {"type": "abstain"})}
             kinds[rec["type"]] += 1
             out.write(json.dumps(rec, ensure_ascii=False) + "\n")

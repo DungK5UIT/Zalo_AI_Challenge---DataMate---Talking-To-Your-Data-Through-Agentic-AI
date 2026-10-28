@@ -8,7 +8,7 @@ from collections import Counter
 
 from openai import OpenAI
 
-from . import executor, prompt
+from . import executor, prompt, unrecorded
 from .helpers import unaccent
 from .score import norm_str
 
@@ -174,6 +174,11 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
     kept only if at least `min_votes` samples agree (else abstain: a wrong answer costs a point).
     """
     t0 = time.time()
+    why = unrecorded.missing(q["question"], biz["recorded"]) if "recorded" in biz else None
+    if why:  # rulebook §7: the shop does not record what the question needs
+        rec = {"id": q["id"], "type": "unanswerable", "reason": f"the shop's files do not record {why}"}
+        return rec, {"id": q["id"], "business_id": q["business_id"], "question": q["question"], "unrecorded": why,
+                     "final": rec, "elapsed_s": round(time.time() - t0, 2)}
     msgs = [{"role": "system", "content": prompt.system_prompt(rulebook)},
             {"role": "user", "content": prompt.user_prompt(biz["readme"], biz["profile"], q["question"],
                                                            q["as_of_date"], biz.get("sem_profile", ""))}]

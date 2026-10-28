@@ -178,8 +178,11 @@ def build(T, readme):
     f = _canonical_names(f)
     lines = f.reset_index(drop=True)
     orders = _orders(lines)
+    payments = _safe(_payments, T, RL, orders, {ln, on})
+    if payments is None:
+        payments = _safe(_payments_from_notes, lines, orders)
     return {"lines": lines, "orders": orders, "has_order_ids": has_orders, "extras": extras,
-            "payments": _safe(_payments, T, RL, orders, {ln, on}),
+            "payments": payments,
             "purchases": _safe(lambda: _names_from_lines(_purchases(T, RL), lines)),
             "prices": _safe(lambda: _names_from_lines(_prices(T, RL, lines), lines)),
             "deliveries": _safe(_deliveries, T, RL, ln), "aliases": _safe(_aliases, T, RL)}
@@ -417,6 +420,55 @@ def _payments(T, RL, orders, skip):
             P["method"] = df[mc]
         return P.dropna(subset=["amount"]).reset_index(drop=True)
     return None
+
+
+_NOTE_DEBT = re.compile(r"\bno\b|ghi so|thieu")
+_NOTE_SETTLED = re.compile(r"tra du|tra het|ck du|du roi|het roi|da thanh toan du")
+_NOTE_AMOUNT = r"(\d[\d.,]*\s*(?:(?:tr\s*\d*|trieu|nghin|ngan|k|d|dong|vnd)\b)?)"
+
+
+def _note_amount(text):
+    """'20.000d' / '150 nghin' / '79k' (unaccented note text) -> 20000 / 150000 / 79000."""
+    return parse.to_num(re.sub(r"\s*(?:d|dong|vnd)$", "đ", text.strip(" .,")))
+
+
+def _note_debt(note, total):
+    """(amount left unpaid on the purchase day, settled by the end of the data) from an order note such as
+    'ghi nợ 280k, đã trả đủ', 'khách đưa trước 200k, còn thiếu 150 nghìn', 'nợ cả đơn'; None if no debt."""
+    u = H.unaccent(str(note)).lower()
+    if not _NOTE_DEBT.search(u):
+        return None
+    settled = bool(_NOTE_SETTLED.search(u))
+    m = re.search(r"(?:\bno|ghi so|thieu(?: lai)?)\s+" + _NOTE_AMOUNT, u)
+    if m and _note_amount(m.group(1)):
+        return min(_note_amount(m.group(1)), total), settled
+    m = re.search(r"(?:dua|tra|ck)(?: truoc)?\s+" + _NOTE_AMOUNT, u)
+    if m and _note_amount(m.group(1)) and re.search(r"con lai|ghi so|\bno\b", u):
+        return max(total - _note_amount(m.group(1)), 0.0), settled
+    return total, settled  # "nợ cả đơn", "nợ, đã trả đủ": the whole order
+
+
+def _payments_from_notes(lines, orders):
+    """P for a shop that writes debt only in the order note (README: 'ghi chú nợ là tình trạng của đơn tính đến
+    hết ngày cuối dữ liệu'). Every order is paid in full on its day except the unpaid part of a debt order; a
+    debt the note says is settled is paid at the end of the data (its day is not written)."""
+    if "note" not in lines or "order_total" not in orders or "paid" in orders or "debt" in orders:
+        return None
+    notes = lines.groupby("order_id", sort=False)["note"].first()
+    end = orders["ts"].max().normalize() + pd.Timedelta(hours=23, minutes=59)
+    rows = []
+    for oid, ts, total in zip(orders["order_id"], orders["ts"], orders["order_total"]):
+        if total != total:
+            continue
+        d = _note_debt(notes.get(oid), total) if notes.get(oid) is not None else None
+        owed, settled = d if d else (0.0, False)
+        if total - owed > 0:
+            rows.append((str(oid), ts, total - owed))
+        if owed > 0 and settled:
+            rows.append((str(oid), end, owed))
+    if not any(_note_debt(n, 1.0) for n in notes.dropna()):
+        return None
+    return pd.DataFrame(rows, columns=["order_id", "ts", "amount"])
 
 
 _WALK_IN = re.compile(r"^(khach\s*)?(le|vang\s*lai)$|^kl$|^none$|^nan$|^$")

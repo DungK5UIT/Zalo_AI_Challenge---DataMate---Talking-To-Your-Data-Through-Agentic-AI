@@ -123,3 +123,20 @@ def test_abbreviated_goods_get_their_full_name_and_kind():
     T["ghi_tat.csv"] = pd.DataFrame({"Ghi tắt": ["CL 9D"], "Tên hàng": ["Kính cường lực 9D"], "Loại": ["phụ kiện"]})
     L = semantic.build(T, README)["lines"]
     assert L["product_name"].tolist() == ["Kính cường lực 9D"] and L["product_type"].tolist() == ["phụ kiện"]
+
+
+def test_debt_written_in_the_order_note():
+    from datamate.semantic import _note_debt, _payments_from_notes
+    assert _note_debt("nợ 79k, khách ck đủ rồi", 500000) == (79000, True)
+    assert _note_debt("ck 50 nghìn, thiếu lại 30.000đ", 500000) == (30000, False)
+    assert _note_debt("nợ 1.250.000, khách ck", 5000000) == (1250000, False)
+    assert _note_debt("đưa trước 100k, còn lại ghi sổ", 500000) == (400000, False)
+    assert _note_debt("nợ cả đơn", 500000) == (500000, False)
+    assert _note_debt("khách quen, giao trễ", 500000) is None
+    ts = pd.to_datetime(["2026-07-01 10:00", "2026-07-02 10:00", "2026-07-03 10:00"])
+    orders = pd.DataFrame({"order_id": ["A", "B", "C"], "ts": ts, "order_total": [100000.0, 200000.0, 50000.0]})
+    lines = pd.DataFrame({"order_id": ["A", "B", "C"], "note": [None, "nợ 80k, đã trả đủ", "còn thiếu 20k"]})
+    P = _payments_from_notes(lines, orders)
+    paid = P.groupby("order_id")["amount"].sum()
+    assert paid.to_dict() == {"A": 100000, "B": 200000, "C": 30000}
+    assert P[P.order_id == "B"]["ts"].max() == pd.Timestamp("2026-07-03 23:59")  # settled, day not written

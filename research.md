@@ -154,3 +154,17 @@ tổng tiền hàng, số sản phẩm) tìm ra:
 | dev_013 mẹ và bé | Số / Size, Hãng, Tên gọi khác không dùng | nối vào L, tên gọi khác vào profile |
 | mọi shop | 3 regex chứa ký tự backspace thay vì \b ⇒ không bao giờ khớp | sửa |
 Train oracle doanh thu giữ 151/155; 88/88 test. Đang chạy: p16 (public, 2 shard) + e15 (train seed 23 mới).
+
+### Public LB v5 = +0.419 (28/10) → vì sao vẫn còn ~190 câu sai (ea70278)
+Hiệu chỉnh theo phiếu: trên train, top-vote 6/5/4/3 đúng 171/178, 29/37, 16/17, 16/22. Áp vào phân bố phiếu của public
+thì kỳ vọng ≈ +0.66, thực tế +0.419 ⇒ khoảng 120 câu sai **dù các mẫu đồng ý** (lỗi hệ thống, vote không cứu được).
+| phát hiện | ảnh hưởng | sửa |
+|---|---|---|
+| Public viết thời gian kiểu chat: "th ni", "6-2025", "Q1/2026", "tuần trc", "tới chừ", "tháng ba", "cùng số ngày đầu th trước" | 92/1000 câu public không có gợi ý thời gian (train chỉ 26/3000); vd "thang trc" bị đọc thành cùng tháng năm ngoái ⇒ Infinity 5/6 phiếu | chuẩn hoá cách viết chat trước regex ⇒ còn 8 câu; "tháng sáu" ≠ "tháng sau" (giữ dấu) |
+| Mã đơn / mã hàng dính khoảng trắng (" ORD000002") ở phiếu thu dev_003 (20%), dev_010 (12% + 16% mã hàng) | đơn đã trả đủ bị coi là nợ: dev_003 11.813 đơn nợ → đúng là 42; dev_010 3.079 → 57 ⇒ mọi câu nợ 2 shop sai | loader strip mọi ô chữ (train không có ô nào như vậy) |
+| Shop điện thoại: "top 3 dòng máy" trả ốp lưng, kính cường lực (6/6 phiếu) | dev_014, dev_011 | gợi ý: máy = product_type máy mới/máy cũ, dòng máy = tên trước "…GB", hãng = chữ đầu (iPhone → Apple), tỉ lệ bảo hành |
+| Đáp án NaN làm sập cả câu; "March 2025" ≠ "2025-03"; tên khách có / không kèm SĐT tách phiếu | vài câu | NaN/inf = mẫu không hợp lệ; tháng tiếng Anh là date; vote bỏ SĐT đuôi (rulebook nhận cả hai) |
+| Giá trị tồn theo giá vốn bị gắn gợi ý "giá bán ngày D"; "nhà cung cấp uy tín" | 3 + 2 câu | gợi ý riêng theo rulebook public |
+Bỏ phiếu lại trên log train: không câu nào tụt (e14 @3 +0.580 → +0.613, còn lại bằng). 96/96 test.
+Còn mở: sổ nợ / sổ góp của shop điện thoại chưa vào P (≈ 15 câu dev_014), lãi ròng / chi phí, khách "trung thực".
+Đang chạy: public p18 (ea70278, 2 shard G4) → v6; train e16 (e113bbe, **seed mới 31**).

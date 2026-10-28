@@ -355,10 +355,11 @@ def purchase_spend(N, period):
 
 def avg_purchase_price(N, product_key, period):
     """Average purchase price of one product in the period, per purchase unit, weighted by quantity
-    (rulebook: not a mean of prices); None when it was not bought then."""
+    (rulebook: not a mean of prices), rounded to the đồng like every average of money; None when it was not
+    bought then."""
     n = N[~N["cancelled"] & in_period(N["ts"], period) & N["product_key"].eq(product_key)]
     q = n["qty"].sum()
-    return float(n["amount"].sum() / q) if q else None
+    return int(round(n["amount"].sum() / q)) if q else None
 
 
 def shift_mask(ts, shift):

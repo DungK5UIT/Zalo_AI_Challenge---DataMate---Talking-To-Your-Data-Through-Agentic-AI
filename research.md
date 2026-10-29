@@ -237,3 +237,10 @@ v8_p21p22_6of12: +0.612 (≈ 735 đúng / 123 sai / 142 abstain). CV↔LB cùng 
 - Holdout precision 94–96% ở mọi ngưỡng; public ~83–86% ⇒ holdout (shop train) KHÔNG đại diện cho câu biên ở public; mọi nới ngưỡng (6@3, lone) có lợi trên train nhưng không trên public.
 - Bài học: trên public chỉ tin thay đổi KHÔNG thêm câu trả lời biên. Lần nộp sau: v9 (= v8 + selector chỉ trên split vote: 35 đổi, 6 bỏ, 0 thêm) để tách riêng tác dụng selector trên public.
 - Docker: chưa đổi mặc định cho tới khi có LB v9; hướng cẩn trọng: bỏ --lone.
+
+### Model lớn làm tham chiếu (29/10) — Qwen3.8-27B FP8 trên public
+- Cùng pipeline v11 (6@3 + select split + lone), chỉ đổi model. 1000 câu, 2×G4, ~27′/nửa.
+- Trả lời 979 câu (v8 858, p23 915). So với v8: giống 801, khác đáp án 68, trả lời thêm 126, bỏ 5.
+- Ước PA nếu độ chính xác 83–88% (v8 ≈ 85.7%): +0.65 … +0.74 ⇒ nộp `submissions/ref_q38_27b.jsonl` để đo trần (không phải bản cuối, vượt 15B).
+- v12 (14B + sửa đọc cột dev_003/007/008, run p24): thay đổi ngang nhiễu lấy mẫu ⇒ không nộp riêng.
+- Qwen3.8-27B bf16 lỗi khởi động engine; bản FP8 + `--limit-mm-per-prompt {"image":0,"video":0}` chạy được.

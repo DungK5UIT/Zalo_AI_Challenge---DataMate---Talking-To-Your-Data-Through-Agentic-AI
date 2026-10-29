@@ -284,6 +284,12 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
                 rec = sel
         except Exception as e:  # server error: the vote decides, as without the selector
             log["select"] = {"error": f"{type(e).__name__}: {e}"}
+    # one gated "unanswerable" is rarely right, but min_votes samples agreeing on it, with no answer ahead, are
+    # (Qwen3.8-27B on train: +20 points over the 28 such questions;
+    # distilled Qwen3-14B on held-out shops +11 over 8))
+    n_un = log.get("gated", []).count("unanswerable verdict")
+    if n_un >= min_votes and n_un >= (log.get("votes") or [0])[0]:
+        rec = {"type": "unanswerable", "reason": f"{n_un} of {samples} samples found the data does not answer it"}
     rec = {"id": q["id"], **(rec or {"type": "abstain"})}
     log.update(final=rec, elapsed_s=round(time.time() - t0, 2))
     return rec, log

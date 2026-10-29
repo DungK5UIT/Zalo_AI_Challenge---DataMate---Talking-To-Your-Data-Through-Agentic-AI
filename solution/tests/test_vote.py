@@ -52,10 +52,18 @@ def test_extract_code_ignores_drafts_inside_thinking():
     assert agent.extract_code(reply).strip() == "x = 2"
 
 
-def test_unanswerable_verdicts_do_not_vote(monkeypatch):
+def test_unanswerable_verdicts_do_not_vote_with_answers(monkeypatch):
     una = repr({"type": "unanswerable", "reason": "no data"})
-    rec, log = _run({0: una, 1: una, 2: num(4)}, monkeypatch, min_votes=2)
-    assert rec == {"id": "q1", "type": "abstain"} and log["gated"] == ["unanswerable verdict"] * 2
+    rec, log = _run({0: una, 1: num(4), 2: num(5)}, monkeypatch, min_votes=2)
+    assert rec == {"id": "q1", "type": "abstain"} and log["gated"] == ["unanswerable verdict"]
+
+
+def test_min_votes_unanswerable_verdicts_with_no_answer_ahead_give_unanswerable(monkeypatch):
+    una = repr({"type": "unanswerable", "reason": "no data"})
+    rec, _ = _run({0: una, 1: una, 2: num(4)}, monkeypatch, min_votes=2)
+    assert rec["type"] == "unanswerable"
+    rec, _ = _run({0: una, 1: una, 2: num(4), 3: num(4), 4: num(4)}, monkeypatch, min_votes=2)
+    assert rec == {"id": "q1", "type": "number", "answer": 4}
 
 
 def test_month_or_day_written_as_text_becomes_a_date():

@@ -256,3 +256,9 @@ v8_p21p22_6of12: +0.612 (≈ 735 đúng / 123 sai / 142 abstain). CV↔LB cùng 
   Ước theo độ trùng với q38 (hiệu chỉnh trên v8 = +0.612): **≈ +0.67 ± 0.03** ⇒ model ≤15B tốt nhất hiện có, hợp lệ cho Docker. File: `submissions/v13_q35_9b.jsonl`.
 - Thầy Qwen3.8-27B trên 3000 câu train (t38_0/1): 2907 câu có ít nhất một mẫu ra đúng đáp án ⇒ đủ dữ liệu chưng cất.
 - Đang chạy chưng cất (1 epoch, LoRA r32, 10 shop holdout loại khỏi train): s14 (học trò Qwen3-14B), s35 (Qwen3.5-9B); mỗi job xong tự chạy holdout + public.
+
+### 27B: lỗi public là lỗi hệ thống, không phải lỗi lấy mẫu (29/10 tối)
+- Train (t38, 3000 câu): 6/6 mẫu đồng thuận ⇒ 2686/2694 đúng (99.7%); chia phiếu 133/152; phiếu thấp 42 đúng / 5 sai / 106 bỏ.
+- Public q38: 836 câu đồng thuận 6/6, 108 chia phiếu, 18 phiếu thấp trả lời. LB ≈ 99 sai ⇒ phần lớn câu sai nằm trong nhóm ĐỒNG THUẬN (model chắc chắn nhưng hiểu sai câu/dữ liệu shop dev_*). Train không đại diện (shop biz_* khác shop dev_*).
+- Ghép model (q36moe + v8 + 9B cùng phản đối q38): chỉ 12 câu ⇒ ghép/thêm mẫu lợi ≤ +0.01.
+- Thử: Qwen3.8-27B THINKING (3 mẫu @2, budget 12k token) trên public — suy luận có thể sửa lỗi hiểu sai mà no-think lặp lại. s35 (fine-tune 9B) tắt: 5.5′/bước, không kịp ngân sách.

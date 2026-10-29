@@ -250,3 +250,9 @@ v8_p21p22_6of12: +0.612 (≈ 735 đúng / 123 sai / 142 abstain). CV↔LB cùng 
 - Qwen3.8-27B FP8, cùng pipeline: +0.781 vs v8 +0.612 (Qwen3-14B). ≈ 880 đúng / 99 sai / 21 abstain ⇒ vừa trả lời nhiều hơn (979 vs 858) vừa chính xác hơn (90% vs 86%).
 - Bài học: mọi tinh chỉnh pipeline trên 14B (selector, lone, sửa cột) chỉ ±0.01; đổi model +0.17. Hướng chính từ giờ: đưa sức mạnh của 27B về ≤15B cho Docker.
 - Kế hoạch: (1) thử model ≤15B mới cùng họ (Qwen3.5-9B) — hợp lệ ngay; (2) chưng cất: 27B viết code cho 3000 câu train, giữ code ra đúng đáp án train, fine-tune model ≤15B (không dùng dữ liệu test để train — Rule 6).
+
+### Qwen3.5-9B trên public + thầy 27B trên train (29/10 chiều)
+- q35s9 (Qwen3.5-9B, không fine-tune, cùng pipeline): trả lời 889 câu. Trùng q38 (LB +0.781) 826, khác/q38 bỏ 63; v8 tương ứng 768 / 73.
+  Ước theo độ trùng với q38 (hiệu chỉnh trên v8 = +0.612): **≈ +0.67 ± 0.03** ⇒ model ≤15B tốt nhất hiện có, hợp lệ cho Docker. File: `submissions/v13_q35_9b.jsonl`.
+- Thầy Qwen3.8-27B trên 3000 câu train (t38_0/1): 2907 câu có ít nhất một mẫu ra đúng đáp án ⇒ đủ dữ liệu chưng cất.
+- Đang chạy chưng cất (1 epoch, LoRA r32, 10 shop holdout loại khỏi train): s14 (học trò Qwen3-14B), s35 (Qwen3.5-9B); mỗi job xong tự chạy holdout + public.

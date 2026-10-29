@@ -79,3 +79,13 @@ def test_order_status_reads_every_way_shops_write_it():
     for value, want in cases.items():
         assert H.order_status(value) == want, value
     assert H.is_sale(pd.Series(["Đã hoàn thành", "Không giao được", "Đổi trả"])).tolist() == [True, False, False]
+
+
+def test_northern_and_southern_food_words_name_one_dish():
+    menu = ["Mực chiên nước mắm", "Cháo nghêu", "Má heo nướng", "Phô mai Con Bò Cười", "Bia lon", "Đậu hũ chiên"]
+    assert H.find_names(menu, "Mực rán nước mắm tháng 9") == ["Mực chiên nước mắm"]
+    assert H.find_names(menu, "chao ngao thang 9") == ["Cháo nghêu"]
+    assert H.find_names(menu, "Má lợn nướng") == ["Má heo nướng"]
+    assert H.find_names(menu, "Pho mát Con Bò Cười") == ["Phô mai Con Bò Cười"]
+    assert H.find_names(menu, "dau phu ran") == ["Đậu hũ chiên"]
+    assert H.find_names(menu, "bia lon") == ["Bia lon"]  # "lon" (a can) is not "lợn"

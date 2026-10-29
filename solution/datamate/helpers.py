@@ -326,12 +326,29 @@ def installments_at(G, P, d):
     return g.reset_index(drop=True)
 
 
+# Northern and Southern words for the same food (§8: names of one thing are one thing): a question asks for
+# "Mực rán", "Cháo ngao", "Má lợn" where the menu says "Mực chiên", "Cháo nghêu", "Má heo". Mapped before
+# accents go ("lợn" and "lon" (can) only differ by them), then the forms typed without accents that stay unambiguous.
+_REGIONAL = [(re.compile(p), r) for p, r in (
+    (r"\blợn\b", "heo"), (r"\brán\b", "chiên"), (r"\bngao\b", "nghêu"), (r"\bđậu phụ\b", "đậu hũ"),
+    (r"\bph[oô] m[aá]t\b", "phô mai"), (r"\bvừng\b", "mè"), (r"\blạc\b", "đậu phộng"), (r"\bdứa\b", "thơm"),
+    (r"\bngô\b", "bắp"))]
+_REGIONAL_PLAIN = [(re.compile(p), r) for p, r in (
+    (r"\bran\b", "chien"), (r"\bngao\b", "ngheu"), (r"\bpho mat\b", "pho mai"), (r"\bdau phu\b", "dau hu"))]
+
+
 def name_key(v):
     """Comparable form of a name (§8: spellings of one thing are one thing): case, spaces, punctuation and
-    missing accents ignored."""
+    missing accents ignored; Northern / Southern food words made one."""
     if v is None or (isinstance(v, float) and v != v):
         return None
-    return " ".join(re.sub(r"[^\w\s]", " ", unaccent(v)).split()) or None
+    s = unicodedata.normalize("NFC", str(v)).lower()
+    for p, r in _REGIONAL:
+        s = p.sub(r, s)
+    s = " ".join(re.sub(r"[^\w\s]", " ", unaccent(s)).split())
+    for p, r in _REGIONAL_PLAIN:
+        s = p.sub(r, s)
+    return s or None
 
 
 def find_names(names, text):

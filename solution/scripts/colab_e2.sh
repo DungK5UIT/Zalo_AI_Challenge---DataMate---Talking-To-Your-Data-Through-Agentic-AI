@@ -4,16 +4,17 @@
 #   GEN_SPLIT=../train_ho GEN_OUT=../runs/e2ho SHARD=0/2 \
 #   SELECT="../train_ho|../runs/e2ho_0|6|3|../runs/e2sel_ho_0" bash solution/scripts/colab_e2.sh
 # GEN_ARGS: extra predict.py arguments (e.g. "--min-votes 3 --select split --lone").
+# MODEL: Hugging Face id to serve (default Qwen/Qwen3-14B); VLLM_ARGS: extra vLLM server arguments.
 # SELECT: space-separated "split|run,run|samples|min_votes|out[|contexts.json]" items (paths relative to solution/).
 set -u
 cd "$(dirname "$0")/../.."
-pip install -q vllm python-calamine openai >/dev/null 2>&1
-MODEL=Qwen/Qwen3-14B
+pip install -q -U vllm transformers python-calamine openai >/dev/null 2>&1
+MODEL=${MODEL:-Qwen/Qwen3-14B}
 python -m vllm.entrypoints.openai.api_server --model "$MODEL" --served-model-name "$MODEL" \
-    --max-model-len 32768 --port 8000 --gpu-memory-utilization 0.92 --seed 0 --enable-prefix-caching \
+    --max-model-len 32768 --port 8000 --gpu-memory-utilization 0.92 --seed 0 --enable-prefix-caching ${VLLM_ARGS:-} \
     > /tmp/vllm_e2.log 2>&1 &
 PID=$!
-for i in $(seq 1 180); do curl -sf localhost:8000/v1/models >/dev/null && break; sleep 5; done
+for i in $(seq 1 360); do curl -sf localhost:8000/v1/models >/dev/null && break; sleep 5; done
 curl -sf localhost:8000/v1/models >/dev/null || { echo "[e2] server failed"; tail -20 /tmp/vllm_e2.log; exit 1; }
 export DATAMATE_LLM_URL=http://localhost:8000/v1 DATAMATE_MODEL="$MODEL" DATAMATE_NO_THINK=1
 cd solution

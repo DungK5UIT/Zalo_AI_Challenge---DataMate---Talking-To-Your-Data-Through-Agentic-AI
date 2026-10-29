@@ -215,3 +215,12 @@ def test_unit_without_a_conversion_row_is_the_base_unit():
     T["hang_hoa.csv"] = pd.DataFrame({"Tên hàng hóa": ["Bia"], "Nhóm hàng": ["đồ uống"], "DVT": ["lon"]})
     L = semantic.build(T, README)["lines"]
     assert L[["product_name", "base_unit"]].values.tolist() == [["Bia", "lon"], ["Trà", "ly"]]
+
+
+def test_phone_shop_lines_get_model_line_and_maker():
+    T = _T([["A", "2025-01-01", "Xong", "An", "Xiaomi Redmi Note 14 128GB Đen", 1, "chiếc", 10],
+            ["B", "2025-01-01", "Xong", "An", "iPhone 16 Pro Max 256GB Titan", 1, "chiếc", 30],
+            ["C", "2025-01-01", "Xong", "An", "Nokia 105 4G", 1, "chiếc", 5]])
+    L = semantic.build(T, README)["lines"]
+    assert L["model_line"].tolist() == ["Xiaomi Redmi Note 14", "iPhone 16 Pro Max", "Nokia 105 4G"]
+    assert L["maker"].tolist() == ["Xiaomi", "Apple", "Nokia"]

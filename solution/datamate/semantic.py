@@ -179,6 +179,7 @@ def build(T, readme):
             extras, f = f[nongoods].reset_index(drop=True), f[~nongoods]
     f["customer_key"] = customer_key(f)
     f = _canonical_names(f)
+    f = _phone_lines(f)
     lines = f.reset_index(drop=True)
     orders = _orders(lines)
     payments, installments = _safe(_payments, T, RL, orders, {ln, on}), None
@@ -558,6 +559,23 @@ _WALK_IN = re.compile(r"^(khach\s*)?(le|vang\s*lai)$|^kl$|^none$|^nan$|^$")
 
 
 name_key = H.name_key
+
+
+_CAPACITY = re.compile(r"\s+\d+\s*(?:GB|TB)\b.*$", re.I)
+
+
+def _phone_lines(f):
+    """Phone shops (names carry a capacity, "Xiaomi Redmi Note 14 128GB Đen"): model_line = the name before the
+    capacity, or the whole name without one; maker = its first word, "iPhone" being Apple (rulebook §6)."""
+    if "product_name" not in f:
+        return f
+    names = f["product_name"].astype("string")
+    if not names.str.contains(_CAPACITY, na=False).any():
+        return f
+    f["model_line"] = names.str.replace(_CAPACITY, "", regex=True).str.strip()
+    first = f["model_line"].str.split().str[0]
+    f["maker"] = first.where(first.str.lower() != "iphone", "Apple")
+    return f
 
 
 def _canonical_names(f):

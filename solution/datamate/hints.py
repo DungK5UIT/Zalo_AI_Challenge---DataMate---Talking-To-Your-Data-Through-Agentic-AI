@@ -183,6 +183,10 @@ _TOPICS = [
     (r"\b(ca) (thang|tuan|nam|quy)\b", "'ca tháng / cả tuần' = cả (the whole period), not a shift."),
     (r"\bdh\b|\bo do\b|\b(may|mi|bao nhieu|bnhiu|bn|nhiu)\s+(don|dh)\b", "'đh' / 'dh' / 'o đờ' = đơn hàng: orders (count distinct counted orders when asked "
      "'mấy / bao nhiêu đh')."),
+    (r"dong may|iphone|samsung|xiaomi|redmi|oppo|vivo|realme|nokia|(?<!mat )\bhang (nao|gi)\b",
+     "Phones: if L has `model_line` it is the dòng máy (name before the …GB capacity) and `maker` the hãng "
+     "(iPhone = Apple); match a line with H.find_names(L.model_line.unique(), question) and count "
+     "qty_base of the lines whose model_line is it."),
     (r"hoat chat", "Active ingredient: L.active_ingredient == the ingredient exactly (combinations excluded)."),
     (r"ke don", "Prescription drugs: L.prescription (True); every other product is non-prescription."),
     (r"\bsize\b|sua (bot )?so \d|\bso \d\b",

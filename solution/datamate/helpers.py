@@ -332,9 +332,12 @@ def installments_at(G, P, d):
 _REGIONAL = [(re.compile(p), r) for p, r in (
     (r"\blợn\b", "heo"), (r"\brán\b", "chiên"), (r"\bngao\b", "nghêu"), (r"\bđậu phụ\b", "đậu hũ"),
     (r"\bph[oô] m[aá]t\b", "phô mai"), (r"\bvừng\b", "mè"), (r"\blạc\b", "đậu phộng"), (r"\bdứa\b", "thơm"),
-    (r"\bngô\b", "bắp"))]
+    (r"\bngô\b", "bắp"), (r"\bhoa quả\b", "trái cây"), (r"\bcá (tràu|quả)\b", "cá lóc"), (r"\bcốc sạc\b", "củ sạc"),
+    (r"\bgăng tay\b", "bao tay"), (r"\btất chân\b", "bao chân"))]
 _REGIONAL_PLAIN = [(re.compile(p), r) for p, r in (
-    (r"\bran\b", "chien"), (r"\bngao\b", "ngheu"), (r"\bpho mat\b", "pho mai"), (r"\bdau phu\b", "dau hu"))]
+    (r"\bran\b", "chien"), (r"\bngao\b", "ngheu"), (r"\bpho mat\b", "pho mai"), (r"\bdau phu\b", "dau hu"),
+    (r"\bhoa qua\b", "trai cay"), (r"\bca trau\b", "ca loc"), (r"\bcoc sac\b", "cu sac"), (r"\bgang tay\b", "bao tay"),
+    (r"\btat chan\b", "bao chan"))]
 
 
 def name_key(v):

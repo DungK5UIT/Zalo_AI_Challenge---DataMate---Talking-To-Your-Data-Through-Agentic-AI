@@ -89,3 +89,11 @@ def test_northern_and_southern_food_words_name_one_dish():
     assert H.find_names(menu, "Pho mát Con Bò Cười") == ["Phô mai Con Bò Cười"]
     assert H.find_names(menu, "dau phu ran") == ["Đậu hũ chiên"]
     assert H.find_names(menu, "bia lon") == ["Bia lon"]  # "lon" (a can) is not "lợn"
+
+
+def test_more_regional_words_for_goods():
+    goods = ["Củ sạc nhanh 25W Samsung", "Trái cây nghiền HiPPiS 100g", "Canh chua cá lóc", "Bao tay bao chân sơ sinh"]
+    assert H.find_names(goods, "Cốc sạc nhanh 25W Samsung") == ["Củ sạc nhanh 25W Samsung"]
+    assert H.find_names(goods, "Hoa quả nghiền HiPPiS 100g") == ["Trái cây nghiền HiPPiS 100g"]
+    assert H.find_names(goods, "canh chua ca trau") == ["Canh chua cá lóc"]
+    assert H.find_names(goods, "Găng tay tất chân sơ sinh") == ["Bao tay bao chân sơ sinh"]

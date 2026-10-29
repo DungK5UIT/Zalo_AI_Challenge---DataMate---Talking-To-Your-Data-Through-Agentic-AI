@@ -264,3 +264,5 @@ v8_p21p22_6of12: +0.612 (≈ 735 đúng / 123 sai / 142 abstain). CV↔LB cùng 
 - Thử: Qwen3.8-27B THINKING (3 mẫu @2, budget 12k token) trên public — suy luận có thể sửa lỗi hiểu sai mà no-think lặp lại. s35 (fine-tune 9B) tắt: 5.5′/bước, không kịp ngân sách.
 - Thinking shard 0 (491 câu): 464/474 câu cùng trả lời giống q38 no-think, khác 7, thêm 7, bỏ 3 ⇒ thinking ≈ no-think, không phải hướng lớn.
 - **Chưng cất s14 (Qwen3-14B LoRA r32, 1 epoch, 1749 ví dụ thầy 27B, 110 bước, loss ~0.07):** holdout 10 shop (1182 câu) **+0.904** (1094/26/62) vs 14B gốc +0.838, thầy 27B +0.950 ⇒ thu hẹp ~60% khoảng cách. Public đang chạy.
+- Public s14 (14B chưng cất): trả lời 906, trùng q38 834, khác 72 ⇒ ước ≈ +0.67 ± 0.03 (ngang 9B gốc). Holdout +0.07 nhưng public chỉ ≈ +0.06 so v8 ⇒ cần LB để biết. File `submissions/v14_s14_distilled.jsonl`.
+- Thinking đủ 1000 câu: trả lời 966, trùng q38 931, khác 35 ⇒ ≈ q38, không nộp.

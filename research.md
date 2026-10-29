@@ -281,3 +281,10 @@ v8_p21p22_6of12: +0.612 (≈ 735 đúng / 123 sai / 142 abstain). CV↔LB cùng 
 
 ### Public LB v15 = +0.797 (29/10 tối)
 - 16/16 câu đổi đều thành đúng ⇒ lỗi còn lại của 27B chủ yếu là lỗi đọc dữ liệu shop public, sửa tổng quát được. Hướng tiếp: tìm thêm lỗi kiểu này (cột trùng thuộc tính, tên vùng miền, cột chưa nối) + mang sửa sang bản 14B (s14b đang train lại).
+- **Qwen3.5-122B-A10B GPTQ-Int4** (1×G4; cần `--max-num-seqs 16 --max-num-batched-tokens 8192 --gpu-memory-utilization 0.95`, mặc định lỗi lúc đo bộ nhớ): public 978 trả lời, trùng v15 (+0.797) 934 câu; lần chạy lại 27B trùng v15 967/988 ⇒ 122B ≈ ngang hoặc kém 27B (ước +0.77–0.80), không phải hướng lớn. File `submissions/ref_q122.jsonl` (không đề xuất nộp).
+- Đang chạy: s14b = chưng cất Qwen3-14B lại với code đã sửa, lưu adapter LoRA về `_stage_tr/runs/sft_s14b/adapter` (cần cho Docker).
+
+### Kế hoạch tiếp (để user lên kế hoạch lại)
+1. Mang 5 sửa sang bản ≤15B: chờ s14b (holdout + public) ⇒ bản nộp hợp lệ mới.
+2. Tìm thêm lỗi đọc dữ liệu im lặng ở shop public (mỗi lỗi vài câu, v15 cho thấy đúng 16/16).
+3. Docker: model 14B + adapter LoRA, kiểm thời gian 6 h trên 2×5090.

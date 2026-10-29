@@ -128,6 +128,10 @@ _BY_NAME = {
     "sophieu": "order_id", "product": "product_name", "dvtnhap": "unit", "mota": "note", "luuy": "note",
     "ngayapdung": "date", "giamoi": "price", "giacu": "old_price", "giabanle": "price",
     "stt": "line_no", "dong": "line_no", "ttdong": "line_no", "sothutu": "line_no",
+    # product / customer lists of POS exports (Mã H.hóa, Nhóm hàng, Giá lẻ, Kiểu khách) and their price history
+    "mahhoa": "product_code", "tenhanghoa": "product_name", "tensanpham": "product_name", "item": "product_name",
+    "nhomhang": "group", "nhomhanghoa": "group", "giale": "list_price", "giavonhientai": "cost",
+    "khachhangmua": "customer_name", "kieukhach": "customer_group", "kieukhachhang": "customer_group",
 }
 
 

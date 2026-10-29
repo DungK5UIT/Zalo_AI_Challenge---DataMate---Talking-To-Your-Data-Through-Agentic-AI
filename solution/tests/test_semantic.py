@@ -186,3 +186,17 @@ def test_customer_group_from_the_customer_list_reaches_lines_and_orders():
     sem = semantic.build(T, README.replace("- **Tiền**", "- **Mã KH**: mã khách\n- **Tiền**"))
     assert sem["lines"].set_index("order_id")["customer_group"].to_dict() == {"A": "sỉ", "B": "lẻ"}
     assert sem["orders"].set_index("order_id")["customer_group"].to_dict() == {"A": "sỉ", "B": "lẻ"}
+
+
+def test_pos_product_list_gives_group_and_base_unit_by_code():
+    T = _T([["A", "2025-01-01", "Xong", "An", "Bia", 1, "lon", 10]])
+    T["ban_hang.csv"]["Barcode"] = ["SP1"]
+    T["hang_hoa.csv"] = pd.DataFrame({"Mã H.hóa": ["SP1"], "Tên hàng hóa": ["Bia"], "Nhóm hàng": ["đồ uống"],
+                                      "DVT": ["lon"], "Giá lẻ": [12]})
+    L = semantic.build(T, README)["lines"]
+    assert L[["group", "base_unit"]].values.tolist() == [["đồ uống", "lon"]]
+
+
+def test_pos_price_history_and_customer_list_names():
+    assert [roles._by_name(c) for c in ("Item", "Mã H.hóa", "Kiểu khách", "Khách hàng mua")] == [
+        "product_name", "product_code", "customer_group", "customer_name"]

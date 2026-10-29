@@ -632,6 +632,8 @@ def _join_catalogs(T, RL, f, ln):
         for role in ("group", "base_unit", "brand", "size"):
             if role in v:
                 p[role] = T[n][v[role]]
+        if "base_unit" not in v and "unit" in v:  # a product list's one unit is the unit it counts stock in
+            p["base_unit"] = T[n][v["unit"]]
         if "cost" in v and "cost" not in f:
             p["cat_cost"] = T[n][v["cost"]]
         if "pc" in p and "product_code" in f:

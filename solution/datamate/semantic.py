@@ -620,9 +620,9 @@ def _join_catalogs(T, RL, f, ln):
                 f = f.drop(columns="cust_group")
             continue
         has_prod = {"product_code", "product_name", "name"} & set(v)
-        if not has_prod or is_cust or "purchase_id" in v or "order_id" in v or "stock" in v or (
+        if not has_prod or is_cust or "purchase_id" in v or "order_id" in v or (
                 "price" in v and {"date", "datetime"} & set(v)):  # a list with a selling price is a catalog; with dates, price history
-            continue
+            continue  # a list that also carries the stock (Tồn cuối) is still a catalog
         if not ({"group", "base_unit", "list_price", "cost", "name", "brand", "size"} & set(v)):
             continue
         p = pd.DataFrame({"pc": T[n][v["product_code"]].astype(str)} if "product_code" in v else {}, index=T[n].index)
@@ -651,7 +651,7 @@ def _join_catalogs(T, RL, f, ln):
         if "pn" in f:
             f["product_name"] = f["product_name"].fillna(f["pn"]) if "product_name" in f else f["pn"]
             f = f.drop(columns="pn")
-        for role in ("group", "base_unit", "brand", "size"):  # a second list must not overwrite the first
+        for role in ("group", "base_unit", "brand", "size", "cat_cost"):  # a second list must not overwrite the first
             if role + "_x" in f:
                 f[role] = f[role + "_x"].fillna(f[role + "_y"])
                 f = f.drop(columns=[role + "_x", role + "_y"])

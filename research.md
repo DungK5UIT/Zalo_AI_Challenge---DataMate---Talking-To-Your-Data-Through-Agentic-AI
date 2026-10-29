@@ -262,3 +262,5 @@ v8_p21p22_6of12: +0.612 (≈ 735 đúng / 123 sai / 142 abstain). CV↔LB cùng 
 - Public q38: 836 câu đồng thuận 6/6, 108 chia phiếu, 18 phiếu thấp trả lời. LB ≈ 99 sai ⇒ phần lớn câu sai nằm trong nhóm ĐỒNG THUẬN (model chắc chắn nhưng hiểu sai câu/dữ liệu shop dev_*). Train không đại diện (shop biz_* khác shop dev_*).
 - Ghép model (q36moe + v8 + 9B cùng phản đối q38): chỉ 12 câu ⇒ ghép/thêm mẫu lợi ≤ +0.01.
 - Thử: Qwen3.8-27B THINKING (3 mẫu @2, budget 12k token) trên public — suy luận có thể sửa lỗi hiểu sai mà no-think lặp lại. s35 (fine-tune 9B) tắt: 5.5′/bước, không kịp ngân sách.
+- Thinking shard 0 (491 câu): 464/474 câu cùng trả lời giống q38 no-think, khác 7, thêm 7, bỏ 3 ⇒ thinking ≈ no-think, không phải hướng lớn.
+- **Chưng cất s14 (Qwen3-14B LoRA r32, 1 epoch, 1749 ví dụ thầy 27B, 110 bước, loss ~0.07):** holdout 10 shop (1182 câu) **+0.904** (1094/26/62) vs 14B gốc +0.838, thầy 27B +0.950 ⇒ thu hẹp ~60% khoảng cách. Public đang chạy.

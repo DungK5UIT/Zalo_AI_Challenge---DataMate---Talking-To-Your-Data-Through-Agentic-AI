@@ -5,6 +5,7 @@
 #   SELECT="../train_ho|../runs/e2ho_0|6|3|../runs/e2sel_ho_0" bash solution/scripts/colab_e2.sh
 # GEN_ARGS: extra predict.py arguments (e.g. "--min-votes 3 --select split --lone").
 # MODEL: Hugging Face id to serve (default Qwen/Qwen3-14B); VLLM_ARGS: extra vLLM server arguments.
+# THINK=1: let the model reason before answering (DATAMATE_MAX_TOKENS sets the budget); SAMPLES: default 6.
 # SELECT: space-separated "split|run,run|samples|min_votes|out[|contexts.json]" items (paths relative to solution/).
 set -u
 cd "$(dirname "$0")/../.."
@@ -17,10 +18,11 @@ PID=$!
 for i in $(seq 1 360); do curl -sf localhost:8000/v1/models >/dev/null && break; sleep 5; done
 curl -sf localhost:8000/v1/models >/dev/null || { echo "[e2] server failed"; pip list 2>/dev/null | grep -iE "^(vllm|torch|transformers) "
     grep -iE "error|exception|unsupported|out of memory" /tmp/vllm_e2.log | grep -v "^ *File" | head -40; tail -40 /tmp/vllm_e2.log; exit 1; }
-export DATAMATE_LLM_URL=http://localhost:8000/v1 DATAMATE_MODEL="$MODEL" DATAMATE_NO_THINK=1
+export DATAMATE_LLM_URL=http://localhost:8000/v1 DATAMATE_MODEL="$MODEL"
+[ "${THINK:-0}" = 1 ] || export DATAMATE_NO_THINK=1
 cd solution
 if [ -n "${GEN_SPLIT:-}" ]; then
-  python predict.py --split "$GEN_SPLIT" --out "$GEN_OUT" --cache /tmp/dm_cache --samples 6 --workers 16 \
+  python predict.py --split "$GEN_SPLIT" --out "$GEN_OUT" --cache /tmp/dm_cache --samples "${SAMPLES:-6}" --workers 16 \
       ${GEN_ARGS:-} ${SHARD:+--shard $SHARD} || echo "[e2] generation exit $?"
 fi
 for spec in ${SELECT:-}; do

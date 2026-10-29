@@ -56,7 +56,8 @@ class LLM:
     def chat(self, messages, max_tokens=None, temperature=0.0, seed=0):
         # Qwen3 thinks before answering unless DATAMATE_NO_THINK is set; thinking needs a larger token budget.
         extra = {"chat_template_kwargs": {"enable_thinking": False}} if os.environ.get("DATAMATE_NO_THINK") else None
-        max_tokens = max_tokens or int(os.environ.get("DATAMATE_MAX_TOKENS", "1500"))
+        budget = int(os.environ.get("DATAMATE_MAX_TOKENS", "1500"))
+        max_tokens = (max_tokens or budget) if extra else max(max_tokens or 0, budget)  # reasoning comes first
         r = self.client.chat.completions.create(model=self.model, messages=messages, temperature=temperature,
                                                 seed=seed, max_tokens=max_tokens, extra_body=extra)
         return r.choices[0].message.content or ""

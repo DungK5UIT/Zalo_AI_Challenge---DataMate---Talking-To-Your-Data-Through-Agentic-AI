@@ -16,8 +16,9 @@ python scripts/sft_data.py ../train/train ${TEACHER} --out /tmp/sft.jsonl --cach
 mkdir -p "../runs/sft_${OUT_TAG}"
 python -c "import json,collections as C;c=C.Counter(json.loads(l)['business_id'] for l in open('/tmp/sft.jsonl',encoding='utf-8'));print(dict(c))" \
     > "../runs/sft_${OUT_TAG}/data_counts.txt"
-python scripts/sft_train.py --data /tmp/sft.jsonl --model "$STUDENT" --out /tmp/student --exclude "$HOLDOUT" \
-    ${SFT_ARGS:-} 2>&1 | tee "../runs/sft_${OUT_TAG}/train.log" | grep -vE "it/s|s/it" || true
+python -u scripts/sft_train.py --data /tmp/sft.jsonl --model "$STUDENT" --out /tmp/student --exclude "$HOLDOUT" \
+    --adapter-out "../runs/sft_${OUT_TAG}/adapter" ${SFT_ARGS:-} 2>&1 | tee "../runs/sft_${OUT_TAG}/train.log" \
+    | grep --line-buffered -vE "it/s|s/it" || true
 [ -f /tmp/student/config.json ] || { echo "[sft] training failed"; exit 1; }
 cd "$ROOT"
 python - "$HOLDOUT" <<'EOF'

@@ -41,6 +41,7 @@ def main():
     ap.add_argument("--accum", type=int, default=16)
     ap.add_argument("--max-len", type=int, default=28000)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--adapter-out", help="also keep the LoRA adapter here (small: what the Docker image ships)")
     args = ap.parse_args()
     random.seed(args.seed)
     torch.manual_seed(args.seed)
@@ -92,6 +93,9 @@ def main():
             if step % 10 == 0 or step == steps:
                 print(f"step {step}/{steps} loss {run_loss / 10:.4f}", flush=True)
                 run_loss = 0.0
+    if args.adapter_out:
+        model.save_pretrained(args.adapter_out)
+        print(f"adapter -> {args.adapter_out}", flush=True)
     model = model.merge_and_unload()
     model.save_pretrained(args.out, safe_serialization=True)
     tok.save_pretrained(args.out)

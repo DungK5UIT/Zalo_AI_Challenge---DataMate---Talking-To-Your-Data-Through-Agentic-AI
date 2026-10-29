@@ -28,6 +28,33 @@ def _read_jsonl(path):
 SELECT_ROUTES = {"off": (), "split": ("split vote",), "all": selector.ROUTES}
 
 
+def prepare_business(bdir, cache):
+    """What the agent needs about one shop (cleaned tables pickle, README, profiles, standard tables), or None
+    when its files cannot be loaded (its questions then abstain instead of the whole run failing)."""
+    b = os.path.basename(os.path.normpath(bdir))
+    try:
+        pk, tables = load_cached(bdir, cache)
+    except Exception as e:
+        print(f"[load] {b} failed: {type(e).__name__}: {e}", flush=True)
+        return None
+    readme_path = os.path.join(bdir, "README.md")
+    readme = open(readme_path, encoding="utf-8").read() if os.path.exists(readme_path) else ""
+    biz = {"pickle": os.path.abspath(pk), "readme": readme, "profile": profile(tables),
+           "recorded": unrecorded.recorded(tables)}
+    try:  # standard sales tables L / O / X, built once per shop
+        sem = semantic.build(tables, readme)
+    except Exception as e:  # the agent then works on the raw tables only
+        print(f"[semantic] {b} failed: {type(e).__name__}: {e}", flush=True)
+        sem = {}
+    if sem:
+        sp = os.path.abspath(os.path.join(cache, b + ".sem.pkl"))
+        with open(sp, "wb") as f:
+            pickle.dump(sem, f)
+        biz.update(semantic=sp, sem_profile=semantic.profile(sem), ranges=unrecorded.data_ranges(sem),
+                   vocab=entities.vocab(sem))
+    return biz
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--split", required=True, help="dir with data/, rulebook.md, calendar.csv, questions.jsonl")
@@ -76,28 +103,9 @@ def main():
     todo = [q for q in questions if q["id"] not in done]
     businesses = {}
     for b in sorted({q["business_id"] for q in todo}):  # load/clean each business once, before the threads start
-        bdir = os.path.join(args.split, "data", b)
-        try:
-            pk, tables = load_cached(bdir, args.cache)
-        except Exception as e:  # its questions abstain (see work) instead of the whole run failing
-            print(f"[load] {b} failed: {type(e).__name__}: {e}", flush=True)
-            continue
-        readme_path = os.path.join(bdir, "README.md")
-        readme = open(readme_path, encoding="utf-8").read() if os.path.exists(readme_path) else ""
-        businesses[b] = {"pickle": os.path.abspath(pk), "readme": readme, "profile": profile(tables),
-                         "recorded": unrecorded.recorded(tables)}
-        try:  # standard sales tables L / O / X, built once per shop
-            sem = semantic.build(tables, readme)
-        except Exception as e:  # the agent then works on the raw tables only
-            print(f"[semantic] {b} failed: {type(e).__name__}: {e}", flush=True)
-            sem = {}
-        if sem:
-            sp = os.path.abspath(os.path.join(args.cache, b + ".sem.pkl"))
-            with open(sp, "wb") as f:
-                pickle.dump(sem, f)
-            businesses[b].update(semantic=sp, sem_profile=semantic.profile(sem), ranges=unrecorded.data_ranges(sem),
-                                  vocab=entities.vocab(sem))
-        del tables
+        biz = prepare_business(os.path.join(args.split, "data", b), args.cache)
+        if biz is not None:
+            businesses[b] = biz
     lock, n_done = threading.Lock(), [0]
 
     def work(q):

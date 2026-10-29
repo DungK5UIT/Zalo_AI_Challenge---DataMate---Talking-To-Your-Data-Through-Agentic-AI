@@ -267,3 +267,10 @@ v8_p21p22_6of12: +0.612 (≈ 735 đúng / 123 sai / 142 abstain). CV↔LB cùng 
 - **Chưng cất s14 (Qwen3-14B LoRA r32, 1 epoch, 1749 ví dụ thầy 27B, 110 bước, loss ~0.07):** holdout 10 shop (1182 câu) **+0.904** (1094/26/62) vs 14B gốc +0.838, thầy 27B +0.950 ⇒ thu hẹp ~60% khoảng cách. Public đang chạy.
 - Public s14 (14B chưng cất): trả lời 906, trùng q38 834, khác 72 ⇒ ước ≈ +0.67 ± 0.03 (ngang 9B gốc). Holdout +0.07 nhưng public chỉ ≈ +0.06 so v8 ⇒ cần LB để biết. File `submissions/v14_s14_distilled.jsonl`.
 - Thinking đủ 1000 câu: trả lời 966, trùng q38 931, khác 35 ⇒ ≈ q38, không nộp.
+
+### Lỗi "im lặng" ở shop public (29/10 tối) — train không có, model không thấy
+- Public đồng thuận 6/6 mà vẫn sai ⇒ tìm bug khiến code chạy được nhưng ra số sai (dấu hiệu: nhiều mẫu ra 0 / bị cổng "zero answer").
+- **L.size** (c08aa09): cột Số/Size của danh mục tên `size` trùng thuộc tính `DataFrame.size` (số ô) ⇒ `L.size == "Số 4"` luôn False ⇒ dev_013 mọi câu số sữa / size bỉm ra 0 (9 câu, 3 bỏ). Đổi tên `size_label`. Quét mọi bảng mọi shop: chỉ còn `deliveries.round` (model dùng `['round']`, train đúng 100%).
+- **base_unit trống** (c08aa09): dev_002 chỉ có bảng quy đổi cho hàng có đơn vị lớn ⇒ ly / phần không có base_unit ⇒ "bán mấy ly" = 0. Rulebook §10: đơn vị không có dòng quy đổi là đơn vị cơ bản ⇒ điền. Đổi dữ liệu 4 shop (dev_002, biz_102–104); chạy lại code thầy trên biz_102–104: 26/26 đáp án giữ nguyên.
+- **unanswerable khi ≥ min_votes mẫu nói vậy** (91f15eb): train thầy +20 / 28 câu, holdout s14 +11 / 8 câu; public q38 đổi 5 câu.
+- Đang chạy: q38f = 27B + 3 sửa trên public (tham chiếu mới).

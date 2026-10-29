@@ -274,3 +274,6 @@ v8_p21p22_6of12: +0.612 (≈ 735 đúng / 123 sai / 142 abstain). CV↔LB cùng 
 - **base_unit trống** (c08aa09): dev_002 chỉ có bảng quy đổi cho hàng có đơn vị lớn ⇒ ly / phần không có base_unit ⇒ "bán mấy ly" = 0. Rulebook §10: đơn vị không có dòng quy đổi là đơn vị cơ bản ⇒ điền. Đổi dữ liệu 4 shop (dev_002, biz_102–104); chạy lại code thầy trên biz_102–104: 26/26 đáp án giữ nguyên.
 - **unanswerable khi ≥ min_votes mẫu nói vậy** (91f15eb): train thầy +20 / 28 câu, holdout s14 +11 / 8 câu; public q38 đổi 5 câu.
 - Đang chạy: q38f = 27B + 3 sửa trên public (tham chiếu mới).
+- Thêm (080d697, 95333e6): từ Bắc/Nam cho tên hàng (rán/chiên, lợn/heo, ngao/nghêu, đậu phụ/hũ, pho mát/phô mai, cốc/củ sạc, hoa quả/trái cây, cá tràu/lóc, găng tay/bao tay, tất/bao chân) — 0 tên bị gộp nhầm ở 44 shop; cột model_line / maker cho shop điện thoại (§6).
+- q38g = 27B + 5 sửa, chạy lại public: so ref cũ trùng 951, khác 19, thêm 18, bỏ 9 (phần lớn ngoài nhóm sửa = nhiễu lấy mẫu).
+- **v15_ref27b_fixes** = ref_q38_27b, chỉ thay 16 câu thuộc nhóm sửa (cột size/model_line 7, tên vùng miền 6, luật unanswerable 3) ⇒ đo đúng tác dụng sửa, không lẫn nhiễu. 991 trả lời.

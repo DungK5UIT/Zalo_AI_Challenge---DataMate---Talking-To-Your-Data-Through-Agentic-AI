@@ -58,6 +58,7 @@
 | v4_sem_6v (submissions/) — dự phòng | mẫu mới seed 11 @6 +0.567 (87/2/61) | chờ user | cùng run, 6/6 phiếu: 481 trả lời. Nộp nếu v4_sem_3v ra LB thấp hơn kỳ vọng (gap train→public lớn như lần trước) |
 | **v5_audit_3v** (submissions/) — **ĐÃ NỘP** | train seed 23 mới (abde582) @3 **+0.700** (117/12/21) | **+0.419** (≈ 612 đúng / 193 sai, precision 76%) | public p16 (abde582, RTX PRO 6000 bf16) @3: **805 trả lời** / 195. So v4: đổi đáp án nhiều nhất ở dev_014 (16), dev_012 (14) — đúng các shop vừa dựng bảng; trả lời thêm dev_011 +8, dev_014 +9, dev_012 +6, dev_006 +6 |
 | **v6_fixes_3v** (submissions/) — đề xuất nộp | train seed 31 mới, chạy lại mẫu nợ @3 **+0.727** (117/8/25), @1 +0.793 | — | p18 (ea70278) 804 câu + p19 (dev_008, nợ trong ghi chú) + p20 (97 câu: sổ nợ/sổ góp dev_014, lãi gộp, lô); mẫu gọi debt/installments_at chạy lại với helper cuối (3219284); 13 unanswerable "không ghi". @3 **833 trả lời** / 167. So v5: 84 đổi đáp án, 69 thêm, 41 bỏ |
+| **ref_q38_27b** (submissions/) — **ĐÃ NỘP, tham chiếu >15B** | — (chưa chạy train) | **+0.781** (≈ 880 đúng / 99 sai, precision 90%) | Pipeline v11, model Qwen3.8-27B FP8: 979 trả lời / 21 abstain. Không dùng làm bản cuối (Rule 2: ≤15B) |
 | **v8_p21p22_6of12** (submissions/) — **ĐÃ NỘP** | train seed 31: 12 mẫu (e17_rx+e18) @6 **+0.867** vs 6 mẫu @3 +0.833 | **+0.612** (≈ 735 đúng / 123 sai, precision 86%) | p21 (d91f02a, chạy lại helper) + p22 (c4a887b), 12 mẫu, ≥6 phiếu: 858 trả lời / 142 abstain. So v5 (+0.419): +123 đúng, −70 sai — các sửa tất định v6→v8 + gộp mẫu |
 
 ## §8. Báo cáo sáng 28/10 + trạng thái resume
@@ -244,3 +245,8 @@ v8_p21p22_6of12: +0.612 (≈ 735 đúng / 123 sai / 142 abstain). CV↔LB cùng 
 - Ước PA nếu độ chính xác 83–88% (v8 ≈ 85.7%): +0.65 … +0.74 ⇒ nộp `submissions/ref_q38_27b.jsonl` để đo trần (không phải bản cuối, vượt 15B).
 - v12 (14B + sửa đọc cột dev_003/007/008, run p24): thay đổi ngang nhiễu lấy mẫu ⇒ không nộp riêng.
 - Qwen3.8-27B bf16 lỗi khởi động engine; bản FP8 + `--limit-mm-per-prompt {"image":0,"video":0}` chạy được.
+
+### Public LB ref_q38_27b = +0.781 (29/10) — model là nút thắt chính
+- Qwen3.8-27B FP8, cùng pipeline: +0.781 vs v8 +0.612 (Qwen3-14B). ≈ 880 đúng / 99 sai / 21 abstain ⇒ vừa trả lời nhiều hơn (979 vs 858) vừa chính xác hơn (90% vs 86%).
+- Bài học: mọi tinh chỉnh pipeline trên 14B (selector, lone, sửa cột) chỉ ±0.01; đổi model +0.17. Hướng chính từ giờ: đưa sức mạnh của 27B về ≤15B cho Docker.
+- Kế hoạch: (1) thử model ≤15B mới cùng họ (Qwen3.5-9B) — hợp lệ ngay; (2) chưng cất: 27B viết code cho 3000 câu train, giữ code ra đúng đáp án train, fine-tune model ≤15B (không dùng dữ liệu test để train — Rule 6).

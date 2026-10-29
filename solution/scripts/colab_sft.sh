@@ -8,6 +8,7 @@ set -u
 cd "$(dirname "$0")/../.."
 ROOT=$(pwd)
 pip install -q -U vllm transformers peft python-calamine openai >/dev/null 2>&1
+pip uninstall -y -q torchao >/dev/null 2>&1  # peft refuses the old torchao Colab ships; LoRA does not need it
 HOLDOUT=${HOLDOUT:-biz_104,biz_108,biz_111,biz_117,biz_118,biz_120,biz_121,biz_123,biz_128,biz_130}
 cd solution
 python scripts/sft_data.py ../train/train ${TEACHER} --out /tmp/sft.jsonl --cache /tmp/dm_cache \

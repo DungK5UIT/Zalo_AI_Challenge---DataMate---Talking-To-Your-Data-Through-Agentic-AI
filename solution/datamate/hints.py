@@ -186,7 +186,7 @@ _TOPICS = [
     (r"hoat chat", "Active ingredient: L.active_ingredient == the ingredient exactly (combinations excluded)."),
     (r"ke don", "Prescription drugs: L.prescription (True); every other product is non-prescription."),
     (r"\bsize\b|sua (bot )?so \d|\bso \d\b",
-     'Size / milk number: if L has a `size` column (from the catalog) use it: a product with it blank has no '
+     'Size / milk number: if L has a `size_label` column (from the catalog) use it: a product with it blank has no '
      'size, even if its name holds a number; a share of a size or brand is over the units of ALL diaper '
      'products of the period. Without that column, sizes are in the name: "(M)" / "(L)" (regex=False).'),
     (r"voucher|dung diem|diem thanh vien|tru diem|phi ship|phi giao|tien ship",

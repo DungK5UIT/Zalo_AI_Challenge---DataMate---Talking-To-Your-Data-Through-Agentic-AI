@@ -200,3 +200,18 @@ def test_pos_product_list_gives_group_and_base_unit_by_code():
 def test_pos_price_history_and_customer_list_names():
     assert [roles._by_name(c) for c in ("Item", "Mã H.hóa", "Kiểu khách", "Khách hàng mua")] == [
         "product_name", "product_code", "customer_group", "customer_name"]
+
+
+def test_catalog_size_is_a_column_attribute_access_can_reach():
+    T = _T([["A", "2025-01-01", "Xong", "An", "Sữa X số 4", 1, "lon", 10]])
+    T["hang_hoa.csv"] = pd.DataFrame({"Tên hàng hóa": ["Sữa X số 4"], "Nhóm hàng": ["sữa bột"], "Size": ["Số 4"]})
+    L = semantic.build(T, README)["lines"]
+    assert (L.size_label == "Số 4").tolist() == [True]
+    assert not set(L.columns) & set(dir(pd.DataFrame))  # L.<column> must never be a DataFrame attribute
+
+
+def test_unit_without_a_conversion_row_is_the_base_unit():
+    T = _T([["A", "2025-01-01", "Xong", "An", "Bia", 1, "lon", 10], ["B", "2025-01-01", "Xong", "An", "Trà", 2, "ly", 5]])
+    T["hang_hoa.csv"] = pd.DataFrame({"Tên hàng hóa": ["Bia"], "Nhóm hàng": ["đồ uống"], "DVT": ["lon"]})
+    L = semantic.build(T, README)["lines"]
+    assert L[["product_name", "base_unit"]].values.tolist() == [["Bia", "lon"], ["Trà", "ly"]]

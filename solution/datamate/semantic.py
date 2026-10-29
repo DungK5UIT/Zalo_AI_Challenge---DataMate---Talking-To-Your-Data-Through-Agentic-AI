@@ -168,6 +168,9 @@ def build(T, readme):
     f = _expand_abbr(T, RL, f)
     f = _split_toppings(f)
     f = _join_catalogs(T, RL, f, ln)
+    if "base_unit" in f and "unit" in f:  # §10: a unit with no conversion row is the base unit (factor 1)
+        own = f["base_unit"].isna() & (f["qty_base"] == f["qty"])
+        f.loc[own, "base_unit"] = f.loc[own, "unit"]
     f = _join_drugs(T, RL, f)
     extras = None
     if "qty" in f and "product_name" in f:  # Voucher / Dùng điểm / Phí ship lines carry no quantity: not goods
@@ -655,7 +658,8 @@ def _join_catalogs(T, RL, f, ln):
             if role + "_x" in f:
                 f[role] = f[role + "_x"].fillna(f[role + "_y"])
                 f = f.drop(columns=[role + "_x", role + "_y"])
-    return f
+    # L.size is the DataFrame's cell count, so `L.size == "Số 4"` silently compared an int: name the column apart
+    return f.rename(columns={"size": "size_label"})
 
 
 def _expand_abbr(T, RL, f):

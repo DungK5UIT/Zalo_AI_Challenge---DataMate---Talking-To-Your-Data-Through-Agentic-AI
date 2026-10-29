@@ -15,7 +15,8 @@ python -m vllm.entrypoints.openai.api_server --model "$MODEL" --served-model-nam
     > /tmp/vllm_e2.log 2>&1 &
 PID=$!
 for i in $(seq 1 360); do curl -sf localhost:8000/v1/models >/dev/null && break; sleep 5; done
-curl -sf localhost:8000/v1/models >/dev/null || { echo "[e2] server failed"; tail -20 /tmp/vllm_e2.log; exit 1; }
+curl -sf localhost:8000/v1/models >/dev/null || { echo "[e2] server failed"; pip list 2>/dev/null | grep -iE "^(vllm|torch|transformers) "
+    grep -iE "error|exception|unsupported|out of memory" /tmp/vllm_e2.log | grep -v "^ *File" | head -40; tail -40 /tmp/vllm_e2.log; exit 1; }
 export DATAMATE_LLM_URL=http://localhost:8000/v1 DATAMATE_MODEL="$MODEL" DATAMATE_NO_THINK=1
 cd solution
 if [ -n "${GEN_SPLIT:-}" ]; then

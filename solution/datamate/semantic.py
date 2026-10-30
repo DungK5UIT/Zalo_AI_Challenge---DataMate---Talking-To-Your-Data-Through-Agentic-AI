@@ -231,13 +231,171 @@ def build(T, readme):
             notes = _safe(_payments_from_notes, lines, orders, status=status, name="payments_from_notes")
             if notes is not None:
                 payments, status["payments"] = notes, "ok"
+    purchases = _safe(lambda: _names_from_lines(_purchases(T, RL), lines), status=status, name="purchases")
+    if purchases is not None and "qty" in purchases and "qty_base" not in purchases:  # purchase units -> base
+        purchases["qty_base"] = pd.to_numeric(purchases["qty"], errors="coerce") * (
+            _factors(T, RL, readme, purchases) if "unit" in purchases else 1.0)
     return {"lines": lines, "orders": orders, "has_order_ids": has_orders, "extras": extras,
-            "payments": payments,
-            "purchases": _safe(lambda: _names_from_lines(_purchases(T, RL), lines), status=status, name="purchases"),
+            "payments": payments, "purchases": purchases,
             "prices": _safe(lambda: _names_from_lines(_prices(T, RL, lines), lines), status=status, name="prices"),
             "deliveries": _safe(_deliveries, T, RL, ln, status=status, name="deliveries"),
             "aliases": _safe(_aliases, T, RL, status=status, name="aliases"),
+            "stock": _safe(_stock, T, RL, lines, purchases, orders, status=status, name="stock"),
+            "conversions": _safe(_conversions, T, RL, readme, lines, purchases, status=status, name="conversions"),
             "installments": installments, "status": status}
+
+
+def _conversions(T, RL, readme, lines, purchases):
+    """U: base units per unit of each product (product_key, unit, factor, source); the base unit itself is 1.
+    From the conversion tables (product + big unit + factor, or product code + unit + factor), the README list
+    ("X: 1 thùng = 24 lon"), the base units of the lists, the ratios qty_base / qty observed on sales and
+    purchase lines, and pack sizes written in product names ("hộp 3 vỉ x 10 viên"). First source wins."""
+    rows = {}
+
+    def put(pk, unit, fac, src):
+        try:
+            fac = float(fac)
+        except (TypeError, ValueError):
+            return
+        if pk is None or (isinstance(pk, float) and pk != pk) or unit is None or fac != fac or fac <= 0:
+            return
+        key = (pk, H.unaccent(str(unit)).lower().strip())
+        if key[1] and key not in rows:
+            rows[key] = (fac, H.norm(str(unit)), src)
+
+    key_of, code_key, names = {}, {}, {}
+    for df in (lines, purchases):
+        if df is None or "product_key" not in df:
+            continue
+        if "product_name" in df:
+            for n, k in zip(df["product_name"], df["product_key"]):
+                if isinstance(n, str) and k is not None:
+                    key_of.setdefault(H.name_key(n), k)
+                    names.setdefault(k, n)
+        if "product_code" in df:
+            for c, k in zip(df["product_code"], df["product_key"]):
+                if c is not None and k is not None:
+                    code_key.setdefault(str(c).strip(), k)
+
+    def pk_of(row, v):
+        for role in ("product_name", "name"):
+            if role in v and isinstance(row[v[role]], str):
+                return key_of.get(H.name_key(row[v[role]]))
+        if "product_code" in v:
+            return code_key.get(str(row[v["product_code"]]).strip())
+        return None
+
+    for n, r in RL.items():
+        v = _role_cols(r)
+        unit_col = v.get("big_unit") or v.get("unit")
+        if "factor" not in v or not unit_col:
+            continue
+        for _, row in T[n].iterrows():
+            put(pk_of(row, v), row[unit_col], pd.to_numeric(row[v["factor"]], errors="coerce"), "table")
+    for m in re.finditer(r"^\s*- (.+?): 1 (.+?) = ([\d.,]+) (.+)$", readme, re.M):
+        put(key_of.get(H.name_key(m.group(1))), m.group(2), m.group(3).replace(",", "."), "readme")
+    for df in (lines, purchases):
+        if df is not None and {"base_unit", "product_key"} <= set(df.columns):
+            for pk, bu in df.dropna(subset=["base_unit"]).drop_duplicates("product_key")[
+                    ["product_key", "base_unit"]].itertuples(index=False):
+                put(pk, bu, 1.0, "base")
+    for df in (lines, purchases):
+        if df is None or not {"product_key", "unit", "qty", "qty_base"} <= set(df.columns):
+            continue
+        d = df.dropna(subset=["product_key", "unit", "qty", "qty_base"])
+        d = d[pd.to_numeric(d["qty"], errors="coerce") > 0]
+        if not len(d):
+            continue
+        ratio = (pd.to_numeric(d["qty_base"], errors="coerce") / pd.to_numeric(d["qty"], errors="coerce")).round(6)
+        for (pk, u), fac in ratio.groupby([d["product_key"], d["unit"]]).agg(lambda s: s.mode().iloc[0]).items():
+            put(pk, u, fac, "lines")
+    for pk, n in names.items():
+        for unit, fac in H.factors_from_name(n).items():
+            put(pk, unit, fac, "name")
+    if not rows:
+        return None
+    return pd.DataFrame([{"product_key": pk, "unit": u, "factor": f, "source": s}
+                         for (pk, _), (f, u, s) in rows.items()]).sort_values(["product_key", "factor"]).reset_index(drop=True)
+
+
+def _stock(T, RL, lines, purchases=None, orders=None):
+    """K: the shop's stock, in base units, in one of three forms (stock_at reads all three):
+    - snapshot (no ts column): one row per product, qty_base = stock at the end of the last day with data
+      (README convention for 'Tồn cuối kỳ' / 'Tồn thực' reports);
+    - ledger (ts column): one row per stock movement with qty_base = the balance AFTER it (a stock card such
+      as the_kho.TonCuoi); the stock at a time is the last row of the product up to that time;
+    - lot ledger (ts column), built when the shop sells from numbered lots (a lot-sales table: order, lot,
+      quantity, quantity returned) and has no report: receipts of each lot (N) minus lot sales net of returns,
+      cumulated per product. Columns: product_key, [product_code, product_name, unit,] [ts,] qty_base."""
+    best = None
+    for n, r in RL.items():
+        v = _role_cols(r)
+        if "stock" not in v or not ({"product_name", "product_code", "name"} & set(v)):
+            continue
+        f = _frame(T[n], r, ["product_code", "product_name", "name", "base_unit", "unit", "stock", "date", "datetime"])
+        if "name" in f and "product_name" not in f:
+            f = f.rename(columns={"name": "product_name"})
+        f = f.rename(columns={"stock": "qty_base"})
+        if "base_unit" in f and "unit" not in f:
+            f = f.rename(columns={"base_unit": "unit"})
+        f["qty_base"] = pd.to_numeric(f["qty_base"], errors="coerce")
+        f = f.dropna(subset=["qty_base"])
+        if not ({"date", "datetime"} & set(f.columns)):  # a stock card's movement time may carry no role
+            dt = [c for c in T[n].columns if c not in r and pd.api.types.is_datetime64_any_dtype(T[n][c])]
+            if dt:
+                f["datetime"] = T[n].loc[f.index, dt[0]]
+        if {"date", "datetime"} & set(f.columns):
+            f["ts"] = _timestamp(f)
+            key = "product_code" if "product_code" in f else "product_name"
+            if f[key].duplicated().any() and f["ts"].notna().any():  # a stock card: balance after each movement
+                f = f.sort_values("ts", kind="stable")
+            else:
+                f = f.drop(columns="ts")
+        if len(f) and (best is None or len(f) > len(best)):
+            best = f
+    if best is None:
+        best = _lot_ledger(T, RL, lines, purchases, orders)
+        if best is None:
+            return None
+    best = _names_from_lines(best.reset_index(drop=True), lines)
+    keep = [c for c in ("product_key", "product_code", "product_name", "unit", "ts", "qty_base") if c in best]
+    return best[keep]
+
+
+def _lot_ledger(T, RL, lines, purchases, orders):
+    """Stock ledger from numbered lots: +qty of each lot on its receipt day (N), −(sold − returned) of each lot
+    sale on the order's day; qty_base = running balance per product. None without a lot-sales table."""
+    if purchases is None or not {"lot", "product_key", "ts"} <= set(purchases.columns) or orders is None:
+        return None
+    lot_tab = None
+    for n, r in RL.items():
+        v = set(r.values())
+        if "lot" in v and "order_id" in v and ({"qty", "lot_qty"} & v) and not ({"product_name", "product_code", "purchase_id"} & v):
+            lot_tab = n
+    if lot_tab is None:
+        return None
+    v = _role_cols(RL[lot_tab])
+    t = T[lot_tab]
+    qty_col = v.get("lot_qty") or v["qty"]
+    sales = pd.DataFrame({"lot": t[v["lot"]].astype(str).str.strip(), "order_id": t[v["order_id"]].astype(str).str.strip(),
+                          "qty": pd.to_numeric(t[qty_col], errors="coerce").fillna(0)})
+    sales["ret"] = pd.to_numeric(t[v["returned_qty"]], errors="coerce").fillna(0) if "returned_qty" in v else 0.0
+    lot_product = dict(zip(purchases["lot"].dropna().astype(str).str.strip(), purchases.loc[purchases["lot"].notna(), "product_key"]))
+    order_ts = dict(zip(orders["order_id"].astype(str), orders["ts"]))
+    sales["product_key"] = sales["lot"].map(lot_product)
+    sales["ts"] = sales["order_id"].map(order_ts)
+    sales = sales.dropna(subset=["product_key", "ts"])
+    out_rows = pd.DataFrame({"product_key": sales["product_key"], "ts": sales["ts"], "delta": -(sales["qty"] - sales["ret"])})
+    qcol = "qty_base" if "qty_base" in purchases else "qty"
+    rec = purchases[~purchases["cancelled"].fillna(False).astype(bool)] if "cancelled" in purchases else purchases
+    in_rows = pd.DataFrame({"product_key": rec["product_key"], "ts": rec["ts"],
+                            "delta": pd.to_numeric(rec[qcol], errors="coerce").fillna(0)}).dropna(subset=["product_key", "ts"])
+    led = pd.concat([in_rows, out_rows]).sort_values("ts", kind="stable").reset_index(drop=True)
+    led["qty_base"] = led.groupby("product_key")["delta"].cumsum()
+    if "product_name" in purchases:
+        names = dict(zip(purchases["product_key"], purchases["product_name"]))
+        led["product_name"] = led["product_key"].map(names)
+    return led.drop(columns="delta")
 
 
 def _model_groups(models):
@@ -361,7 +519,13 @@ def _names_from_lines(df, lines):
         return df
     if "product_code" not in df or lines is None or "product_code" not in lines:
         if "product_name" in df and "product_key" not in df:
-            df["product_key"] = df["product_name"].map(lambda v: H.name_key(v) if isinstance(v, str) else None)
+            by_name = {}
+            if lines is not None and {"product_name", "product_key"} <= set(lines.columns):
+                for n, k in zip(lines["product_name"], lines["product_key"]):  # the lines' key (a code when
+                    if isinstance(n, str) and k is not None:                 # the shop has codes) by name
+                        by_name.setdefault(H.name_key(n), k)
+            df["product_key"] = df["product_name"].map(
+                lambda v: by_name.get(H.name_key(v), H.name_key(v)) if isinstance(v, str) else None)
         return df
     cols = [c for c in ("product_name", "product_key", "group") if c in lines]
     ref = lines.dropna(subset=["product_code"]).drop_duplicates("product_code").set_index("product_code")[cols]

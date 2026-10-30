@@ -55,7 +55,7 @@ if job.get("semantic"):
 L, O, X, P, N = S.get("lines"), S.get("orders"), S.get("extras"), S.get("payments"), S.get("purchases")
 g = {"T": T, "CAL": CAL, "AS_OF": AS_OF, "H": H, "pd": pd, "np": np, "L": L, "O": O, "X": X, "P": P, "N": N,
      "PR": S.get("prices"), "D": S.get("deliveries"), "R": S.get("repairs"),
-     "G": S.get("installments")}
+     "G": S.get("installments"), "K": S.get("stock"), "U": S.get("conversions")}
 try:
     exec(compile(job["code"], "<agent>", "exec"), g)
 except KeyError:

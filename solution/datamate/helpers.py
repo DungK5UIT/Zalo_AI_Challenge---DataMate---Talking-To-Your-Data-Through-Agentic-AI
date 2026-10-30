@@ -386,3 +386,83 @@ def shift_mask(ts, shift):
     """Rulebook shifts by order time: "morning" (ca sáng) 06:00-13:59, "afternoon" (ca chiều) 14:00-21:59."""
     h = pd.to_datetime(ts).dt.hour
     return h.between(6, 13) if shift == "morning" else h.between(14, 21)
+
+
+# ---- stock (rulebook §5) ----
+_COUNT_UNITS = "hop|thung|loc|vi|tui|goi|cay|cuon|bo|set|ket|bich|hu|lo|chai|xe|bao|kien|vien|cai|ong|mieng|lon|tuyp|tube|chiec|qua|trai"
+_MEASURE_UNITS = {"ml", "mg", "g", "gr", "gam", "kg", "l", "lit", "m", "cm", "mm", "mcg", "iu", "yard"}
+_NAME_PACK = re.compile(r"\b(%s) (\d+) ([a-z]+)(?: x (\d+) ?([a-z]+))?" % _COUNT_UNITS)
+
+
+def factors_from_name(name):
+    """Pack sizes written in a product name: "hộp 3 vỉ x 10 viên" -> {"vi": 10, "hop": 30}; "hộp 24 gói" ->
+    {"hop": 24}; "lốc 10 lọ x 10ml" -> {"loc": 10} (a measure such as 10ml is not a count). Keys unaccented."""
+    out = {}
+    if not isinstance(name, str):
+        return out
+    u = unaccent(name).lower()
+    for m in _NAME_PACK.finditer(u):
+        big, n1, mid, n2, small = m.group(1), int(m.group(2)), m.group(3), m.group(4), m.group(5)
+        if mid in _MEASURE_UNITS:
+            continue
+        if n2 and small and small not in _MEASURE_UNITS:
+            out.setdefault(mid, int(n2))
+            out.setdefault(big, n1 * int(n2))
+        else:
+            out.setdefault(big, n1)
+    return out
+
+
+def unit_factor(U, product_key, unit):
+    """Base units in one `unit` of the product (U = conversion table: product_key, unit, factor), 1.0 for the
+    base unit, None when unknown. Unit spelling: accents and case ignored."""
+    if unit is None:
+        return None
+    want = unaccent(str(unit)).lower().strip()
+    if U is not None and len(U):
+        rows = U[(U["product_key"] == product_key)]
+        hit = rows[rows["unit"].map(lambda v: unaccent(str(v)).lower().strip()) == want]
+        if len(hit):
+            return float(hit["factor"].iloc[0])
+    return None
+
+
+def split_units(qty_base, factor):
+    """[whole big units, remaining base units] (rulebook §5 "tồn theo đơn vị lớn"): split_units(97, 6) -> [16, 1]."""
+    if factor is None or not factor:
+        return None
+    whole = int(qty_base // factor)
+    rem = qty_base - whole * factor
+    rem = int(round(rem)) if abs(rem - round(rem)) < 1e-9 else round(float(rem), 2)
+    return [whole, rem]
+
+
+def _qty_in(df, product_key, end, after):
+    if df is None or "product_key" not in df or "ts" not in df:
+        return 0.0
+    m = df["product_key"] == product_key
+    if "cancelled" in df:
+        m &= ~df["cancelled"].fillna(False).astype(bool)
+    if "counts" in df:
+        m &= df["counts"].fillna(False).astype(bool)
+    m &= (df["ts"] >= end) if after else (df["ts"] < end)
+    col = "qty_base" if "qty_base" in df else "qty"
+    return float(pd.to_numeric(df.loc[m, col], errors="coerce").fillna(0).sum())
+
+
+def stock_at(L, N, product_key, day, K=None):
+    """Stock of one product at the END of `day`, in base units (rulebook §5). K is the shop's stock table:
+    a snapshot (one row per product, stock at the end of the last day with data: that value minus purchases
+    received after the day plus quantities sold after it) or a ledger (ts column, qty_base = balance after
+    each movement: the last row up to the end of the day). Without K: purchases received up to the day (slip
+    date, cancelled slips left out) minus quantities sold up to it (orders that count: not cancelled, not
+    returned)."""
+    end = _ts(day).normalize() + DAY
+    if K is not None and "product_key" in K and (K["product_key"] == product_key).any():
+        rows = K[K["product_key"] == product_key]
+        if "ts" in K:  # a ledger: the balance after the last movement up to the end of the day
+            rows = rows[rows["ts"] < end]
+            return float(rows["qty_base"].iloc[-1]) if len(rows) else 0.0
+        rep = float(rows["qty_base"].iloc[0])
+        return rep - _qty_in(N, product_key, end, True) + _qty_in(L, product_key, end, True)
+    return _qty_in(N, product_key, end, False) - _qty_in(L, product_key, end, False)

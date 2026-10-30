@@ -42,6 +42,15 @@ below is how the reference answer was computed, so apply it literally.
      H.debt_at / H.debt_flows with O and P already include them (P.kind 'repay' = later repayments).
   PR: selling-price history: product_code, product_name, ts (day the price starts), price (per base unit),
      old_price; a price applies from its ts until the next change of the same product. None when absent.
+  K: the shop's stock in base units: a snapshot (one row per product: qty_base = stock at the END of the LAST
+     day with data, not today) or a ledger (a ts column: one row per movement, qty_base = balance after it).
+     None when the shop has no stock table and no lots. Always read it through H.stock_at.
+  U: unit conversions: product_key, unit, factor (base units in one `unit`; the base unit has factor 1).
+     Stock questions (§5): s = H.stock_at(L, N, product_key, day, K) is the stock at the end of `day` in base
+     units (uses K when present, else purchases minus sales). "còn bao nhiêu <unit>": int(s // f) with
+     f = H.unit_factor(U, product_key, "<unit>"); "mấy <big> chẵn, mấy <base> lẻ": H.split_units(s, f) ->
+     [whole, remainder]. Stock value = sum over products of s × the catalog cost per base unit. Never sum K
+     as if it were today's stock when purchases or sales happened after today.
   R: repair shops (vehicle repair book): one row per slip = one vehicle visit: ts, model (one name per model:
      case and abbreviations merged), plate, jobs (all jobs of the slip, as written), mechanic (full name),
      amount (whole slip), warranty (True = free warranty return visit), paid (amount > 0). Revenue = amount of
@@ -70,6 +79,9 @@ below is how the reference answer was computed, so apply it literally.
   H.name_key(s) -> comparable form of a name.
   H.purchase_spend(N, period), H.avg_purchase_price(N, product_key, period); H.shift_mask(ts, "morning" /
   "afternoon") -> bool mask of the rulebook shifts.
+  H.stock_at(L, N, product_key, day, K) -> stock at the end of `day` in base units (§5); H.unit_factor(U,
+  product_key, unit) -> base units per `unit` (None if unknown); H.split_units(qty_base, factor) -> [whole
+  units, remaining base units].
   H.order_status(series) -> "cancelled" / "returned" / "ok" for status values written any way
   ("Không giao được" = cancelled, "Hoàn trả" = returned), H.is_sale(series) -> bool mask of "ok" orders.
 - `pd`, `np`.

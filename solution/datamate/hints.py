@@ -147,6 +147,16 @@ def time_hints(question):
 
 
 _TOPICS = [
+    (r"ton kho|trong kho|kho con|con ton|het hang|ton cuoi|hang ton|gia tri (hang )?ton|"
+     r"con (lai |ton )?(bao nhieu|bn|bnhiu|may|nhieu) (lon|hop|cai|vien|chai|thung|cay|cuon|goi|kg|tui|bao|bich|vi|ong|"
+     r"chiec|bo|san pham|mat hang|hang|thanh|tam|met|m|binh|lo|tuyp|xe|phan|dia|to|con|ly|ke|mieng)\b|"
+     r"(hop|thung|vi|loc|cay|cuon|xe|bao|tui|goi|bo) (chan|nguyen)\b",
+     "Stock (rulebook §5): s = H.stock_at(L, N, product_key, day, K) = stock in base units at the END of the day "
+     "(K = report at the end of the last data day, adjusted for purchases / sales after the day; without K: "
+     "purchases minus sales). 'còn bao nhiêu <unit>' = int(s // H.unit_factor(U, product_key, '<unit>')); "
+     "'mấy <big> chẵn, mấy <base> lẻ' = H.split_units(s, H.unit_factor(U, product_key, '<big>')) as a list. "
+     "Stock value = s × the catalog cost per base unit, summed over products with s > 0. Out-of-stock at the "
+     "end of a day = s == 0 for goods bought for resale."),
     (r"cong no|con no|ghi no|tra no|thu no|mua chiu|no them|dang no|no bao|khach no|so no|no qua han|"
      r"tra bot|mua thieu|ban thieu|thieu tien|con thieu|tuoi no",
      "Debt (rulebook §4): call H.debt_at(O, P, day) or H.debt_flows(O, P, period) with the FULL O and P (never "

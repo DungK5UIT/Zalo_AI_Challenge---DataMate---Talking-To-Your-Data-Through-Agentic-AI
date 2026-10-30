@@ -339,3 +339,13 @@ v8_p21p22_6of12: +0.612 (≈ 735 đúng / 123 sai / 142 abstain). CV↔LB cùng 
   `H.split_units(s, f)`; N có `qty_base`; bảng phụ ghi theo tên lấy product_key của L (biz_124 N/K trước đây không nối).
 - **Oracle train: 52/53 câu tồn kho tái lập đúng từ helper** (câu còn lại chỉ do regex tách câu của oracle). Prompt + gợi ý
   trỏ câu tồn kho vào helper; chưa đo trên model (job Colab tiếp theo chạy đủ sửa + caps + card).
+
+### E1.1 đo trên 27B (30/10, job dm-h27, hard 226 + control 200, 6@3 + select split + lone, code trước tồn kho/card)
+| run | ALL (426) | hard (226) | control (200) | ghi chú |
+|---|---|---|---|---|
+| h0_27b (baseline code 30/10 sáng) | **+0.840** (383/18/25) | +0.699 (183/18/25) | +1.000 | ca sáng/chiều 22/22 (trước đây toàn 0), gated zero 0.917 |
+| h1_27b_verify (verify mọi mẫu bị cổng chặn) | +0.793 | +0.624 | +0.985 | Δ **−0.047 ± 0.018** (8 thắng / 23 thua), control 1 câu đúng→sai |
+- Vì sao thua: 379 lượt verify / 427 câu, 72 sửa được giữ; phần lớn ở nhóm **U-missed** (−0.30): mẫu phán "unanswerable" bị
+  cổng chặn ⇒ verify "sửa" thành một con số ⇒ sai. Nhóm code lỗi +0.06 (5/3), hiệu ứng tăng giá +0.125 (2/1). Thời gian +25%.
+- Quyết định: KHÔNG bật verify ở dạng này. Thu hẹp (`VERIFY_REASONS`: chỉ 0 / rỗng / tỉ lệ ngoài khoảng / code lỗi, không
+  đụng phán quyết unanswerable) và đo lại trong job dm-h27c (h6) cùng với tồn kho + caps + card.

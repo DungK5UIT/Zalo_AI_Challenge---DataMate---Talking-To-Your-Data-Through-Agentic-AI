@@ -64,6 +64,7 @@
 | **v19_ref27b_fix** (submissions/) — tham chiếu >15B | hard set 426: **+0.967** (h10; h9 +0.951, +0.016 ± 0.012, control 0 đúng→sai) | chưa nộp | Code 3eff080. 22 câu khác v18: 8 sửa đúng dự kiến (dev_001 true, dev_002 35.1, dev_003 top3, dev_004 ngày 31/05 + hàng ế 6, dev_014 bảo hành 5, dev_008 unanswerable); 4 câu thành abstain (bảng nợ, phiếu chia theo tên cột); dev_004 hạn nợ 152→1015 nhiễu |
 | **v19b_ref27b_revote** (submissions/) — **NÊN NỘP** (thay v19), tham chiếu >15B | = v19 | chưa nộp | v19 + 3 câu abstain bảng nợ/hoa hồng bỏ phiếu lại với khoá bảng bỏ tên cột (1d2d2e1, scripts/revote.py): 998 trả lời / 2 abstain |
 | **v20_ref27b_unsold** (submissions/) — tham chiếu >15B | hard set 426: **+0.969** (h11; so h10 +0.002 ± 0.011, 4/4, control 0 đúng→sai) | chưa nộp | Code 0f1ced1 + revote. 13 câu khác v19b: 8 đúng theo bảng (2 lãi gộp dev_006, gạch đã chở 39, hạn nợ 152, lượt xe thứ 3 = 14, 2 list đồng thuận 6/6), 2 theo luật hàng ế (5, 4), 3 lùi do phiếu chia (ví/tiền mặt 'lần nượt' → hiệu; hạn nợ 2444; voucher 4 cách) → hint, chạy lại ở v21 |
+| **v21_ref27b_hints** (submissions/) — **NÊN NỘP** (thay v19b), tham chiếu >15B | = v20 (+0.969) | chưa nộp | v20 + 5 hint generic (hạn nợ as-of, voucher, 'xi ô đi' = COD, 'lần nượt', M/YY = tháng; selector tin hint thời gian), chạy lại 4 shop (dev_003/004/013 282 câu, dev_006 111, dev_013 57: mỗi lần chỉ đổi đúng câu nhắm tới). 10 câu khác v19b, đều soi bảng; 999 trả lời / 1 abstain |
 | **v16_ref27b_stock** (submissions/) — **ĐÃ NỘP, tham chiếu >15B** | hard set 426: **+0.939** (h0 +0.840) | **+0.802** (ước +0.80–0.83; +0.005 vs v15) | Chạy lại toàn bộ public (2 shard, 27B, 6@3 + select split + lone + `--caps`, code 2287bce): 990 trả lời / 10 abstain; trùng v15 961/1000, khác 37 (13 số→số, 5 abstain→số, 4 số→abstain, 1 số→unanswerable do luật năng lực: dev_004 không ghi lý do huỷ). Gồm lớp tồn kho K/U, qty_base nhập theo U, luật năng lực, giờ trong ngày, tên NV, hạng khách |
 | **v15_ref27b_fixes** (submissions/) — **ĐÃ NỘP, tham chiếu >15B** | — | **+0.797** (+0.016 vs ref_q38_27b) | = ref_q38_27b, chỉ thay 16 câu thuộc 5 sửa đọc dữ liệu (size_label, base_unit §10, tên Bắc/Nam, model_line §6, luật unanswerable) ⇒ +16 điểm trên 16 câu: mọi câu đổi đều đúng. Xác nhận hướng "tìm lỗi đọc dữ liệu im lặng" |
 | **v14_s14_distilled** (submissions/) — **ĐÃ NỘP, hợp lệ ≤15B** | holdout 10 shop **+0.904** (14B gốc +0.838) | **+0.669** (≈ 787 đúng / 119 sai, precision 87%) | Qwen3-14B LoRA chưng cất từ 27B (1749 code đúng trên train). 906 trả lời. Ước trước khi nộp +0.67 ± 0.03 (theo độ trùng với q38) ⇒ phép ước khớp. Bản ≤15B tốt nhất hiện tại |
@@ -517,3 +518,15 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
 - Chạy lại chỉ các shop bị ảnh hưởng (282 câu dev_003/004/013 = dm-pub21r; 111 câu dev_006 = dm-pub21s) → v21 = v20 ghi đè bằng kết quả mới.
 - Học sinh 14B: job dm-s14d (adapter s14c + code mới, gộp LoRA trên Colab rồi chạy public + bộ khó, 1 job); lần 1 chết vì torchao 0.10
   (peft đòi ≥ 0.16) → gỡ torchao trước khi gộp, chạy lại 20:47.
+
+### v21_ref27b_hints (30/10 21:20, jobs dm-pub21r/s/t, code b35cab7 → 94ddd9c → 619f4d0)
+- `submissions/v21_ref27b_hints.jsonl` + `_description.txt` + `_short.txt` = v20 ghi đè bằng 3 run chạy lại (`revote.py pub21_t pub21_s pub21_r pub20_0 pub20_1`).
+- Chạy lại dev_003/004/013 (282 câu, ~3 đơn vị): 5 câu đổi — 3 câu nhắm tới về đúng với 6/6 (ví/tiền mặt list, hạn nợ 145, voucher 5.880.000),
+  câu hạn nợ thứ ba 2219→164 (6/6, cùng quy ước đơn đặt ≤ hôm nay), và 1 câu LÙI: "5/26 tiệm thu phí ship" 4.825.000→200.000 vì selector (3-3)
+  chọn chương trình đọc "5/26" là ngày 26/5, cãi lại hint H.month(2026, 5).
+- Sửa generic (619f4d0): hint thời gian ghi rõ "M/YY = THÁNG, ngày viết D/M nên ngày sẽ là 26/5; không bao giờ là ngày"; prompt selector:
+  "hint thời gian là chuẩn, chương trình dùng kỳ khác là sai". Chạy lại dev_013 (57 câu): đúng 1 câu đổi → 4.825.000 (6/6).
+- Chạy lại dev_006 (111 câu, hint 'xi ô đi' = COD): đúng 1 câu đổi → [12.361.000, 30.121.300] (bảng: cod 12.361.000, transfer 89.669.000).
+- Kết quả: 10 câu khác v19b (v20 là 13; 3 câu lùi đã hết), 999 trả lời / 1 abstain. Mỗi run chạy lại chỉ đổi đúng câu nhắm tới ⇒ 27B ổn định
+  theo mẫu (110/111 và 56/57 trùng), hint là đòn bẩy đáng tin.
+- Colab: 29.6 đơn vị lúc 21:05; đang chạy dm-s14d (học sinh 14B gộp LoRA 14,77B tham số, public rồi bộ khó).

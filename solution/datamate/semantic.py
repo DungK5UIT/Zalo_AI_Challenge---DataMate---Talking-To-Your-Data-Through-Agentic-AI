@@ -454,10 +454,10 @@ def _lot_sales(T, RL):
     """Lot sales table (lot, order_id, qty, ret): what was sold from each lot per order and what came back."""
     for n, r in RL.items():
         v = set(r.values())
-        if "lot" in v and "order_id" in v and ({"qty", "lot_qty"} & v) and not ({"product_name", "product_code", "purchase_id"} & v):
+        if "lot" in v and "order_id" in v and ({"qty", "lot_qty", "qty_base"} & v) and not ({"product_name", "product_code", "purchase_id"} & v):
             vc = _role_cols(r)
             t = T[n]
-            qty_col = vc.get("lot_qty") or vc["qty"]
+            qty_col = vc.get("lot_qty") or vc.get("qty_base") or vc["qty"]
             s = pd.DataFrame({"lot": t[vc["lot"]].astype(str).str.strip(), "order_id": t[vc["order_id"]].astype(str).str.strip(),
                               "qty": pd.to_numeric(t[qty_col], errors="coerce").fillna(0)})
             s["ret"] = pd.to_numeric(t[vc["returned_qty"]], errors="coerce").fillna(0) if "returned_qty" in vc else 0.0
@@ -530,16 +530,23 @@ def _expenses(T, RL):
     """E: the expense book (sổ chi phí): ts, amount, group, note. None without an expense column."""
     for n, r in RL.items():
         v = _role_cols(r)
-        if "expense" not in v or "product_name" in v or "qty" in v:
-            continue
-        date_col = v.get("date") or v.get("datetime")
-        if date_col is None:
-            continue
         t = T[n]
-        E = pd.DataFrame({"ts": pd.to_datetime(t[date_col], errors="coerce"), "amount": pd.to_numeric(t[v["expense"]], errors="coerce")})
-        for name in ("group", "note"):
-            if name in v:
-                E[name] = t[v[name]]
+        keys = {R._key(c): c for c in t.columns if not str(c).endswith("__raw")}
+        by_name = bool(re.search(r"chi ?phi", _tname(n).replace("_", " "), re.I))
+        if ("expense" not in v and not by_name) or "product_name" in v or "qty" in v or "order_id" in v:
+            continue
+        amount = v.get("expense") or v.get("amount") or next((keys[k] for k in ("tienchi", "sotienchi", "sotien", "thanhtien", "tien") if k in keys), None)
+        date_col = v.get("date") or v.get("datetime") or next(
+            (c for c in t.columns if not str(c).endswith("__raw") and pd.api.types.is_datetime64_any_dtype(t[c])), None)
+        if amount is None or date_col is None:
+            continue
+        E = pd.DataFrame({"ts": pd.to_datetime(t[date_col], errors="coerce"), "amount": pd.to_numeric(t[amount], errors="coerce")})
+        group = v.get("group") or next((keys[k] for k in ("muc", "nhom", "loai", "khoan", "hangmuc") if k in keys), None)
+        if group is not None:
+            E["group"] = t[group]
+        note = v.get("note") or next((keys[k] for k in ("ghichu", "luuy", "noidung") if k in keys), None)
+        if note is not None:
+            E["note"] = t[note]
         return E.dropna(subset=["ts", "amount"]).reset_index(drop=True)
     return None
 
@@ -549,19 +556,9 @@ def _lot_ledger(T, RL, lines, purchases, orders):
     sale on the order's day; qty_base = running balance per product. None without a lot-sales table."""
     if purchases is None or not {"lot", "product_key", "ts"} <= set(purchases.columns) or orders is None:
         return None
-    lot_tab = None
-    for n, r in RL.items():
-        v = set(r.values())
-        if "lot" in v and "order_id" in v and ({"qty", "lot_qty"} & v) and not ({"product_name", "product_code", "purchase_id"} & v):
-            lot_tab = n
-    if lot_tab is None:
+    sales = _lot_sales(T, RL)
+    if sales is None:
         return None
-    v = _role_cols(RL[lot_tab])
-    t = T[lot_tab]
-    qty_col = v.get("lot_qty") or v["qty"]
-    sales = pd.DataFrame({"lot": t[v["lot"]].astype(str).str.strip(), "order_id": t[v["order_id"]].astype(str).str.strip(),
-                          "qty": pd.to_numeric(t[qty_col], errors="coerce").fillna(0)})
-    sales["ret"] = pd.to_numeric(t[v["returned_qty"]], errors="coerce").fillna(0) if "returned_qty" in v else 0.0
     lot_product = dict(zip(purchases["lot"].dropna().astype(str).str.strip(), purchases.loc[purchases["lot"].notna(), "product_key"]))
     order_ts = dict(zip(orders["order_id"].astype(str), orders["ts"]))
     sales["product_key"] = sales["lot"].map(lot_product)

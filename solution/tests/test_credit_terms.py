@@ -17,7 +17,7 @@ def test_credit_book_joins_due_date_and_term_days_onto_orders():
     assert pd.isna(O.loc["HD1", "due_date"]) and O.loc["HD2", "due_date"] == pd.Timestamp("2025-02-02")
     assert O.loc["HD2", "term_days"] == 30
     caps, _ = card.build(S, T, readme)
-    assert caps["debt"][0] is True
+    assert caps["debt"][0] is False  # due dates without amounts are not debt records
 
 
 def test_without_a_credit_book_orders_are_unchanged():

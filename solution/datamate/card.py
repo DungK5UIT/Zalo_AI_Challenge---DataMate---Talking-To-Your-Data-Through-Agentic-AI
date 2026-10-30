@@ -89,7 +89,7 @@ def capabilities(S, T, readme=""):
     put("supplier", (N is not None and _share(N, "supplier") > 0) or "supplier" in all_roles,
         "suppliers recorded" if ((N is not None and _share(N, "supplier") > 0) or "supplier" in all_roles) else "no supplier")
     has_debt = (P is not None and len(P) > 0) or _share(O, "debt") > 0 or _share(O, "paid") > 0 or "debt" in all_roles \
-        or "paid" in all_roles or _share(O, "due_date") > 0
+        or "paid" in all_roles  # credit terms (due_date) alone are not debt amounts
     if not has_debt and (st.get("payments", "").startswith("error") or st.get("credit_books", "").startswith("error")):
         has_debt, note = True, "payment / debt table present but could not be read"
     else:

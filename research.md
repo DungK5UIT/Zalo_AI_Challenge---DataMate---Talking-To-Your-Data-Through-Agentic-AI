@@ -59,6 +59,7 @@
 | **v5_audit_3v** (submissions/) — **ĐÃ NỘP** | train seed 23 mới (abde582) @3 **+0.700** (117/12/21) | **+0.419** (≈ 612 đúng / 193 sai, precision 76%) | public p16 (abde582, RTX PRO 6000 bf16) @3: **805 trả lời** / 195. So v4: đổi đáp án nhiều nhất ở dev_014 (16), dev_012 (14) — đúng các shop vừa dựng bảng; trả lời thêm dev_011 +8, dev_014 +9, dev_012 +6, dev_006 +6 |
 | **v6_fixes_3v** (submissions/) — đề xuất nộp | train seed 31 mới, chạy lại mẫu nợ @3 **+0.727** (117/8/25), @1 +0.793 | — | p18 (ea70278) 804 câu + p19 (dev_008, nợ trong ghi chú) + p20 (97 câu: sổ nợ/sổ góp dev_014, lãi gộp, lô); mẫu gọi debt/installments_at chạy lại với helper cuối (3219284); 13 unanswerable "không ghi". @3 **833 trả lời** / 167. So v5: 84 đổi đáp án, 69 thêm, 41 bỏ |
 | **ref_q38_27b** (submissions/) — **ĐÃ NỘP, tham chiếu >15B** | — (chưa chạy train) | **+0.781** (≈ 880 đúng / 99 sai, precision 90%) | Pipeline v11, model Qwen3.8-27B FP8: 979 trả lời / 21 abstain. Không dùng làm bản cuối (Rule 2: ≤15B) |
+| **v17_ref27b_audit** (submissions/) — **ĐỀ XUẤT NỘP, tham chiếu >15B** | hard set 426: **+0.951** (h7 +0.939) | ước +0.82–0.85 | Chạy lại toàn bộ public (2 shard + chạy lại dev_003 sau sửa hint lãi gộp, 27B, 6@3 + select split + lone + `--caps`, code 75dd20d): 989 trả lời / 11 abstain; trùng v16 926/1000, khác 71 (29 số→số, 16 %→%, 5 list, 4 abstain→số, 4 số→abstain…). Gồm 11 lỗ hổng đọc dữ liệu vá sau khi rà README 14 shop public: L.fee, hệ số chữ/dây chuyền, bó, nhóm hàng từ tên, khách mang trả, thu máy cũ, LOT, W, E, hạn nợ, giảm giá đơn |
 | **v16_ref27b_stock** (submissions/) — **ĐÃ NỘP, tham chiếu >15B** | hard set 426: **+0.939** (h0 +0.840) | **+0.802** (ước +0.80–0.83; +0.005 vs v15) | Chạy lại toàn bộ public (2 shard, 27B, 6@3 + select split + lone + `--caps`, code 2287bce): 990 trả lời / 10 abstain; trùng v15 961/1000, khác 37 (13 số→số, 5 abstain→số, 4 số→abstain, 1 số→unanswerable do luật năng lực: dev_004 không ghi lý do huỷ). Gồm lớp tồn kho K/U, qty_base nhập theo U, luật năng lực, giờ trong ngày, tên NV, hạng khách |
 | **v15_ref27b_fixes** (submissions/) — **ĐÃ NỘP, tham chiếu >15B** | — | **+0.797** (+0.016 vs ref_q38_27b) | = ref_q38_27b, chỉ thay 16 câu thuộc 5 sửa đọc dữ liệu (size_label, base_unit §10, tên Bắc/Nam, model_line §6, luật unanswerable) ⇒ +16 điểm trên 16 câu: mọi câu đổi đều đúng. Xác nhận hướng "tìm lỗi đọc dữ liệu im lặng" |
 | **v14_s14_distilled** (submissions/) — **ĐÃ NỘP, hợp lệ ≤15B** | holdout 10 shop **+0.904** (14B gốc +0.838) | **+0.669** (≈ 787 đúng / 119 sai, precision 87%) | Qwen3-14B LoRA chưng cất từ 27B (1749 code đúng trên train). 906 trả lời. Ước trước khi nộp +0.67 ± 0.03 (theo độ trùng với q38) ⇒ phép ước khớp. Bản ≤15B tốt nhất hiện tại |
@@ -444,3 +445,13 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
   không nhận ra (cột "So tien") ⇒ lãi ròng thiếu 73M (câu control); hạn nợ (due_date) bị coi là có công nợ ⇒ biz_117 trả lời câu unanswerable.
 - h9 trong nhiễu so với h7 (train không có các đặc thù shop public), không mất gì ⇒ dùng để chạy public: jobs dm-pub17a/b → v17.
 - 14B s14c: hard +0.704 (ghi để đó).
+
+### v17_ref27b_audit (30/10 17:55, jobs dm-pub17a/b + dm-pub17d3)
+- `submissions/v17_ref27b_audit.jsonl` + `_description.txt` + `_short.txt`; gộp bằng `scripts/merge_submission.py` từ `runs/pub17_d3`
+  (dev_003 chạy lại sau sửa hint), `runs/pub17_0`, `runs/pub17_1`.
+- 71 câu khác v16, tập trung ở shop đã vá: dev_014 23 (đơn trả "khách mang trả", thu máy cũ, W), dev_004 11 (bó: ống PVC 41→77, 69→123;
+  nhóm điện; "ca sáng th 5/25" = 946,996,800 — v16 đọc nhầm "th 5" là thứ 5), dev_013 10 (bịm theo bịch sau quy đổi "1 thùng = 4 bịch"),
+  dev_011 8, dev_006 5 (LOT), dev_005 3 (hệ số dây chuyền: hiệu ứng tăng giá Tiffy Dey), dev_008 2 (≥N đơn 15→14, 14→13 không tính phí).
+- Hồi quy đã bắt và sửa trước khi gộp: "lãi gộp" bị trừ chi phí khi shop có sổ E (dev_003) → hint tách rõ lãi gộp / lãi ròng (75dd20d),
+  chạy lại 129 câu dev_003: 2 câu đổi (lãi gộp về 164,406,262 = v16; 1 câu abstain→list).
+- Còn thấy: selector bỏ phiếu khi đa số 4/6 (dev_007 ngày doanh thu cao nhất, dev_013 voucher) — chưa đo, để sau.

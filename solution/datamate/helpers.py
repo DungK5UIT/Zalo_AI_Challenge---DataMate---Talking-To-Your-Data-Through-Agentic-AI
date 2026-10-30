@@ -543,15 +543,51 @@ _GROUP_RULES = [  # building-materials shops (README names the groups; the catal
 ]
 
 
-def group_from_name(name):
-    """Product group of a building-materials item from its name ("Dây điện Cadivi CV 1.5" -> "điện"), None when
-    no rule fits. Checked against the catalogs of the training shops of this trade (60 names, 10 groups)."""
+_CAFE_RULES = [  # cafés (the training cafés' catalogs: matcha latte is 'trà', latte is 'cà phê')
+    ("topping", r"^topping\b"),
+    ("bánh", r"^bánh\b"),
+    ("trà sữa", r"trà sữa|sữa tươi trân châu|hồng trà|ô long sữa|trân châu đường đen"),
+    ("sinh tố", r"^sinh tố\b"),
+    ("nước ép", r"^nước ép\b"),
+    ("soda", r"^soda\b"),
+    ("đá xay", r"^đá xay\b"),
+    ("trà", r"^trà\b|matcha|^hồng trà"),
+    ("cà phê", r"cà phê|cafe|coffee|cappuccino|latte|espresso|bạc xỉu|cold brew|americano|mocha"),
+]
+_GROUP_DOMAINS = [("building materials", _GROUP_RULES), ("café", _CAFE_RULES)]
+
+
+def _group_by(rules, name):
     if not isinstance(name, str):
         return None
     s = name.lower()
-    for g, pat in _GROUP_RULES:
+    for g, pat in rules:
         if re.search(pat, s):
             return g
+    return None
+
+
+def group_from_name(name, domain=None):
+    """Product group of an item from its name ("Dây điện Cadivi CV 1.5" -> "điện", "Matcha latte (M)" -> "trà"),
+    None when no rule fits. Rule sets per trade, checked against the catalogs of the training shops of that
+    trade (building materials 60/60, cafés 3 shops)."""
+    for d, rules in _GROUP_DOMAINS:
+        if domain in (None, d):
+            g = _group_by(rules, name)
+            if g is not None:
+                return g
+    return None
+
+
+def group_domain(names, min_cover=0.9):
+    """(trade, {name: group}) of the rule set that covers at least `min_cover` of the product names, else None."""
+    names = [n for n in names if isinstance(n, str) and n.strip()]
+    if not names:
+        return None
+    for d, rules in _GROUP_DOMAINS:
+        g = {n: _group_by(rules, n) for n in names}
+        if sum(v is not None for v in g.values()) >= min_cover * len(names):
+            return d, g
     return None
 
 

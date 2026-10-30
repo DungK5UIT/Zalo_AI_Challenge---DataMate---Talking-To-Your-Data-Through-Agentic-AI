@@ -1077,20 +1077,17 @@ _GROUP_WORDS = re.compile(r"cát đá|gạch|sắt thép|xi măng|\bđiện\b|\b
 
 
 def _group_from_names(f, readme, status):
-    """A building-materials book whose README speaks of product groups (nhóm cát đá, gạch, sắt thép, xi măng...)
-    but whose lists have no group column: the group is read from the product name (H.group_from_name) when the
-    rules cover at least 90% of the products; status["group"] says so."""
+    """A book whose lists have no group column: the group is read from the product name (H.group_domain: the
+    trade's rule set that covers at least 90% of the products - building materials, cafés); status["group"]
+    says so."""
     if "product_name" not in f or ("group" in f and f["group"].notna().any()):
         return f
-    named = {g for line in str(readme).lower().splitlines() if "nhóm" in line for g in _GROUP_WORDS.findall(line)}
-    if len(named) < 2:  # the README must speak of these groups ("nhóm cát đá, gạch, sắt thép, xi măng")
+    found = H.group_domain(f["product_name"].dropna().unique())
+    if found is None:
         return f
-    names = f["product_name"].dropna().unique()
-    g = {n: H.group_from_name(n) for n in names}
-    if not names.size or sum(v is not None for v in g.values()) < 0.9 * names.size:
-        return f
+    domain, g = found
     f["group"] = f["product_name"].map(g)
-    status["group"] = "from product names (README names the groups, the lists have no group column)"
+    status["group"] = f"from product names ({domain} rules; the lists have no group column)"
     return f
 
 

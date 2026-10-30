@@ -13,7 +13,8 @@ def test_readme_bundles_and_group_from_name():
                     ("Máy bơm nước Panasonic GP-129JXK 125W", "ống nước"), ("Nước khoáng Lavie 19L", "gas & nước"),
                     ("Đá 1x2", "cát đá"), ("Ngói Đồng Nai 22 viên/m2", "gạch"), ("Tôn lạnh Hoa Sen 0.4mm", "sắt thép"),
                     ("Chống thấm Kova CT-11A tường 20kg", "sơn"), ("Xi măng INSEE Power-S bao 50kg", "xi măng"),
-                    ("Trà sữa trân châu", None)]:
+                    ("Trà sữa trân châu", "trà sữa"), ("Matcha latte (M)", "trà"), ("Latte (L)", "cà phê"),
+                    ("Giấy vệ sinh", None)]:
         assert H.group_from_name(name) == g, name
 
 

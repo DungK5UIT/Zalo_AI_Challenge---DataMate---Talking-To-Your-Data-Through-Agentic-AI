@@ -84,11 +84,18 @@ Dữ liệu cuộc thi **không** nằm trong repo (xem `.gitignore`); đặt `t
 
 ## Tiến độ
 
+Cập nhật 30/10/2026 (chi tiết trong `research.md`, báo cáo đợt trong `work/REPORT_2026-10-30.md`).
+
 - [x] Phân tích đề, luật chấm, khác biệt train ↔ public test
-- [x] Loader + parser cho 44 shop train / public test
-- [x] Scorer theo luật chấm
-- [x] Agent LLM end-to-end (v0, model 7B: PA −0.40 trên 30 câu train)
-- [x] Abstain theo độ đồng thuận (3 mẫu, ngưỡng 2 phiếu)
-- [x] Chọn model: Qwen3-14B (PA +0.093 vs Qwen2.5-Coder-14B 0.000 ở 2 phiếu, 150 câu train, AWQ trên L4)
-- [ ] Submission public test đầu tiên
-- [ ] Docker `predict.sh`: đã viết, chưa build thử (chờ base image trong hướng dẫn BTC)
+- [x] Loader + parser cho 44 shop train / public test; scorer theo luật chấm
+- [x] Lớp ngữ nghĩa deterministic: bảng chuẩn L/O/X/P/N/PR/D/R/G/K/U + LOT (lô thuốc), W (bảo hành), E (sổ chi phí),
+      quy đổi đơn vị viết bằng chữ, bó/bundle trong README, nhóm hàng từ tên (VLXD, quán cà phê), phí dịch vụ, thu máy cũ,
+      hạn nợ, việc sửa xe (H.job_mask), hàng ế (H.unsold)...
+- [x] Cổng deterministic trước LLM: dữ liệu không ghi / ngoài khoảng / thiếu năng lực ⇒ unanswerable
+- [x] Hint theo câu hỏi: cụm thời gian → kỳ chính xác, tiền, "thN" = tháng, công thức theo loại câu
+- [x] Agent sinh pandas + sandbox + sửa 1 lần; 6 mẫu @ 3 phiếu; selector khi phiếu chia; capability rule
+- [x] Bản tham chiếu 27B (Qwen3.8-27B-FP8, Colab): train PA 0.9917; public LB v16 +0.802 → v17 **+0.895**
+- [x] Rà README/bảng thô từng shop public ⇒ sửa generic + unit test (đòn bẩy chính, +0.093 LB)
+- [ ] v19/v20 (code 3eff080 → 0f1ced1): chạy lại public, chờ LB
+- [ ] Học sinh 14B (s14c: hard set +0.704 so với 27B +0.939) — để sau theo ưu tiên "model lớn trước"; có thể train trên RTX 4060
+- [ ] Docker `predict.sh` với model ≤ 15B: đã viết, chưa build thử

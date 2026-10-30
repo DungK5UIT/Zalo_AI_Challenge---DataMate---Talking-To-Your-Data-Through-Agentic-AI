@@ -584,3 +584,25 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
 - `submissions/v23_s14e_student.jsonl` + `_description.txt` + `_short.txt`.
 - Chạy lại có mục tiêu với ce58cfe (job dm-s14f, ~3–4 đơn vị): public 32 câu (7 câu hint đổi — voucher/ship dev_013, 1 câu lỗi find_names,
   25 abstain của run thô) + bộ khó 17 câu lỗi find_names; gộp bằng revote (run mới trước) → v24.
+
+### Soi tiếp 27 câu v23 vẫn khác 27B (30/10 23:05–23:30, commit 1f47356 + 4dde4f9, 212 test) → job dm-s14g
+- 27 câu v23 kế thừa khác biệt từ v22 (cả 6 mẫu đồng ý, tức là điểm mù của model chứ không phải chia phiếu). Nhóm lặp:
+  1. **`m = L.counts & (type == "máy mới") | (type == "máy cũ")`** — ưu tiên toán tử: `|` gộp cả máy cũ mọi thời kỳ (top-3 dòng máy, 2 câu;
+     9 câu public có mẫu mắc). → executor quét tĩnh trước khi chạy: dòng có cả `&` và `|` ngoài ngoặc ⇒ `PrecedenceError` kèm cách sửa
+     (`.isin`) ⇒ đi đường sửa lỗi. Cờ `no_precedence_check`.
+  2. **Trả `customer_key` thay vì tên** ("giangphuonghung") → sau khi chạy, đáp án chuỗi nằm trong O/L.customer_key (hoặc product_key) mà
+     không nằm trong cột tên ⇒ `KeyAnswer` ⇒ sửa. Cờ `no_key_check`.
+  3. "Dthu **tháng 5, 6, 7/2025**" (chỉ tháng đầu có chữ "tháng") không khớp luật dãy tháng → tháng 5, 6 thành month_no_year (= 2026).
+     → regex cho phép số trần sau tháng đầu; test cả "th5, 6 va 7/2025".
+  4. **"tại quầy" bỏ lọc kênh** (3 câu: dthu tại quầy = tổng dthu, 5.72 % vs 89.94 %) → hint "Counter / in-store sales" (L.channel 'store').
+  5. **Tiền cấp đơn lấy từ L** (trade_in, order_total, paid lặp trên từng dòng ⇒ gấp đôi/ba: 6 câu điện thoại dev_011/014) → hint
+     "Order-level money": tổng từ O; "khách phải trả (đã trừ bớt & máy cũ)" = O.order_total; thu máy cũ = O.trade_in. Thu hẹp sau khi thấy
+     hint bắn vào "ngày phải trả" (hạn nợ) và "máy cũ bán được" (product_type) — 4dde4f9.
+  6. **Giao hàng cho đơn đặt tháng M**: 14B lọc D.ts theo tháng đặt (2 câu) → hint "Delivered quantity": lấy order_id của O đặt trong kỳ
+     rồi D.order_id.isin.
+  Còn lại: đếm mặt hàng không bỏ dòng phí (~L.fee, 3 câu lệch 1 — prompt đã ghi, 14B bỏ qua), Air Blade không lọc model, "số 4" không lọc
+  size (hint đã có), "ly" không lọc base_unit (hint có nhưng "nheiu" sai chính tả) — không sửa thêm luật.
+- Job dm-s14f (32 + 17 câu, code ce58cfe) đang gộp LoRA thì dừng (mất ~1 đơn vị) để gộp với đợt hai: **dm-s14g** = 64 câu public (7 hint
+  voucher/ship + 1 find_names + 25 abstain + 34 hint mới + 9 mẫu precedence) + 22 câu bộ khó (17 find_names + 5 hint), code 4dde4f9.
+  Gộp bằng `revote.py ../runs/s14g_pub ../runs/s14e_pub` (run mới trước) → v24; bộ khó: ghép s14g_hard lên s14e_hard rồi hard_report.
+  Còn 10,66 đơn vị trước job.

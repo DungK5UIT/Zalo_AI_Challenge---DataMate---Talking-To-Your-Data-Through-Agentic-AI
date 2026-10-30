@@ -404,3 +404,23 @@ v8_p21p22_6of12: +0.612 (≈ 735 đúng / 123 sai / 142 abstain). CV↔LB cùng 
   không nằm trong các nhóm vừa sửa (tồn kho, năng lực) mà ở lỗi đọc dữ liệu / luật riêng của 14 shop public.
 - Hướng tiếp (user: tập trung model lớn, hoãn 14B): soi các câu public mà 3 run lớn (27B v11, 122B, 27B v16) bất đồng và các luật
   rulebook public không có trong train (`_rulebook_diff.json`) → tìm lỗi đọc dữ liệu tất định theo shop, không sửa theo câu.
+
+### Rà 14 shop public: README/bảng thô so với lớp đọc dữ liệu (30/10 chiều, 3 agent + tự soi dev_004)
+Vì sao: 3 run lớn đồng ý 926/1000 mà vẫn ~94 câu sai ⇒ lỗi hệ thống theo shop, không phải nhiễu. Train cũ đã 0.935 ⇒ luật khớp train,
+chưa khớp shop public. Chỉ nhìn README + dữ liệu shop (không dùng câu hỏi/đáp án), mọi sửa đều là luật chung có test.
+
+| Lỗ hổng (shop public bị ảnh hưởng) | Bằng chứng | Sửa (commit) |
+|---|---|---|
+| "Phí phục vụ" là một dòng hàng, xếp hạng/đếm như món (dev_007, dev_008; train biz_125–130) | biz_130: "mặt hàng xuất hiện ≥202 đơn" = 13 có phí / **12 không phí = đáp án** | `L.fee`, prompt: xếp hạng/đếm với `~L.fee` (3410746) |
+| Hệ số quy đổi dạng chữ: "15 vỉ" (dây chuyền, dev_005: 2 153 dòng sai) và "1 thùng = 4 bịch" (dev_013: U toàn 1.0) | dev_005: khớp bảng lô 100% khi tính dây chuyền (94.7% trước) | `_conversion_cell` + `_resolve_chain`, qty_base dòng bán lấy từ U theo product_key (3410746) |
+| Ghi chú "khách mang trả" không thành trả hàng (dev_011 11 đơn, dev_014 22 đơn) | README: "đơn khách trả lại ghi ở ghi chú" | `_RETURNED` += mang trả / trả máy; "trả hết/trả nợ" không phải trả hàng (3410746) |
+| Cột lý do `NguyenNhan` không được nhận ⇒ luật năng lực phán "unanswerable" nhầm (dev_006) | tra_hang.NguyenNhan 266/352 giá trị | vai trò `reason`, caps.reasons (3410746) |
+| Giảm giá cấp đơn rơi khỏi O (dev_006 3 639 đơn, dev_010 14 181 đơn) | | bảng đơn: `discount` → `order_discount` (3410746) |
+| dev_004: "1 bó = 10 cây" (159 dòng ×10), không có cột nhóm hàng dù hỏi "nhóm điện", sổ hạn nợ không vai trò | 60 sản phẩm = danh mục biz_115/116/118 (có cột nhóm) ⇒ luật tên→nhóm kiểm được 60/60 | `readme_bundles`, `group_from_name`, O.due_date/term_days (990170f) |
+| Thu máy cũ không vào bảng chuẩn; "Khách trả" là tổng đơn nhưng O không có order_total; H.debt_at crash khi P=None (dev_011/014, dev_007, dev_009) | dev_011: Khách trả = Σ thành tiền − bớt − thu máy cũ 100% | O.trade_in (cột hoặc sổ thu máy cũ), order_total = paid + debt, P từ cột đã trả (958e914) |
+| IMEI không vào L; sổ bảo hành bị bỏ (dev_014 ~8 câu) | 100% IMEI bảo hành có trong sổ bán | L.imei, bảng W (c5859c8) |
+| Không có bảng lô (dev_005, dev_006 ~7 câu) | remain = nhập − bán + trả: 164 lô > 0, không lô âm | bảng LOT (c5859c8) |
+| Sổ chi phí bị bỏ (dev_003 3 câu; train biz_124) | | bảng E + H.expenses (c5859c8) |
+| Dòng chú thích cuối sheet thành dòng bán (dev_013 21 dòng); topping tách ra mất đơn vị (dev_002) | | `_drop_footers`, topping = "phần" (958e914) |
+Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển việc sửa xe, năng lực "nhóm hàng", vài khoá lexicon (PTTT, Tiền thu…).
+Đo: chạy lại bộ khó 226+200 (so với h7 +0.939) rồi public → v17. Build 1 shop 50s → 11s sau khi bỏ name_key theo dòng (2b123e4).

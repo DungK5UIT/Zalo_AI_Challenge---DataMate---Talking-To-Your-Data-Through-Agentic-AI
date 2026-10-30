@@ -133,6 +133,11 @@ def time_hints(question):
                 y, mo = (y, mo + 1) if mo < 12 else (y + 1, 1)
             found.append((s1, u[s1:e2], "every month of the range, both ends included: " + ", ".join(ms)))
     found.sort()
+    # rulebook §2: "tháng này" compared with "tháng trước" takes the same number of days of last month, whether or
+    # not the question says "cùng kỳ" ("Tháng này tới giờ so với tháng trước tăng mấy %")
+    if any(x[2] == "H.this_month(AS_OF)" for x in found):
+        found = [(s, p, "H.prev_month_same_days(AS_OF)  (this month vs last month: the same number of days of last "
+                        "month, rulebook)") if e == "H.last_month(AS_OF)" else (s, p, e) for s, p, e in found]
     out, seen = [], set()
     for _, phrase, expr in found:
         if (phrase, expr) not in seen:

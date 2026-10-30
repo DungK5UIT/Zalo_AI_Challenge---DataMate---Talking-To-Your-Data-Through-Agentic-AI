@@ -117,3 +117,11 @@ def test_chat_question_kinds():
     assert _topics("Dthu th1/2026, th2/2026, th3/2026 có tăng liên tục ko ha?") == ["Yes / no question"]
     assert _topics("T4/2026 có mấy đơn bị huỷ ha?")[0] == "Cancelled orders"
     assert _topics("Doanh thu 3 thang tu th3/2025 den th5/2025, thang nao cao nhat?") == ["Which month"]
+
+
+def test_this_month_versus_last_month_takes_the_same_days():
+    """Rulebook §2: 'tháng này' compared with 'tháng trước' = the same number of days of last month."""
+    e = _exprs("Tháng này tới giờ dthu so với tháng trước tăng hay giảm mấy % z?")
+    assert e[0] == "H.this_month(AS_OF)" and e[1].startswith("H.prev_month_same_days(AS_OF)")
+    assert _exprs("dthu tháng trước là bao nhiêu") == ["H.last_month(AS_OF)"]  # alone: the whole month
+    assert _exprs("Tháng 9/2025 so với tháng trước tăng bao nhiêu %")[1].startswith("H.month(2025, 8)")

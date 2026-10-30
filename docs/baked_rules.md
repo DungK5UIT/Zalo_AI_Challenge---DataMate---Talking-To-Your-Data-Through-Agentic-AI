@@ -46,7 +46,7 @@ thoại), §8 (+1 dòng). Mở đầu, §4, §7, §9, §10 giống hệt nhau.
 | Tuần bắt đầu thứ Hai; tuần này = T2 đến hết hôm nay; tuần trước = cả T2–CN liền trước | §2 Tuần | [tính] `helpers.this_week`, `last_week`; [gợi ý] `tuan nay`, `tuan (truoc\|roi)`; chat `trc` → `truoc` (`hints._CHAT`) | cả hai |
 | Tháng M/Y = cả tháng | §2 Tháng M/Y | [tính] `helpers.month`; [gợi ý] `(thang\|th\|t) M (/\|-\|.\|nam) Y`, `thang M YYYY`, `M/YYYY`, `M-YYYY`; năm 2 chữ số → 20YY (`hints._year`) | cả hai |
 | Tháng này = ngày 1 đến hết hôm nay | §2 Tháng này | [tính] `helpers.this_month`; [gợi ý] `thang nay\|thang hien tai`, `(tu)? dau thang\|mung 1 … (den\|toi) (het)? hom nay` | cả hai |
-| So với tháng trước: cùng số ngày của tháng trước, tháng thiếu ngày thì đến cuối tháng | §2 Tháng này | [tính] `helpers.prev_month_same_days` (`min(a.day, last.day)`); [gợi ý] chỉ khi câu có `cung ky thang (truoc\|roi)` hoặc `cung (so)? ngay (dau)? (cua)? thang truoc`. **Lệch:** "tháng này so với tháng trước" (không có "cùng kỳ") được gợi ý `H.last_month(AS_OF)` = cả tháng (đã thử `time_hints`) | cả hai |
+| So với tháng trước: cùng số ngày của tháng trước, tháng thiếu ngày thì đến cuối tháng | §2 Tháng này | [tính] `helpers.prev_month_same_days` (`min(a.day, last.day)`); [gợi ý] khi câu có `cung ky thang (truoc\|roi)`, `cung (so)? ngay (dau)? (cua)? thang truoc`, hoặc câu có cả "tháng này" và "tháng trước" (hints.time_hints đổi `H.last_month` thành `H.prev_month_same_days`, sửa 30/10) | cả hai |
 | Từ đầu năm = 01/01 đến hết hôm nay | §2 Từ đầu năm | [tính] `helpers.year_to_date`; [gợi ý] `tu dau nam\|dau nam (toi\|den) nay\|tu 1/1 nam nay` | cả hai |
 | Tháng M không ghi năm: năm nay nếu không sau hôm nay, nếu sau thì năm trước | §2 Tháng M, quý Q không ghi năm | [tính] `helpers.month_no_year` (so ngày 1 của tháng với `as_of`); [gợi ý] `thang\s*M` không theo sau `/ - . số` | cả hai |
 | Quý theo dương lịch, 3 tháng từ tháng 1; quý không ghi năm như tháng | §2 Tháng M, quý Q không ghi năm | [tính] `helpers.quarter`; [gợi ý] `quy Q (/\|-\|nam) Y`, chat `q1` → `quy 1`; quý không năm chỉ có câu gợi ý, không có helper | cả hai |
@@ -183,7 +183,6 @@ Các luật dưới đây chỉ có trong rulebook gửi cho LLM. Không có cod
 - §1 Khách đã mua trong kỳ = khách có ít nhất một đơn tính trong kỳ (chỉ ngầm qua `customer_key` + `counts`).
 - §1 (chỉ public) Báo cáo tiền mặt theo ca: chỉ tiền mặt, theo giờ thu tiền, gồm tiền trả nợ; doanh thu, số đơn không lấy từ báo cáo ca.
 - §2 Quá / hơn / trên / dưới N không gồm N; từ N trở lên thì gồm N (chỉ có câu prompt cho tuổi nợ).
-- §2 Tháng này so với tháng trước: lấy cùng số ngày. Khi câu không có chữ "cùng kỳ", gợi ý đưa ra `H.last_month` (cả tháng), ngược với luật.
 - §2 (public thêm) "chưa giao…" là số còn lại tính đến hết ngày.
 - §2 So ca chiều với ca sáng: mốc là ca sáng.
 - §3 Phí phục vụ không phải mặt hàng (không xếp hạng, không đếm) nhưng vẫn tính vào doanh thu và mẫu số tỉ trọng nhóm hàng.

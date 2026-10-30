@@ -24,9 +24,10 @@ from . import parse
 from . import roles as R
 
 ORDER_ROLES = ["ts", "date", "datetime", "time", "status", "note", "customer_id", "customer_name", "customer_group", "channel",
-               "payment_method", "staff", "order_total", "goods_total", "order_discount", "shipping", "paid", "debt"]
+               "payment_method", "staff", "order_total", "goods_total", "order_discount", "shipping", "paid", "debt",
+               "trade_in"]
 LINE_ROLES = ["product_code", "product_name", "group", "unit", "qty", "qty_base", "unit_price", "amount",
-              "line_discount", "discount", "cost", "line_no", "returned_qty"]
+              "line_discount", "discount", "cost", "line_no", "returned_qty", "imei"]
 _NOT_SALES = re.compile(r"nhap|giao ?hang|phieu ?giao|lo\b|_lo|lo_|banthelo|bantheolo|thanh ?toan|phieu ?thu|so ?quy|"
                         r"ton|han ?no|cong ?no|chi ?phi|quy ?doi|don ?vi|gia\b|bang ?gia|lich ?su")
 
@@ -160,11 +161,12 @@ def build(T, readme):
     tod = _time_of_day(T[ln], RL[ln])
     if tod is not None:
         f["tod"] = tod
+    f = _drop_footers(f)
     f = _fill_orders(f, ORDER_ROLES + ["tod"])
     if "order_id" in f:  # identical lines of the same order: export error, count once (§8); after the fill,
         rest = [c for c in T[ln].columns  # so continuation lines of different orders are not taken as copies
                 if not str(c).endswith("__raw") and c not in ("_sheet", "_file") and c not in RL[ln]]
-        f = pd.concat([f, T[ln][rest]], axis=1).drop_duplicates().drop(columns=rest)
+        f = pd.concat([f, T[ln].loc[f.index, rest]], axis=1).drop_duplicates().drop(columns=rest)
 
     on = _pick_orders(T, RL, ln)
     if on is not None and "order_id" in f:
@@ -241,6 +243,9 @@ def build(T, readme):
             notes = _safe(_payments_from_notes, lines, orders, status=status, name="payments_from_notes")
             if notes is not None:
                 payments, status["payments"] = notes, "ok"
+    ti = _safe(_join_trade_in, T, RL, orders, {ln, on}, status=status, name="trade_in")
+    orders = ti if ti is not None else orders
+    orders, payments = _finish_credit(orders, payments, status)
     purchases = _safe(lambda: _names_from_lines(_purchases(T, RL), lines), status=status, name="purchases")
     conversions = _safe(_conversions, T, RL, readme, lines, purchases, not derived_qb, status=status,
                         name="conversions")
@@ -1030,6 +1035,86 @@ def _flag_fees(f):
     return f
 
 
+def _drop_footers(f):
+    """Rows of a hand-written sheet that are notes, not lines: no order code, no product, no quantity, no amount
+    (a sheet footer "Ghi chú: số liệu ghi tay"); dropped before blanks are filled from the order above."""
+    cols = [c for c in ("order_id", "product_name", "product_code", "qty", "amount") if c in f]
+    if len(cols) < 3:
+        return f
+    return f[f[cols].notna().any(axis=1)]
+
+
+def _join_trade_in(T, RL, orders, skip):
+    """O.trade_in from a trade-in book (phone shops: 'Thu máy cũ' with the money taken for the old phone and the
+    number of the sales-book line it is deducted from); None without one (status "absent")."""
+    if orders is None or not len(orders):
+        return None
+    for n, r in RL.items():
+        if n in skip:
+            continue
+        v = _role_cols(r)
+        if "trade_in" not in v or "product_name" in v:
+            continue
+        keys = {R._key(c): c for c in T[n].columns if not str(c).endswith("__raw")}
+        link = v.get("order_id") or next((c for k, c in keys.items() if "stt" in k or "sodon" in k or "madon" in k), None)
+        if link is None:
+            continue
+        ids = {}
+        for oid in orders["order_id"]:
+            num = parse.to_num(str(oid))
+            if num is not None:
+                ids[num] = oid
+        by_id = dict(zip(orders["order_id"].astype(str), orders["order_id"]))
+
+        def order_of(x):
+            if x is None or x != x:
+                return None
+            s = str(x).strip()
+            if s in by_id:
+                return by_id[s]
+            num = parse.to_num(re.sub(r"[^\d.]", "", s))
+            return ids.get(num)
+        t = pd.DataFrame({"_o": T[n][link].map(order_of), "trade_in": pd.to_numeric(T[n][v["trade_in"]], errors="coerce")})
+        t = t.dropna(subset=["_o"]).groupby("_o")["trade_in"].sum()
+        o = orders.copy()
+        o["trade_in"] = o["order_id"].map(t).fillna(0.0) if "trade_in" not in o else o["trade_in"].fillna(0.0)
+        return o
+    return None
+
+
+def _payments_from_columns(orders):
+    """P for a shop whose sales book has what the customer paid per order (Khách trả / Đã thu) and no payment
+    list: one payment per order on its day for the amount paid (the rest, if any, is its debt at the end of the
+    data)."""
+    if orders is None or "paid" not in orders or "ts" not in orders:
+        return None
+    paid = pd.to_numeric(orders["paid"], errors="coerce")
+    o = orders[paid > 0]
+    return pd.DataFrame({"order_id": o["order_id"].astype(str), "ts": o["ts"], "amount": paid[paid > 0]}).reset_index(drop=True)
+
+
+def _finish_credit(orders, payments, status):
+    """order_total = paid + debt when the book has no total column (what the customer must pay for the whole
+    order: what was paid plus what is still owed; no debt column = paid in full), and P from the paid column
+    when there is no payment list, so H.debt_at / H.debt_flows work."""
+    if orders is None or not len(orders):
+        return orders, payments
+    if "order_total" not in orders and "paid" in orders:
+        paid = pd.to_numeric(orders["paid"], errors="coerce")
+        debt = pd.to_numeric(orders["debt"], errors="coerce").fillna(0) if "debt" in orders else 0.0
+        orders = orders.copy()
+        orders["order_total"] = paid + debt
+        status["order_total"] = "paid + debt"
+    if payments is None and "paid" in orders:
+        payments = _payments_from_columns(orders)
+        if payments is not None:
+            status["payments"] = "ok (from the paid column: one payment per order on its day)"
+    if "trade_in" in orders:
+        orders = orders.copy()
+        orders["trade_in"] = pd.to_numeric(orders["trade_in"], errors="coerce").fillna(0.0)
+    return orders, payments
+
+
 def _join_staff(T, RL, f):
     """staff_name from a staff list (code -> name) when the sales book writes staff codes (NV001): the question
     may name the person ("nhân viên Bùi Dũng Lan"). `staff` stays the code: it is what the book writes and what
@@ -1100,9 +1185,12 @@ def _split_toppings(f):
             t = m.group(2).strip()
             row = f.loc[i].copy()
             row["product_name"] = known.get(name_key("Topping " + t)) or known.get(name_key(t)) or "Topping " + t
-            for c in ("product_code", "cost", "unit"):
+            for c in ("product_code", "cost"):
                 if c in row:
                     row[c] = None
+            for c in ("unit", "base_unit"):
+                if c in row:
+                    row[c] = "phần"
             row["qty"] = row["qty_base"] = float(n)
             if "unit_price" in row:
                 row["unit_price"] = v / n
@@ -1156,8 +1244,10 @@ def _orders_only(T, RL):
     o = _join_staff(T, RL, o)
     keep = ["order_id", "ts", "status", "counts", "revenue"] + [c for c in o.columns if c in (
         "customer_key", "customer_id", "customer_name", "customer_group", "channel", "payment_method", "staff", "staff_name",
-        "order_total", "goods_total", "order_discount", "shipping", "paid", "debt")]
-    return {"lines": None, "orders": o[keep].reset_index(drop=True)}
+        "order_total", "goods_total", "order_discount", "shipping", "paid", "debt", "trade_in")]
+    status = {}
+    o, payments = _finish_credit(o[keep].reset_index(drop=True), None, status)
+    return {"lines": None, "orders": o, "payments": payments, "status": status}
 
 
 def _returned_orders(T, RL, f):
@@ -1204,7 +1294,7 @@ def _orders(lines):
     o = g.agg(ts=("ts", "first"), status=("status", "first"), counts=("counts", "first"),
               revenue=("amount", "sum"), n_lines=("amount", "size"))
     for c in ["customer_key", "customer_id", "customer_name", "customer_group", "phone", "channel", "payment_method", "staff",
-              "staff_name", "order_total", "goods_total", "order_discount", "shipping", "paid", "debt"]:
+              "staff_name", "order_total", "goods_total", "order_discount", "shipping", "paid", "debt", "trade_in"]:
         if c in lines:
             o[c] = g[c].first()
     return o.reset_index()

@@ -14,7 +14,8 @@ below is how the reference answer was computed, so apply it literally.
      ('done' / 'cancelled' / 'returned' / 'shipping'), counts (True = order counts in revenue, order counts and
      quantities sold: not cancelled, not returned), product_key (one product however its name is spelled: group
      and filter products by it), product_code, product_name (one display spelling per product), group, unit, qty (in the line's
-     unit), qty_base (in base units), base_unit, unit_price, amount (line revenue after line discount), fee (True =
+     unit), qty_base (in base units), base_unit, unit_price, amount (line revenue after line discount), imei (phone
+     shops: the IMEI(s) written on the line, "a / b" for two devices), fee (True =
      a service-fee line such as "Phí phục vụ": part of revenue, NEVER an item: rank / count products with ~L.fee), cost
      (cost of one sold unit, when recorded), customer_key (one customer per the rulebook; None = walk-in),
      customer_id, customer_name, customer_group, channel, payment_method, staff (as the sales book writes it, often
@@ -26,7 +27,8 @@ below is how the reference answer was computed, so apply it literally.
   O: one row per order: order_id, ts, status, counts, revenue (sum of its line amounts), n_lines, customer_key,
      customer_name, customer_group, channel, payment_method, staff, staff_name, order_total, goods_total,
      due_date / term_days (credit book: the day a credit sale must be settled, the days allowed; NaT/NaN = not
-     sold on credit),
+     sold on credit), trade_in (money of the customer's old device taken in part payment, 0 when none; order_total
+     and paid are already net of it),
      order_discount, shipping, paid, debt (columns the shop does not record are absent).
   X: non-goods lines (Voucher, Dùng điểm, Phí ship) when the shop writes them as lines, else None.
   P: customer payments, one row per payment: order_id, ts, amount, method (None when the shop has no

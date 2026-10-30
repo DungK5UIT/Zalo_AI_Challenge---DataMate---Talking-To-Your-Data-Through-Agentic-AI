@@ -63,6 +63,28 @@ g = {"T": T, "CAL": CAL, "AS_OF": AS_OF, "H": H, "pd": pd, "np": np, "L": L, "O"
      "PR": S.get("prices"), "D": S.get("deliveries"), "R": S.get("repairs"),
      "G": S.get("installments"), "K": S.get("stock"), "U": S.get("conversions"), "LOT": S.get("lots"),
      "W": S.get("warranty"), "E": S.get("expenses")}
+def _mixed_ops(code):
+    """(line no, line) of the first line that mixes & and | outside parentheses: `a & (b) | (c)` is `(a & b) | c`."""
+    for ln, line in enumerate(code.splitlines(), 1):
+        s = re.sub(r"(['\"]).*?\1", "", line).split("#")[0]
+        depth, ops = 0, set()
+        for ch in s:
+            if ch in "([{":
+                depth += 1
+            elif ch in ")]}":
+                depth -= 1
+            elif ch in "&|" and depth == 0:
+                ops.add(ch)
+        if ops == {"&", "|"}:
+            return ln, line.strip()
+    return None
+if not job.get("no_precedence_check"):
+    hit = _mixed_ops(job["code"])
+    if hit:
+        sys.stderr.write(f"PrecedenceError: line {hit[0]} mixes & and | at the same level: {hit[1]!r}. Python reads "
+                         "`a & b | c` as `(a & b) | c`, so every row of c is added to the mask. Put the | alternative in "
+                         "parentheses, or use .isin([...]) for one column.\n")
+        sys.exit(1)
 try:
     exec(compile(job["code"], "<agent>", "exec"), g)
 except KeyError:
@@ -95,6 +117,27 @@ if not job.get("no_literal_check") and _zero(g.get("ANSWER")):
                          f" Values of {frame}.{col} look like: {list(vals.unique()[:8])}.") +
                          f" Match names with H.find_names({frame}.{col}.unique(), '<the words of the question>') "
                          f"or H.name_key, never with a typed literal.\n")
+        sys.exit(1)
+def _key_answer(a):
+    """(value, frame, key col, name col) when a string answer is a customer / product KEY and not a name."""
+    v = a.get("answer") if isinstance(a, dict) else None
+    vals = [x for x in (v if isinstance(v, list) else [v]) if isinstance(x, str)]
+    for frame in ("O", "L"):
+        df = g.get(frame)
+        if not isinstance(df, pd.DataFrame) or not vals:
+            continue
+        for key_col, name_col in (("customer_key", "customer_name"), ("product_key", "product_name")):
+            if key_col in df and name_col in df:
+                keys = set(df[key_col].dropna().astype(str)); names = set(df[name_col].dropna().astype(str))
+                for x in vals:
+                    if x in keys and x not in names:
+                        return x, frame, key_col, name_col
+    return None
+if not job.get("no_key_check"):
+    hit = _key_answer(g.get("ANSWER"))
+    if hit:
+        sys.stderr.write(f"KeyAnswer: {hit[0]!r} is a value of {hit[1]}.{hit[2]} (the matching key), not a name. "
+                         f"Answer with {hit[1]}.{hit[3]} of the same rows (group by the key, report the name).\n")
         sys.exit(1)
 def conv(o):
     if isinstance(o, (np.integer,)): return int(o)

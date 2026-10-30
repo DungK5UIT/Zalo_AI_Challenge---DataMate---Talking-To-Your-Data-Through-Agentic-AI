@@ -153,3 +153,53 @@ def test_find_names_over_codes_raises():
         H.find_names(["SP0001", "SP0002", "SP0010"], "ton kho povidine 10% chai 90ml hom nay")
     assert H.find_names(["SP0001", "SP0002"], "ma SP0002 ban duoc may cai") == ["SP0002"]  # a code the question spells
     assert H.find_names(["Bia Tiger", "Bia 333"], "ton kho heineken") == []  # names that do not match: no error
+
+
+def test_month_list_with_bare_numbers_shares_the_year():
+    from datamate import hints
+    t = dict(hints.time_hints("Dthu tháng 5, 6, 7/2025 lần lượt bnhiu?"))
+    assert any("H.month(2025, 5), H.month(2025, 6), H.month(2025, 7)" in v for v in t.values()), t
+    assert not any("month_no_year" in v for v in t.values())
+    t = dict(hints.time_hints("Dthu th5, 6 va 7/2025?"))
+    assert any("H.month(2025, 5), H.month(2025, 6), H.month(2025, 7)" in v for v in t.values()), t
+    t = dict(hints.time_hints("Dthu tháng 5, tháng 6 và tháng 7 năm 2025?"))  # the old spelling still works
+    assert any("H.month(2025, 5), H.month(2025, 6), H.month(2025, 7)" in v for v in t.values()), t
+    t = dict(hints.time_hints("ngày 15/07/2025 bán được bao nhiêu?"))
+    assert not any("every month" in v for v in t.values())
+
+
+def test_counter_sales_and_order_money_hints():
+    from datamate import hints
+    assert "Counter / in-store" in hints.hint_text("Đơn bán tại quầy tháng ni, doanh thu mấy đồng?")
+    assert "Counter / in-store" in hints.hint_text("Thang 1 nam 2026 don ban tai quay chiem may % tong dthu?")
+    assert "Counter / in-store" not in hints.hint_text("Tháng 1/2026 doanh thu bao nhiêu?")
+    assert "Order-level money" in hints.hint_text("Tổng tiền thu mua máy cũ của khách 6-2025 là bao nhiêu?")
+    assert "Order-level money" in hints.hint_text("Th này khách phải trả tiệm tổng cộng bnhiu, xau khi trừ tiền bớt và tiền thu máy cũ?")
+    assert "Order-level money" not in hints.hint_text("Tháng 3/2026 bán được mấy máy?")
+    assert "Delivered quantity" in hints.hint_text("Tới hôm nay, xe đã giao tổng cộng mấy cuộn Dây điện cho khách đặt tháng 4/2025?")
+    assert "Delivered quantity" in hints.hint_text("Các đơn đặt tháng 3/2026, tới hôm nay đã chở đi bao nhiêu thùng Sơn Dulux?")
+
+
+def test_executor_precedence_and_key_answer(tmp_path):
+    from datamate import executor
+    from tests.test_verify import _shop
+    biz, cal = _shop(tmp_path)
+    def run(code):
+        return executor.run(code, biz["pickle"], cal, "2025-07-01", semantic_path=biz["semantic"])
+    bad = ('m = L.counts & (L.product_name == "Nếp cái hoa vàng") | (L.product_name == "Bia Tiger")\n'
+           'ANSWER = {"type": "number", "answer": int(L.loc[m, "qty_base"].sum())}')
+    ans, _, err = run(bad)
+    assert ans is None and "PrecedenceError: line 1" in err and ".isin" in err
+    ok = ('m = (L.counts & (L.product_name == "Nếp cái hoa vàng")) | (L.product_name == "Bia Tiger")\n'
+          's = "a & b | c"  # operators inside a string or a comment: & | fine\n'
+          'ANSWER = {"type": "number", "answer": int(L.loc[m, "qty_base"].sum())}')
+    ans, _, err = run(ok)
+    assert err == "" and ans["answer"] == 29  # 2 + 3 kg of rice and one crate of 24 cans; HD3 is cancelled
+    key = ('top = L[L.counts].groupby("customer_key")["amount"].sum().sort_values(ascending=False)\n'
+           'ANSWER = {"type": "string", "answer": top.index[0]}')
+    ans, _, err = run(key)
+    assert ans is None and "KeyAnswer: 'lan' is a value of L.customer_key" in err and "customer_name" in err
+    name = ('top = L[L.counts].groupby("customer_key").agg(a=("amount", "sum"), n=("customer_name", "first")).sort_values("a", ascending=False)\n'
+            'ANSWER = {"type": "string", "answer": top.iloc[0]["n"]}')
+    ans, _, err = run(name)
+    assert err == "" and ans["answer"] == "Lan"

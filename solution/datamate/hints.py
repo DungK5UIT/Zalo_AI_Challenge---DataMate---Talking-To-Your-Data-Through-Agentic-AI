@@ -78,8 +78,8 @@ def time_hints(question):
     for m in re.finditer(r"\bquy\s*(\d)\b", u):
         add(m, f"quarter {m.group(1)} without a year: this year unless it starts after today, else last year")
     # "th7, th8, th9/2025" / "tháng 3, tháng 4 và tháng 5 năm 2025": the year after the last month is every month's
-    for m in re.finditer(r"\b((?:(?:thang|th|t)\s*\d{1,2}\s*(?:,|va|&|\+)\s*)+)(?:thang|th|t)\s*(\d{1,2})\s*"
-                         r"(?:/|-|\.|\s+nam\s+)\s*" + _Y + r"\b", u):
+    for m in re.finditer(r"\b((?:thang|th|t)\s*\d{1,2}(?:\s*(?:,|va|&|\+)\s*(?:(?:thang|th|t)\s*)?\d{1,2})*)\s*(?:,|va|&|\+)"
+                         r"\s*(?:(?:thang|th|t)\s*)?(\d{1,2})\s*(?:/|-|\.|\s+nam\s+)\s*" + _Y + r"\b", u):
         y = _year(m.group(3))
         months = [int(x) for x in re.findall(r"\d{1,2}", m.group(1))] + [int(m.group(2))]
         if all(1 <= x <= 12 for x in months):
@@ -195,6 +195,21 @@ _TOPICS = [
      "H.debt_at(O, P, day) (installments included)."),
     (r"giao hang|dot giao|luot giao|chuyen giao|lan giao",
      "Deliveries: use D. Count = D[H.in_period(D.ts, period)][['order_id', 'round']].drop_duplicates() rows."),
+    (r"\b(da|duoc|tong cong)\s+(giao|cho|chuyen|cho di|giao di)\b|\b(cho|giao)\s+(di|den|toi)\b.{0,40}\bdat\b|"
+     r"\bdat\b.{0,40}\b(cho|giao)\s+(di|den|toi)\b",
+     "Delivered quantity for orders placed in a period: ids = O.loc[O.counts & H.in_period(O.ts, period), 'order_id']; "
+     "qty = D.loc[D.order_id.isin(ids) & (D.product_name == name), 'qty_base'].sum(). The period selects the ORDER "
+     "date; the delivery dates are whatever they are (D already stops at today). Never filter D.ts by the order period."),
+    (r"\b(tai|o|ban)\s+(quay|cua hang|tiem|shop|cho)\b|\btai cho\b|\bban truc tiep\b",
+     "Counter / in-store sales ('tại quầy', 'tại cửa hàng', 'bán trực tiếp'): only the rows of the store channel "
+     "(L.channel / O.channel; see L.channel.unique(), normally 'store'); the app / delivery / online channels are not "
+     "counter sales. A share of counter sales is over ALL counted revenue of the period. Never skip the channel filter."),
+    (r"\b(phai|can|con) tra\b|\btien bot\b|\bbot (tien|gia)\b|\bmay cu\b|\bthu cu\b|\bthu lai\b|\btrade.?in\b|"
+     r"\btong tien (don|hoa don|bill)\b",
+     "Order-level money (order_total = what the customer pays after the order discount and the trade-in; trade_in; "
+     "order_discount; paid; debt) is ONE value per order: sum it from O (one row per order), never from L, where it is "
+     "repeated on every line. 'tiền thu máy cũ / thu lại' = O.trade_in; 'khách phải trả (đã trừ bớt và máy cũ)' = "
+     "O.order_total, not revenue and not L.paid; an average per order = O.order_total.sum() / counted orders."),
     (r"\b(trung bi(?:nh|n|h)|bi(?:nh|n) quan|tb|bq)\b.{0,40}\b(moi|1|mot)\s+(don|dh|o do|hoa don|bill)\b|"
      r"\b(moi|1|mot)\s+(don|dh|o do|hoa don)\b.{0,30}\b(trung bi(?:nh|n|h)|bi(?:nh|n) quan|bq)\b|"
      r"\b(trung bi(?:nh|n|h)|bi(?:nh|n) quan|bq)\s+(gia tri\s+)?(don|dh|o do|hoa don)\b",

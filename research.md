@@ -360,3 +360,21 @@ v8_p21p22_6of12: +0.612 (≈ 735 đúng / 123 sai / 142 abstain). CV↔LB cùng 
 - Quyết định: **bật `--caps` mặc định trong predict.sh** (tất định, train 70/70 & 0 báo nhầm, hard set +0.028 không thua câu nào);
   **không** dùng `--card` (thẻ trong prompt) và **không** dùng `--plan`. Cùng bài học với verify: mọi thứ khuyến khích model
   "cố trả lời" đều làm mất điểm ở câu unanswerable; lớp tất định rẻ và chắc hơn.
+
+### Tồn kho / verify hẹp đo trên 27B (30/10, job dm-h27c, hard 226 + control 200; luật năng lực áp offline để so cùng điều kiện)
+| run | ALL | hard | control | Δ ghép cặp |
+|---|---|---|---|---|
+| h0 + caps (mốc) | +0.869 | +0.752 | +1.000 | |
+| h4_27b_stock + caps (K/U/H.stock_at, chưa sửa lỗi) | +0.887 | +0.796 | +0.990 | **+0.019 ± 0.024** (19/16), control 1 câu đúng→sai; tồn kho **+0.568 (14/1)**, giá nhập bình quân −0.194 (2/6), khác −0.163 (1/5) |
+| h5 (stock + caps + card) | +0.883 | +0.783 | +0.995 | card so với h4+caps: −0.005 ± 0.016 (9/10) → vẫn bỏ card |
+| h6 (h5 + verify hẹp `VERIFY_REASONS`) | +0.892 | +0.796 | +1.000 | **+0.009 ± 0.015** (9/6), control 0 câu đúng→sai → trong nhiễu, không bật |
+- h4 không có `--caps`: 36 câu unanswerable rơi từ +0.667 xuống 0.000 (bảng K/U làm model "cố trả lời"); caps kéo lại đủ 36/36.
+  ⇒ `--caps` là bắt buộc khi có K/U (đã là mặc định).
+- Soi 16 câu thua của h4 → 3 lỗi tất định, đã sửa (commit 2287bce), test 170 pass, oracle tồn kho vẫn 52/53:
+  1. `N.qty_base = qty` ở biz_123 (bảng quy đổi khoá theo mã hàng, hàm tra theo tên) → "nhập trừ bán" sai cả 6/6 mẫu.
+     Giờ qty_base lấy từ U (bảng/README/base/tỉ lệ dòng bán/tên hàng). Salonpas 1/2026 = 10 ✓, Telfast 3/2025 = −28 ✓.
+  2. `H.avg_purchase_price(N, <tên>, p)` trả None vì model đưa tên (kết quả `H.find_names`) thay vì khoá → 3–5/6 mẫu lỗi
+     hoặc phán "không nhập". Giờ mọi helper nhận tên lẫn khoá (`H.product_key_of`). OMO 6/2025 = 507613 ✓.
+  3. "còn mấy lon bia" → selector chọn `[6, 19]` (thùng, lẻ) vì doc `split_units` quá rộng → doc chỉ cho phép khi câu nêu
+     cả đơn vị lớn lẫn phần lẻ.
+- Đang đo lại: job dm-h27d → `runs/h7_27b_stockfix` (code đã sửa, `--caps`), so ghép cặp với h0+caps.

@@ -150,7 +150,9 @@ def time_hints(question):
 
 _TH_MONTH = re.compile(r"\bth ?\d{1,2}\b(?! ?(h|gio))")  # on the raw text, before "th4" becomes "thang 4"
 _TH_MONTH_NOTE = ("'thN' / 'th N' in this chat style is tháng N (a MONTH: th4 = April, 'th 5/25' = May 2025); weekdays "
-                  "are written 'thứ N' / 'T2'. 'th4, th5, th6' = the months April, May, June.")
+                  "are written 'thứ N' / 'T2'. 'th4, th5, th6' = the months April, May, June; a year written after "
+                  "the last one ('th7, th8, th9/2025') belongs to every month listed; without a year, the months of "
+                  "the data closest before today.")
 _TOPICS = [
     (r"\b(va|ruot|nhot|lap|sua dien|bao duong|ve sinh noi|lam noi|rua xe|bugi|ac quy|bong den)\b.*\b(phieu|luot|xe|lan)\b|"
      r"\b(phieu|luot|xe)\b.*\b(va|ruot|nhot|lap|sua dien|bao duong|ve sinh noi|rua xe|bugi|ac quy)\b",
@@ -241,6 +243,10 @@ _TOPICS = [
     (r"cham chi nhat", "Most hard-working staff: the most distinct days with at least one order they handled "
      "(warranty slips included)."),
     (r"dat khach nhat", "Busiest day: the day with the most counted orders in the period."),
+    (r"(trung binh|binh quan|tb) (1|mot|moi) (may|cai|chiec|sp|san pham|mon|ly|phan|bich|lon|hop|dia|chai|thung|"
+     r"cay|cuon|goi|vien|kg|tui|bao|vi|bo)\b.{0,40}(tien|dong|gia|bao nhieu|bnhiu|nhieu)",
+     "Average per unit sold ('trung bình 1 máy / mỗi cái ... bao nhiêu tiền'): total line amount of the counted "
+     "lines / total quantity sold (qty), never per line or per order - one line can hold several units."),
     (r"\b(mat |mon |san pham |sp )?(hang |mon )?(bi )?e( han)?\b(?! oi)|\bban cham\b|"
      r"\b(khong|ko|k|hong) (ai )?(ban|mua)( duoc| dc| ra)?( duoc| dc)? (cai|lan|mon|san pham|chiec|bich|lon) nao\b|"
      r"\bkhong ban ra duoc\b|\bkhong (ban|mua) (duoc|dc)\b",

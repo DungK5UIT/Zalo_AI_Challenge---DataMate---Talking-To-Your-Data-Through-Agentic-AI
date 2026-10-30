@@ -17,13 +17,14 @@ def test_group_rules_match_unaccented_and_double_spaced_names():
 def test_executor_drops_warranty_visits_and_expenses_after_today(tmp_path):
     tables = {"a.csv": pd.DataFrame({"x": [1]})}
     sem = {"warranty": pd.DataFrame({"ts": pd.to_datetime(["2025-05-01", "2025-06-01", "2025-06-02"]), "imei": ["1", "2", "3"]}),
-           "expenses": pd.DataFrame({"ts": pd.to_datetime(["2025-05-30", "2025-07-01"]), "amount": [10, 20]})}
+           "expenses": pd.DataFrame({"ts": pd.to_datetime(["2025-05-30", "2025-07-01"]), "amount": [10, 20]}),
+           "deliveries": pd.DataFrame({"ts": pd.to_datetime(["2025-05-30", "2025-06-01", "2025-06-03"]), "order_id": ["a"] * 3, "round": [1, 2, 3]})}
     pkl, cal, sp = tmp_path / "t.pkl", tmp_path / "cal.csv", tmp_path / "s.pkl"
     pkl.write_bytes(pickle.dumps(tables)); sp.write_bytes(pickle.dumps(sem))
     pd.DataFrame({"date": ["2025-01-01"]}).to_csv(cal, index=False)
-    code = 'ANSWER = {"type": "list", "answer": [len(W), int(E["amount"].sum())]}'
+    code = 'ANSWER = {"type": "list", "answer": [len(W), int(E["amount"].sum()), int(D["round"].max())]}'
     ans, _, err = executor.run(code, str(pkl), str(cal), "2025-06-01", semantic_path=str(sp))
-    assert err == "" and ans == {"type": "list", "answer": [2, 10]}
+    assert err == "" and ans == {"type": "list", "answer": [2, 10, 2]}
 
 
 def test_revenue_superlative_and_month_over_month_hints():
@@ -40,3 +41,9 @@ def test_return_reason_questions_need_a_reason_column():
     assert unrecorded.missing_capability("tháng 3 bao nhiêu đơn huỷ vì khách đổi ý?", caps)
     assert not unrecorded.missing_capability("tháng 3 bao nhiêu đơn bị huỷ?", caps)
     assert not unrecorded.missing_capability("6-2025 khách trả bao nhiêu món?", caps)
+
+
+def test_average_per_unit_and_year_after_month_list_hints():
+    assert "Average per unit sold" in hints.hint_text("Th này ko tính phụ kiện, trung bình 1 máy đt bán đc bnhiu tiền?")
+    assert "Average per unit sold" not in hints.hint_text("9/2025 binh quan 1 don dc bao nhieu doanh thu?")
+    assert "belongs to every month listed" in hints.hint_text("Dthu th7, th8, th9/2025 lan luot moi thang bao nhieu?")

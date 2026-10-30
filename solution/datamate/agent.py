@@ -202,6 +202,11 @@ def _attempt(llm, msgs, biz, calendar_path, as_of, temperature, seed, max_repair
     return None, logs
 
 
+# gate reasons worth a verify round: a computation that found nothing. An "unanswerable verdict" is not one:
+# on the 27B hard set, repairing those turned right abstentions into wrong answers (U-missed -0.30, 30/10)
+VERIFY_REASONS = {"zero answer", "empty list", "zero list", "empty table", "share outside 0-100"}
+
+
 def _verify_round(llm, msgs, q, biz, calendar_path, rec, why, last, seed):
     """E1.1: diagnose what the rejected sample's code touched, ask once for corrected code at temperature 0, run
     it. Returns (record, gate reason, attempt log); the record is the repaired one when it is valid and passes
@@ -292,7 +297,7 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
                              max_repairs)
         rec = month_answer(rec, q["question"])
         why = suspicious(rec, q["question"]) if rec is not None else None
-        if verify and (rec is None or why) and logs[-1]["code"]:
+        if verify and (rec is None or why in VERIFY_REASONS) and logs[-1]["code"]:
             rec, why, vlog = _verify_round(llm, msgs, q, biz, calendar_path, rec, why, logs[-1], k)
             logs.append(vlog)
         log["attempts"] += logs

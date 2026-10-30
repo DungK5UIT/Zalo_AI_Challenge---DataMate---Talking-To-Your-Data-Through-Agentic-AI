@@ -100,7 +100,9 @@ def capabilities(S, T, readme=""):
     has_status = O is not None and "status" in O and (O["status"] != "done").any()
     put("returns_cancellations", bool(has_status) or "returned_qty" in all_roles,
         f"order statuses {O['status'].value_counts().to_dict()}" if has_status else "no cancelled / returned orders recorded")
-    reason = [k for k in col_keys if "lydo" in k or k.startswith("reason")]
+    reason = [k for k in col_keys if "lydo" in k or "nguyennhan" in k or k.startswith("reason")]
+    if "reason" in all_roles and not reason:
+        reason = ["reason"]
     put("reasons", bool(reason), f"reason columns {reason[:3]}" if reason else "no reason (lý do) column for cancellations / returns")
     put("prices", S.get("prices") is not None, "price history" if S.get("prices") is not None else "no price history")
     put("deliveries", S.get("deliveries") is not None, "delivery rounds" if S.get("deliveries") is not None else "no delivery records")

@@ -14,7 +14,8 @@ below is how the reference answer was computed, so apply it literally.
      ('done' / 'cancelled' / 'returned' / 'shipping'), counts (True = order counts in revenue, order counts and
      quantities sold: not cancelled, not returned), product_key (one product however its name is spelled: group
      and filter products by it), product_code, product_name (one display spelling per product), group, unit, qty (in the line's
-     unit), qty_base (in base units), base_unit, unit_price, amount (line revenue after line discount), cost
+     unit), qty_base (in base units), base_unit, unit_price, amount (line revenue after line discount), fee (True =
+     a service-fee line such as "Phí phục vụ": part of revenue, NEVER an item: rank / count products with ~L.fee), cost
      (cost of one sold unit, when recorded), customer_key (one customer per the rulebook; None = walk-in),
      customer_id, customer_name, customer_group, channel, payment_method, staff (as the sales book writes it, often
      a code such as NV001: answer "which staff" with it), staff_name (the person's name from the staff list, to
@@ -149,7 +150,7 @@ ANSWER = {"type": "number", "answer": int(len(o))}                              
 ```
 ```python
 p = H.this_month(AS_OF)
-l = L[L.counts & H.in_period(L.ts, p) & L.product_name.notna()]
+l = L[L.counts & H.in_period(L.ts, p) & L.product_name.notna() & ~L.fee]
 q = l.groupby(["product_key", "product_name"])["qty_base"].sum().reset_index()
 q = q.sort_values(["qty_base", "product_key"], ascending=[False, True])
 ANSWER = {"type": "string", "answer": q.iloc[0]["product_name"]}                        # best seller this month

@@ -206,7 +206,11 @@ def pct(part, whole):
 
 
 _CANCELLED = re.compile(r"\bhuy\b|cancel|khong giao duoc|giao (that bai|khong thanh cong)|that bai|tu choi|failed")
-_RETURNED = re.compile(r"tra hang|hang tra|tra lai|khach tra|doi tra|hoan tra|hoan hang|hoan tien|return|refund")
+_RETURNED = re.compile(r"tra hang|hang tra|tra lai|khach tra|doi tra|hoan tra|hoan hang|hoan tien|return|refund|"
+                       r"mang tra|tra may")
+
+
+_REPAID = re.compile(r"tra (het|no|gop|truoc|du|tien|lai tien)|tra .{0,6}(no|gop)\b")
 
 
 def order_status(s):
@@ -217,8 +221,8 @@ def order_status(s):
     k = unaccent(s)
     if _CANCELLED.search(k):
         return "cancelled"
-    if _RETURNED.search(k):
-        return "returned"
+    if _RETURNED.search(k) and not (_REPAID.search(k) and not re.search(r"tra hang|tra lai hang|mang tra|tra may|hoan", k)):
+        return "returned"  # "khách trả hết rồi" / "trả nợ" is a repaid debt, not goods brought back
     return "ok"
 
 

@@ -168,7 +168,10 @@ def build(T, readme):
 
     on = _pick_orders(T, RL, ln)
     if on is not None and "order_id" in f:
-        o = _frame(T[on], RL[on], ["order_id"] + ORDER_ROLES)
+        ro = dict(RL[on])
+        if "order_discount" not in ro.values():  # the order list's one discount column is the order's discount
+            ro = {c: ("order_discount" if r == "discount" else r) for c, r in ro.items()}
+        o = _frame(T[on], ro, ["order_id"] + ORDER_ROLES)
         tod = _time_of_day(T[on], RL[on])
         if tod is not None:
             o["tod"] = tod
@@ -198,7 +201,8 @@ def build(T, readme):
 
     if "amount" not in f:
         f["amount"] = f["qty"] * f["unit_price"] - f.get("line_discount", 0)
-    if "qty_base" not in f:
+    derived_qb = "qty_base" not in f
+    if derived_qb:
         f["qty_base"] = f["qty"] * _factors(T, RL, readme, f)
     has_orders = "order_id" in f
     if not has_orders:  # a book without order codes: every line is its own record (§8 "Bảng không ghi theo đơn")
@@ -207,6 +211,7 @@ def build(T, readme):
     f = _split_toppings(f)
     f = _join_catalogs(T, RL, f, ln)
     f = _group_from_names(f, readme, status)
+    f = _flag_fees(f)
     f = _join_staff(T, RL, f)
     if "base_unit" in f and "unit" in f:  # §10: a unit with no conversion row is the base unit (factor 1)
         own = f["base_unit"].isna() & (f["qty_base"] == f["qty"])
@@ -237,7 +242,14 @@ def build(T, readme):
             if notes is not None:
                 payments, status["payments"] = notes, "ok"
     purchases = _safe(lambda: _names_from_lines(_purchases(T, RL), lines), status=status, name="purchases")
-    conversions = _safe(_conversions, T, RL, readme, lines, purchases, status=status, name="conversions")
+    conversions = _safe(_conversions, T, RL, readme, lines, purchases, not derived_qb, status=status,
+                        name="conversions")
+    if derived_qb and conversions is not None and "unit" in lines:  # one code path, keyed by product_key
+        lines["qty_base"] = pd.to_numeric(lines["qty"], errors="coerce") * _purchase_factors(lines, conversions)
+        if "base_unit" in lines:
+            base = conversions[conversions["factor"] == 1.0].drop_duplicates("product_key").set_index("product_key")["unit"]
+            big = lines["qty_base"] != lines["qty"]
+            lines.loc[big, "base_unit"] = lines.loc[big, "product_key"].map(base).fillna(lines.loc[big, "base_unit"])
     if purchases is not None and "qty" in purchases and "qty_base" not in purchases:  # purchase units -> base
         purchases["qty_base"] = pd.to_numeric(purchases["qty"], errors="coerce") * (
             _purchase_factors(purchases, conversions) if "unit" in purchases else 1.0)
@@ -251,6 +263,41 @@ def build(T, readme):
             "installments": installments, "status": status}
 
 
+_CONV_EQ = re.compile(r"1\s+([^\W\d_]+(?: [^\W\d_]+)?)\s*=\s*([\d.,]+)\s*([^\W\d_]+)")
+_CONV_NUM_UNIT = re.compile(r"^\s*([\d.,]+)\s*([^\W\d_]+(?: [^\W\d_]+)?)\s*$")
+
+
+def _conversion_cell(cell, big_unit):
+    """One conversion cell -> [(unit, n, ref)]: "24" -> [(big, 24, None)]; "15 vỉ" -> [(big, 15, "vỉ")] (15 of
+    the unit right below, not base units); "1 thùng = 4 bịch; 1 lốc = 12 hộp" -> [("thùng", 4, "bịch"), ...]."""
+    if cell is None or (isinstance(cell, float) and cell != cell):
+        return []
+    s = str(cell).strip()
+    found = _CONV_EQ.findall(s)
+    if found:
+        return [(u, float(n.replace(",", ".")), ref) for u, n, ref in found]
+    m = _CONV_NUM_UNIT.match(s)
+    if m and big_unit is not None:
+        return [(str(big_unit), float(m.group(1).replace(",", ".")), m.group(2))]
+    fac = pd.to_numeric(s.replace(",", "."), errors="coerce")
+    return [(str(big_unit), float(fac), None)] if big_unit is not None and fac == fac else []
+
+
+def _resolve_chain(entries):
+    """{unit: base units} from (unit, n, ref) rows of one product: n counts `ref` units (or base units when ref
+    is None or unknown), so factor(unit) = n x factor(ref)."""
+    by = {}
+    for unit, n, ref in entries:
+        by.setdefault(H.unaccent(unit).lower().strip(), (unit, n, H.unaccent(ref).lower().strip() if ref else None))
+
+    def fac(key, depth=0):
+        unit, n, ref = by[key]
+        if ref is None or ref not in by or ref == key or depth > 4:
+            return n
+        return n * fac(ref, depth + 1)
+    return {unit: fac(k) for k, (unit, _, _) in by.items()}
+
+
 def _purchase_factors(purchases, U):
     """Base units per purchase unit of each purchase line, from U (1.0 when the unit is unknown there)."""
     if U is None or not len(U) or "product_key" not in purchases:
@@ -261,7 +308,7 @@ def _purchase_factors(purchases, U):
                      index=purchases.index)
 
 
-def _conversions(T, RL, readme, lines, purchases):
+def _conversions(T, RL, readme, lines, purchases, ratio_ok=True):
     """U: base units per unit of each product (product_key, unit, factor, source); the base unit itself is 1.
     From the conversion tables (product + big unit + factor, or product code + unit + factor), the README list
     ("X: 1 thùng = 24 lon"), the base units of the lists, the ratios qty_base / qty observed on sales and
@@ -304,10 +351,20 @@ def _conversions(T, RL, readme, lines, purchases):
     for n, r in RL.items():
         v = _role_cols(r)
         unit_col = v.get("big_unit") or v.get("unit")
-        if "factor" not in v or not unit_col:
+        if "factor" not in v:
             continue
+        raw_col = v["factor"] + "__raw" if v["factor"] + "__raw" in T[n] else v["factor"]
+        entries = {}  # pk -> [(unit, n, ref unit or None)]
         for _, row in T[n].iterrows():
-            put(pk_of(row, v), row[unit_col], pd.to_numeric(row[v["factor"]], errors="coerce"), "table")
+            pk = pk_of(row, v)
+            if pk is None:
+                continue
+            big = row[unit_col] if unit_col else None
+            for unit, fac, ref in _conversion_cell(row[raw_col], big):
+                entries.setdefault(pk, []).append((unit, fac, ref))
+        for pk, ents in entries.items():
+            for unit, fac in _resolve_chain(ents).items():
+                put(pk, unit, fac, "table")
     for m in re.finditer(r"^\s*- (.+?): 1 (.+?) = ([\d.,]+) (.+)$", readme, re.M):
         put(key_of.get(H.name_key(m.group(1))), m.group(2), m.group(3).replace(",", "."), "readme")
     for (n, u), fac in H.readme_bundles(readme, list(names.values())).items():
@@ -317,7 +374,10 @@ def _conversions(T, RL, readme, lines, purchases):
             for pk, bu in df.dropna(subset=["base_unit"]).drop_duplicates("product_key")[
                     ["product_key", "base_unit"]].itertuples(index=False):
                 put(pk, bu, 1.0, "base")
-    for df in (lines, purchases):
+    if lines is not None and not ratio_ok and {"product_key", "unit"} <= set(lines.columns):
+        for pk, u in lines[["product_key", "unit"]].dropna().drop_duplicates().itertuples(index=False):
+            put(pk, u, 1.0, "base")  # rulebook 10: a unit with no conversion row is the base unit
+    for df in ((lines if ratio_ok else None), purchases):  # ratios of a real qty_base column only
         if df is None or not {"product_key", "unit", "qty", "qty_base"} <= set(df.columns):
             continue
         d = df.dropna(subset=["product_key", "unit", "qty", "qty_base"])
@@ -953,6 +1013,21 @@ def _join_credit_terms(T, RL, orders, skip):
         o["order_id"] = o["order_id"].astype(str)
         return o.merge(t, on="order_id", how="left")
     return None
+
+
+_FEE = re.compile(r"^(phí|phi) (phục vụ|phuc vu|dịch vụ|dich vu|ship|giao|vận chuyển|van chuyen)")
+
+
+def _flag_fees(f):
+    """L.fee: a service-fee line (Phí phục vụ on cold-room orders, rulebook §3): revenue yes, never an item to
+    rank or count."""
+    if "product_name" not in f:
+        return f
+    fee = f["product_name"].map(lambda v: bool(_FEE.match(H.norm(v))) if isinstance(v, str) else False)
+    if "group" in f:
+        fee |= f["group"].map(lambda v: isinstance(v, str) and H.norm(v).startswith(("phí", "phi ")))
+    f["fee"] = fee.astype(bool)
+    return f
 
 
 def _join_staff(T, RL, f):

@@ -373,10 +373,26 @@ def purchase_spend(N, period):
     return float(n["amount"].sum())
 
 
+def product_key_of(key, *frames):
+    """`key` itself when it is a product_key of one of the frames; else the product_key of the first row whose
+    product_name or product_code equals it (so a name returned by H.find_names works as a key)."""
+    frames = [f for f in frames if f is not None and "product_key" in f]
+    if any(f["product_key"].eq(key).any() for f in frames):
+        return key
+    for col in ("product_name", "product_code"):
+        for f in frames:
+            if col in f:
+                hit = f.loc[f[col].eq(key), "product_key"]
+                if len(hit):
+                    return hit.iloc[0]
+    return key
+
+
 def avg_purchase_price(N, product_key, period):
     """Average purchase price of one product in the period, per purchase unit, weighted by quantity
     (rulebook: not a mean of prices), rounded to the đồng like every average of money; None when it was not
-    bought then."""
+    bought then. `product_key` may also be the product's name."""
+    product_key = product_key_of(product_key, N)
     n = N[~N["cancelled"] & in_period(N["ts"], period) & N["product_key"].eq(product_key)]
     q = n["qty"].sum()
     return int(round(n["amount"].sum() / q)) if q else None
@@ -420,7 +436,7 @@ def unit_factor(U, product_key, unit):
         return None
     want = unaccent(str(unit)).lower().strip()
     if U is not None and len(U):
-        rows = U[(U["product_key"] == product_key)]
+        rows = U[(U["product_key"] == product_key_of(product_key, U))]
         hit = rows[rows["unit"].map(lambda v: unaccent(str(v)).lower().strip()) == want]
         if len(hit):
             return float(hit["factor"].iloc[0])
@@ -458,6 +474,7 @@ def stock_at(L, N, product_key, day, K=None):
     date, cancelled slips left out) minus quantities sold up to it (orders that count: not cancelled, not
     returned)."""
     end = _ts(day).normalize() + DAY
+    product_key = product_key_of(product_key, L, N, K)
     if K is not None and "product_key" in K and (K["product_key"] == product_key).any():
         rows = K[K["product_key"] == product_key]
         if "ts" in K:  # a ledger: the balance after the last movement up to the end of the day

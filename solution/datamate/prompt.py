@@ -47,9 +47,10 @@ below is how the reference answer was computed, so apply it literally.
      None when the shop has no stock table and no lots. Always read it through H.stock_at.
   U: unit conversions: product_key, unit, factor (base units in one `unit`; the base unit has factor 1).
      Stock questions (§5): s = H.stock_at(L, N, product_key, day, K) is the stock at the end of `day` in base
-     units (uses K when present, else purchases minus sales). "còn bao nhiêu <unit>": int(s // f) with
-     f = H.unit_factor(U, product_key, "<unit>"); "mấy <big> chẵn, mấy <base> lẻ": H.split_units(s, f) ->
-     [whole, remainder]. Stock value = sum over products of s × the catalog cost per base unit. Never sum K
+     units (uses K when present, else purchases minus sales). "còn bao nhiêu / mấy <unit>" (one unit named):
+     ONE number, int(s // f) with f = H.unit_factor(U, product_key, "<unit>"). Only when the question names
+     BOTH the big unit and the leftover ("mấy thùng chẵn, lẻ mấy lon", "bao nhiêu hộp và còn lẻ bao nhiêu
+     viên"): H.split_units(s, f) -> [whole, remainder]. Stock value = sum over products of s × the catalog cost per base unit. Never sum K
      as if it were today's stock when purchases or sales happened after today.
   R: repair shops (vehicle repair book): one row per slip = one vehicle visit: ts, model (one name per model:
      case and abbreviations merged), plate, jobs (all jobs of the slip, as written), mechanic (full name),

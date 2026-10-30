@@ -85,3 +85,27 @@ def test_build_makes_a_lot_ledger_for_a_pharmacy_without_a_stock_report():
     pk = S["lines"]["product_key"].iloc[0]
     assert H.stock_at(S["lines"], S["purchases"], pk, "2025-06-02", K) == 95.0        # 100 received, 5 sold
     assert H.stock_at(S["lines"], S["purchases"], pk, "2025-06-05", K) == 144.0       # +50, -1 (L1), -(1-1) (L2 returned)
+
+
+def test_product_name_works_as_a_key_in_the_helpers():
+    L, N = _tables()
+    N["product_name"], N["qty"], N["amount"] = "Bia Tiger", [1.0, 2.0, 3.0], [10.0, 50.0, 90.0]
+    assert H.product_key_of("Bia Tiger", N) == "p1" and H.product_key_of("p2", L, N) == "p2"
+    assert H.avg_purchase_price(N, "Bia Tiger", H.month(2025, 6)) == H.avg_purchase_price(N, "p1", H.month(2025, 6))
+    U = pd.DataFrame({"product_key": ["p1"], "product_name": ["Bia Tiger"], "unit": ["thùng"], "unit_norm": ["thung"],
+                      "factor": [24.0], "source": ["table"]})
+    assert H.unit_factor(U, "Bia Tiger", "Thùng") == 24.0
+    assert H.stock_at(L, N, "Bia Tiger", "2025-06-30") == H.stock_at(L, N, "p1", "2025-06-30")
+
+
+def test_purchase_qty_base_uses_the_conversion_table_keyed_by_product_code():
+    rows = [["HD1", "2025-01-02", "Hoàn thành", "Lan", "Bia Tiger", 2, "lon", 100]]
+    T = _T(rows)
+    T["san_pham.csv"] = pd.DataFrame({"Mã hàng": ["SP1"], "Tên hàng": ["Bia Tiger"], "ĐVT": ["lon"]})
+    T["don_vi.csv"] = pd.DataFrame({"Mã hàng": ["SP1"], "Đơn vị": ["thùng"], "Hệ số quy đổi": [24]})
+    T["nhap_hang.csv"] = pd.DataFrame({"Mã phiếu nhập": ["PN1"], "Ngày nhập": ["2025-01-01"], "Mã hàng": ["SP1"],
+                                       "Tên hàng": ["Bia Tiger"], "ĐVT": ["thùng"], "SL": [3], "Đơn giá": [300000],
+                                       "Thành tiền": [900000]})
+    S = semantic.build(T, README)
+    N = S["purchases"]
+    assert N is not None and N["qty_base"].tolist() == [72.0]  # 3 thùng x 24, through U although N holds the code

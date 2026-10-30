@@ -232,17 +232,28 @@ def build(T, readme):
             if notes is not None:
                 payments, status["payments"] = notes, "ok"
     purchases = _safe(lambda: _names_from_lines(_purchases(T, RL), lines), status=status, name="purchases")
+    conversions = _safe(_conversions, T, RL, readme, lines, purchases, status=status, name="conversions")
     if purchases is not None and "qty" in purchases and "qty_base" not in purchases:  # purchase units -> base
         purchases["qty_base"] = pd.to_numeric(purchases["qty"], errors="coerce") * (
-            _factors(T, RL, readme, purchases) if "unit" in purchases else 1.0)
+            _purchase_factors(purchases, conversions) if "unit" in purchases else 1.0)
     return {"lines": lines, "orders": orders, "has_order_ids": has_orders, "extras": extras,
             "payments": payments, "purchases": purchases,
             "prices": _safe(lambda: _names_from_lines(_prices(T, RL, lines), lines), status=status, name="prices"),
             "deliveries": _safe(_deliveries, T, RL, ln, status=status, name="deliveries"),
             "aliases": _safe(_aliases, T, RL, status=status, name="aliases"),
             "stock": _safe(_stock, T, RL, lines, purchases, orders, status=status, name="stock"),
-            "conversions": _safe(_conversions, T, RL, readme, lines, purchases, status=status, name="conversions"),
+            "conversions": conversions,
             "installments": installments, "status": status}
+
+
+def _purchase_factors(purchases, U):
+    """Base units per purchase unit of each purchase line, from U (1.0 when the unit is unknown there)."""
+    if U is None or not len(U) or "product_key" not in purchases:
+        return 1.0
+    fac = {(pk, u): f for pk, u, f in zip(U["product_key"], U["unit_norm"], U["factor"])}
+    units = purchases["unit"].map(lambda v: H.unaccent(str(v)).lower().strip() if isinstance(v, str) else "")
+    return pd.Series([fac.get((pk, u), 1.0) for pk, u in zip(purchases["product_key"], units)],
+                     index=purchases.index)
 
 
 def _conversions(T, RL, readme, lines, purchases):
@@ -314,8 +325,9 @@ def _conversions(T, RL, readme, lines, purchases):
             put(pk, unit, fac, "name")
     if not rows:
         return None
-    return pd.DataFrame([{"product_key": pk, "unit": u, "factor": f, "source": s}
-                         for (pk, _), (f, u, s) in rows.items()]).sort_values(["product_key", "factor"]).reset_index(drop=True)
+    return pd.DataFrame([{"product_key": pk, "product_name": names.get(pk), "unit": u, "unit_norm": un, "factor": f,
+                          "source": s} for (pk, un), (f, u, s) in rows.items()]
+                        ).sort_values(["product_key", "factor"]).reset_index(drop=True)
 
 
 def _stock(T, RL, lines, purchases=None, orders=None):

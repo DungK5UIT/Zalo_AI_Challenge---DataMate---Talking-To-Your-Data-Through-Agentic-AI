@@ -328,3 +328,14 @@ v8_p21p22_6of12: +0.612 (≈ 735 đúng / 123 sai / 142 abstain). CV↔LB cùng 
 - Đang chạy Colab `dm-h27`: 27B trên hard + control, không verify (h0_27b) và có verify (h1_27b_verify), cùng code mới.
 - Đang chạy Colab `dm-s14c`: chưng cất lại Qwen3-14B với code mới (job s14b cũ chết lúc đang chạy public, mất adapter),
   tự đo hard / holdout / public, giữ adapter `runs/sft_s14c/adapter`.
+
+### Tồn kho tất định (30/10 trưa) — nhóm lỗi lớn nhất của hard set (49 câu "hộp chẵn / viên lẻ")
+- Soi 64 câu tồn kho train: model tự tính tồn mỗi kiểu một khác. Oracle (`scripts/oracle_stock.py`) thử 3 định nghĩa:
+  **báo cáo tồn = tồn cuối ngày cuối có dữ liệu** (README của mọi shop có báo cáo) ⇒ tồn hết ngày D = báo cáo − nhập sau D + bán sau D;
+  shop không có báo cáo nhưng bán theo **lô** (nhà thuốc biz_121/122): tồn = lô nhập − (bán theo lô − trả về lô) — khớp 3/3 ví dụ,
+  còn "nhập − bán theo L" sai (725 so với 89); biz_123: thẻ kho `the_kho.TonCuoi` = số dư sau từng giao dịch.
+- Cài: `S["stock"]` (K: snapshot / sổ cái / sổ cái lô), `S["conversions"]` (U: hệ số quy đổi từ bảng quy đổi, README, danh mục,
+  tỉ lệ qty_base/qty quan sát, tên hàng "hộp 3 vỉ x 10 viên"), `H.stock_at(L, N, pk, day, K)`, `H.unit_factor(U, pk, unit)`,
+  `H.split_units(s, f)`; N có `qty_base`; bảng phụ ghi theo tên lấy product_key của L (biz_124 N/K trước đây không nối).
+- **Oracle train: 52/53 câu tồn kho tái lập đúng từ helper** (câu còn lại chỉ do regex tách câu của oracle). Prompt + gợi ý
+  trỏ câu tồn kho vào helper; chưa đo trên model (job Colab tiếp theo chạy đủ sửa + caps + card).

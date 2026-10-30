@@ -233,3 +233,12 @@ private nói khác, đây là chỗ dễ sai nhất.
 - `loader`: ngày không ghi năm, sheet không có năm trong tên → lấy năm trong tên file.
 - `agent.suspicious`: đáp án 0, list rỗng / toàn 0, bảng rỗng, phần trăm tỉ trọng ngoài 0–100, một giá trị cho câu hỏi nhiều giá trị, một phiếu "unanswerable" lẻ → abstain (thống kê từ train, không phải luật).
 - `agent.month_answer`: đáp án "Tháng M" → `YYYY-MM` với năm của tháng nêu trong câu (rulebook chỉ định format, không nói cách suy năm).
+
+## Bổ sung 30/10 (sau khi lập bảng)
+| Luật (tóm tắt 1 dòng) | Mục rulebook | Nơi cứng hoá | Train / Public / cả hai |
+|---|---|---|---|
+| Tồn hết ngày D: báo cáo tồn (= tồn cuối ngày cuối có dữ liệu, README) − nhập sau D + bán sau D; thẻ kho: số dư dòng cuối tới D; không có báo cáo: nhập − bán (theo lô nếu bán theo lô, trừ hàng trả về lô) | §5 Giá trị hàng tồn kho, Mặt hàng hết hàng; README mỗi shop | [tính] `semantic._stock`, `_lot_ledger`, `helpers.stock_at` | cả hai |
+| Tồn theo đơn vị lớn = `[số đơn vị lớn nguyên, phần lẻ theo đơn vị cơ bản]` | §5 Tồn theo đơn vị lớn | [tính] `helpers.split_units`, `helpers.unit_factor`, `semantic._conversions` (bảng quy đổi, README, tên hàng "hộp 3 vỉ x 10 viên") | train (public bỏ dòng này, giữ cách tính) |
+| Giờ đặt lấy từ cột thời điểm tạo khi cột ngày không có giờ | §8 (ca theo giờ đặt) | [tính] `semantic._time_of_day` | cả hai |
+| "Tháng này so với tháng trước" = cùng số ngày, kể cả khi không có chữ "cùng kỳ" | §2 Tháng này | [gợi ý] `hints.time_hints` | cả hai |
+| Câu cần năng lực shop không ghi (giờ, mã khách, nhóm khách, kênh, thanh toán, NV, hạn dùng, lô, tồn, nhập, NCC, nợ, trả góp, lý do) ⇒ unanswerable | §7 | [tính] `card.capabilities`, `unrecorded.missing_capability` (cờ `--caps`) | cả hai |

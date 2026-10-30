@@ -206,6 +206,7 @@ def build(T, readme):
     f = _expand_abbr(T, RL, f)
     f = _split_toppings(f)
     f = _join_catalogs(T, RL, f, ln)
+    f = _group_from_names(f, readme, status)
     f = _join_staff(T, RL, f)
     if "base_unit" in f and "unit" in f:  # §10: a unit with no conversion row is the base unit (factor 1)
         own = f["base_unit"].isna() & (f["qty_base"] == f["qty"])
@@ -221,6 +222,10 @@ def build(T, readme):
     f = _phone_lines(f)
     lines = f.reset_index(drop=True)
     orders = _orders(lines)
+    orders = _safe(lambda: _join_credit_terms(T, RL, orders, {ln, on}), status=status, name="credit_terms") \
+        if orders is not None and len(orders) else orders
+    if orders is None:
+        orders = _orders(lines)
     payments, installments = _safe(_payments, T, RL, orders, {ln, on}, status=status, name="payments"), None
     if payments is None:
         books = _safe(_credit_books, T, orders, status=status, name="credit_books")
@@ -305,6 +310,8 @@ def _conversions(T, RL, readme, lines, purchases):
             put(pk_of(row, v), row[unit_col], pd.to_numeric(row[v["factor"]], errors="coerce"), "table")
     for m in re.finditer(r"^\s*- (.+?): 1 (.+?) = ([\d.,]+) (.+)$", readme, re.M):
         put(key_of.get(H.name_key(m.group(1))), m.group(2), m.group(3).replace(",", "."), "readme")
+    for (n, u), fac in H.readme_bundles(readme, list(names.values())).items():
+        put(key_of.get(H.name_key(n)), u, fac, "readme")
     for df in (lines, purchases):
         if df is not None and {"base_unit", "product_key"} <= set(df.columns):
             for pk, bu in df.dropna(subset=["base_unit"]).drop_duplicates("product_key")[
@@ -906,6 +913,48 @@ def _join_catalogs(T, RL, f, ln):
     return f.rename(columns={"size": "size_label"})
 
 
+_GROUP_WORDS = re.compile(r"cát đá|gạch|sắt thép|xi măng|\bđiện\b|\bsơn\b|ống nước")
+
+
+def _group_from_names(f, readme, status):
+    """A building-materials book whose README speaks of product groups (nhóm cát đá, gạch, sắt thép, xi măng...)
+    but whose lists have no group column: the group is read from the product name (H.group_from_name) when the
+    rules cover at least 90% of the products; status["group"] says so."""
+    if "product_name" not in f or ("group" in f and f["group"].notna().any()):
+        return f
+    named = {g for line in str(readme).lower().splitlines() if "nhóm" in line for g in _GROUP_WORDS.findall(line)}
+    if len(named) < 2:  # the README must speak of these groups ("nhóm cát đá, gạch, sắt thép, xi măng")
+        return f
+    names = f["product_name"].dropna().unique()
+    g = {n: H.group_from_name(n) for n in names}
+    if not names.size or sum(v is not None for v in g.values()) < 0.9 * names.size:
+        return f
+    f["group"] = f["product_name"].map(g)
+    status["group"] = "from product names (README names the groups, the lists have no group column)"
+    return f
+
+
+def _join_credit_terms(T, RL, orders, skip):
+    """O.due_date / O.term_days from a credit book (order code + the day the order must be settled and/or the days
+    allowed): only orders sold on credit have a row. Returns None (status "absent") without such a table."""
+    for n, r in RL.items():
+        if n in skip:
+            continue
+        v = _role_cols(r)
+        if "order_id" not in v or not ({"due_date", "term_days"} & set(v)) or "product_name" in v or "amount" in v:
+            continue
+        t = pd.DataFrame({"order_id": T[n][v["order_id"]].astype(str)})
+        if "due_date" in v:
+            t["due_date"] = pd.to_datetime(T[n][v["due_date"]], errors="coerce")
+        if "term_days" in v:
+            t["term_days"] = pd.to_numeric(T[n][v["term_days"]], errors="coerce")
+        t = t.dropna(subset=["order_id"]).drop_duplicates("order_id")
+        o = orders.copy()
+        o["order_id"] = o["order_id"].astype(str)
+        return o.merge(t, on="order_id", how="left")
+    return None
+
+
 def _join_staff(T, RL, f):
     """staff_name from a staff list (code -> name) when the sales book writes staff codes (NV001): the question
     may name the person ("nhân viên Bùi Dũng Lan"). `staff` stays the code: it is what the book writes and what
@@ -1066,6 +1115,9 @@ def _factors(T, RL, readme, f):
                 if fac == fac:
                     conv[(H.norm(row[key]), H.norm(row[v["big_unit"]]))] = float(fac)
     name = f["product_name"] if "product_name" in f else f.get("product_code")
+    if "product_name" in f:  # sentences naming products: "A, B bán theo bó, 1 bó = 10 cây"
+        for (n, u), fac in H.readme_bundles(readme, f["product_name"].dropna().unique()).items():
+            conv.setdefault((H.norm(n), u), fac)
     unit = f["unit"] if "unit" in f else pd.Series("", index=f.index)
     return pd.Series([conv.get((H.norm(a), H.norm(b)), 1.0) for a, b in zip(name, unit)], index=f.index)
 
@@ -1094,6 +1146,9 @@ def profile(S):
     if L is not None:
         cols = [c for c in L.columns if c not in ("date", "datetime", "time", "note", "discount", "cat_cost")]
         out.append(f"L: {len(L)} sold lines, ts {L['ts'].min()} .. {L['ts'].max()}; columns {cols}")
+        if str(S.get("status", {}).get("group", "")).startswith("from product names"):
+            out.append("  group: read from the product names (the shop's lists have no group column): "
+                       + str(L.drop_duplicates("product_key").groupby("group")["product_name"].apply(list).to_dict()))
         out.append("  status counts (orders): " + str(O["status"].value_counts().to_dict()))
         if not S.get("has_order_ids", True):
             out.append("  this book has no order codes: every line is its own record (order counts are not available)")

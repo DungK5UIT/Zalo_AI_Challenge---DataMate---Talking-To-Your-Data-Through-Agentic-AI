@@ -24,6 +24,8 @@ below is how the reference answer was computed, so apply it literally.
      ingredient, not A) and prescription (True = prescription drug).
   O: one row per order: order_id, ts, status, counts, revenue (sum of its line amounts), n_lines, customer_key,
      customer_name, customer_group, channel, payment_method, staff, staff_name, order_total, goods_total,
+     due_date / term_days (credit book: the day a credit sale must be settled, the days allowed; NaT/NaN = not
+     sold on credit),
      order_discount, shipping, paid, debt (columns the shop does not record are absent).
   X: non-goods lines (Voucher, Dùng điểm, Phí ship) when the shop writes them as lines, else None.
   P: customer payments, one row per payment: order_id, ts, amount, method (None when the shop has no

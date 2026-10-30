@@ -429,6 +429,54 @@ def factors_from_name(name):
     return out
 
 
+_BUNDLE = re.compile(r"\b1 ([^\W\d_]+(?: [^\W\d_]+)?) = ([\d.,]+) ([^\W\d_]+)")
+
+
+def readme_bundles(readme, names):
+    """Conversions written in README sentences that name the products: "Ống D32, Ống D50 bán theo bó, 1 bó = 10 cây"
+    -> {(name, "bó"): 10.0} for every product name of `names` written in that sentence (unit as written, lowercased).
+    A sentence that names no product gives nothing (the catalog list form "- X: 1 thùng = 24 lon" is read elsewhere)."""
+    out = {}
+    keyed = [(n, name_key(n)) for n in names if isinstance(n, str) and n.strip()]
+    for line in str(readme).splitlines():
+        for m in _BUNDLE.finditer(line):
+            try:
+                fac = float(m.group(2).replace(",", "."))
+            except ValueError:
+                continue
+            lk = name_key(line)
+            for n, k in keyed:
+                if k and k in lk:
+                    out.setdefault((n, norm(m.group(1))), fac)
+    return out
+
+
+_GROUP_RULES = [  # building-materials shops (README names the groups; the catalog has no group column)
+    ("dụng cụ", r"\bbay\b|\bbạt\b|lưỡi cắt|\bthước\b|\bbúa\b|\bkìm\b|\bcưa\b|\bxẻng\b"),
+    ("hoàn thiện", r"keo chà ron|keo dán gạch|thạch cao|\bron\b"),
+    ("ống nước", r"ống pvc|ống nhựa|bồn nước|máy bơm|keo dán ống|\bvòi\b"),
+    ("điện", r"\bđiện\b|\bled\b|\bcb\b|công tắc|ổ cắm|\bđèn\b|aptomat"),
+    ("gas & nước", r"\bgas\b|nước khoáng|nước tinh khiết|nước kiềm|nước suối|bình nước"),
+    ("sơn", r"\bsơn\b|bột trét|chống thấm"),
+    ("xi măng", r"xi măng"),
+    ("sắt thép", r"\bthép\b|\btôn\b|\bkẽm\b|\bđinh\b|lưới b40|\bsắt\b"),
+    ("gạch", r"\bgạch\b|\bngói\b"),
+    ("cát đá", r"\bcát\b|\bđá \d|\bđá mi|\bđá\b"),
+]
+
+
+def group_from_name(name):
+    """Product group of a building-materials item from its name ("Dây điện Cadivi CV 1.5" -> "điện"), None when
+    no rule fits. Checked against the catalogs of the training shops of this trade (60 names, 10 groups)."""
+    if not isinstance(name, str):
+        return None
+    s = name.lower()
+    for g, pat in _GROUP_RULES:
+        if re.search(pat, s):
+            return g
+    return None
+
+
 def unit_factor(U, product_key, unit):
     """Base units in one `unit` of the product (U = conversion table: product_key, unit, factor), 1.0 for the
     base unit, None when unknown. Unit spelling: accents and case ignored."""

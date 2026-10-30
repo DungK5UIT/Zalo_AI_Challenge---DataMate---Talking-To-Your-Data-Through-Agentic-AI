@@ -198,7 +198,7 @@ def test_executor_precedence_and_key_answer(tmp_path):
     key = ('top = L[L.counts].groupby("customer_key")["amount"].sum().sort_values(ascending=False)\n'
            'ANSWER = {"type": "string", "answer": top.index[0]}')
     ans, _, err = run(key)
-    assert ans is None and "KeyAnswer: 'lan' is a value of L.customer_key" in err and "customer_name" in err
+    assert ans is None and "KeyAnswer: 'lan' is a value of O.customer_key" in err and "customer_name" in err
     name = ('top = L[L.counts].groupby("customer_key").agg(a=("amount", "sum"), n=("customer_name", "first")).sort_values("a", ascending=False)\n'
             'ANSWER = {"type": "string", "answer": top.iloc[0]["n"]}')
     ans, _, err = run(name)

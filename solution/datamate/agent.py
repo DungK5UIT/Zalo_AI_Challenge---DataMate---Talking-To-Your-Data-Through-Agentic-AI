@@ -223,16 +223,16 @@ def decided(cands, remaining, min_votes):
     return remaining <= n1  # an answer not seen yet comes later: it must pass n1 to win
 
 
-def messages(q, biz, rulebook):
+def messages(q, biz, rulebook, new_rules=""):
     """The generation prompt for question q of shop biz (system + user turns)."""
-    return [{"role": "system", "content": prompt.system_prompt(rulebook)},
+    return [{"role": "system", "content": prompt.system_prompt(rulebook, new_rules)},
             {"role": "user", "content": prompt.user_prompt(biz["readme"], biz["profile"], q["question"],
                                                            q["as_of_date"], biz.get("sem_profile", ""),
                                                            entities.hint_text(q["question"], biz.get("vocab")))}]
 
 
 def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_votes=1, temperature=0.7,
-           early_stop=False, select_routes=(), lone=False):
+           early_stop=False, select_routes=(), lone=False, new_rules=""):
     """Return (submission_record, log_dict). `biz` has pickle path, readme and profile text.
 
     Sample 0 is greedy, the others are seeded samples at `temperature`. The most common answer wins; it is
@@ -242,6 +242,7 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
     selector, which picks one of the executed answers or abstains. It needs every sample, so it turns early_stop off.
     lone: below min_votes, still answer when every valid sample agrees (the others failed or were gated, none
     disagrees) and at least one in six samples gave it. It needs every sample, so it turns early_stop off.
+    new_rules: rulebook lines unknown in development, shown to the model under their own heading (rulebook.py).
     """
     early_stop = early_stop and not select_routes and not lone
     t0 = time.time()
@@ -251,7 +252,7 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
         rec = {"id": q["id"], "type": "unanswerable", "reason": f"the shop's files do not record {why}"}
         return rec, {"id": q["id"], "business_id": q["business_id"], "question": q["question"], "unrecorded": why,
                      "final": rec, "elapsed_s": round(time.time() - t0, 2)}
-    msgs = messages(q, biz, rulebook)
+    msgs = messages(q, biz, rulebook, new_rules)
     log = {"id": q["id"], "business_id": q["business_id"], "question": q["question"], "attempts": []}
     cands = []
     for k in range(samples):

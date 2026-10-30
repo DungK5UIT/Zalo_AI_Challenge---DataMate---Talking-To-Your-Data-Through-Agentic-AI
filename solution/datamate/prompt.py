@@ -147,8 +147,16 @@ ANSWER = {"type": "string", "answer": top.iloc[0]["name"]}                      
 """
 
 
-def system_prompt(rulebook):
-    return SYSTEM + "\n\n# RULEBOOK (this split)\n\n" + rulebook
+def system_prompt(rulebook, new_rules=""):
+    """`new_rules`: rulebook lines absent from every rulebook seen in development (datamate/rulebook.py). The
+    helper library implements the known rules only, so these must be computed by hand from the tables."""
+    out = SYSTEM + "\n\n# RULEBOOK (this split)\n\n" + rulebook
+    if new_rules:
+        out += ("\n\n# RULES OF THIS RULEBOOK NOT SEEN BEFORE\n\nThe helper functions (H.*) and the standard "
+                "tables were written for the rules above EXCEPT these lines, which are new or changed. Where a "
+                "question depends on one of them, implement that rule yourself in pandas instead of trusting a "
+                "helper that may apply the old rule.\n\n" + new_rules)
+    return out
 
 
 def user_prompt(readme, profile_text, question, as_of, sem_profile="", names=""):

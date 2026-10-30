@@ -33,11 +33,13 @@ for b in keep:
     if not os.path.exists(os.path.join("train_ho/data", b)):
         shutil.copytree(os.path.join("train/train/data", b), os.path.join("train_ho/data", b))
 EOF
-for e in ${EVAL:-ho public}; do
+for e in ${EVAL:-hard ho public}; do
+  extra=""
   case $e in
+    hard) split=../train/train; extra="--ids ../work/hardset_v1_ids.json" ;;  # hard + control set (426 questions)
     ho) split=../train_ho ;;
     public) split=../public_test/public_test ;;
   esac
   MODEL=/tmp/student GEN_SPLIT=$split GEN_OUT="../runs/${OUT_TAG}_$e" \
-      GEN_ARGS="--min-votes 3 --select split --lone" bash solution/scripts/colab_e2.sh
+      GEN_ARGS="--min-votes 3 --select split --lone $extra" bash solution/scripts/colab_e2.sh
 done

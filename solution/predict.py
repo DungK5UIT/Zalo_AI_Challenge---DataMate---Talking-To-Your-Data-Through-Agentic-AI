@@ -17,7 +17,7 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
 from datamate import agent
-from datamate import entities, selector, semantic, unrecorded
+from datamate import entities, rulebook as rb, selector, semantic, unrecorded
 from datamate.loader import load_cached, profile
 
 
@@ -120,6 +120,15 @@ def main():
     calendar = os.path.abspath(os.path.join(args.split, "calendar.csv"))
 
     os.makedirs(os.path.join(args.out, "logs"), exist_ok=True)
+    # rules of this split that no rulebook seen in development has: logged, shown to the model under their own
+    # heading; with ABSTAIN_ON_RULE_DIFF=1 a question that visibly concerns one of them is left unanswered
+    rule_diff = rb.report(rulebook, os.path.join(args.out, "logs", "_rulebook_diff.json"))
+    new_rules = rb.render(rule_diff["added"])
+    abstain_on_diff = os.environ.get("ABSTAIN_ON_RULE_DIFF", "0") == "1"
+    print(f"[rulebook] closest known: {rule_diff['closest']}; new lines in sections "
+          f"{ {k: len(v) for k, v in rule_diff['added'].items()} }; removed "
+          f"{ {k: len(v) for k, v in rule_diff['removed'].items()} }; new sections {rule_diff['new_sections']}"
+          f"{'; ABSTAIN_ON_RULE_DIFF on' if abstain_on_diff else ''}", flush=True)
     sub_path = os.path.join(args.out, "submission.jsonl")
     done = {r["id"] for r in _read_jsonl(sub_path)} if os.path.exists(sub_path) else set()
     llm = agent.LLM()
@@ -132,11 +141,17 @@ def main():
     lock, n_done = threading.Lock(), [0]
 
     def work(q):
+        hit = rb.touches(q["question"], rule_diff["added"]) if abstain_on_diff else None
         try:
-            rec, log = agent.answer(llm, q, businesses[q["business_id"]], rulebook, calendar,
-                                    samples=args.samples, min_votes=args.min_votes,
-                                    early_stop=args.early_stop, select_routes=SELECT_ROUTES[args.select],
-                                    lone=args.lone)
+            if hit:
+                rec = {"id": q["id"], "type": "abstain"}
+                log = {"id": q["id"], "business_id": q["business_id"], "question": q["question"],
+                       "rule_diff": hit, "final": rec, "elapsed_s": 0}
+            else:
+                rec, log = agent.answer(llm, q, businesses[q["business_id"]], rulebook, calendar,
+                                        samples=args.samples, min_votes=args.min_votes,
+                                        early_stop=args.early_stop, select_routes=SELECT_ROUTES[args.select],
+                                        lone=args.lone, new_rules=new_rules)
         except Exception as e:  # one broken question (LLM timeout, bad data) must not stop the other answers
             rec = {"id": q["id"], "type": "abstain"}
             log = {"id": q["id"], "final": rec, "error": f"{type(e).__name__}: {e}", "elapsed_s": None}

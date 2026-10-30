@@ -7,7 +7,9 @@ FROM vllm/vllm-openai:v0.10.1.1
 ARG MODEL_SRC=models/llm
 WORKDIR /app
 RUN pip install --no-cache-dir python-calamine==0.4.0 openai pandas openpyxl
-# Weights are downloaded once on the build machine (solution/scripts/download_model.sh) and copied in: no network at run time.
+# Weights are prepared once on the build machine and copied in (no network at run time):
+#   base model: solution/scripts/download_model.sh; fine-tuned student: solution/scripts/merge_lora.py merges the
+#   LoRA adapter into the base weights (vLLM then serves plain weights) and prints the parameter count (<= 15B).
 COPY ${MODEL_SRC} /models/llm
 COPY solution /app/solution
 COPY predict.sh /app/predict.sh

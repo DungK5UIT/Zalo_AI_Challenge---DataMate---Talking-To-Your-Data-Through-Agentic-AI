@@ -92,6 +92,8 @@ def main():
                     help="answer selector on split votes only, or also on votes that abstain (turns --early-stop off)")
     ap.add_argument("--lone", action="store_true",
                     help="below --min-votes, answer when all valid samples agree (turns --early-stop off)")
+    ap.add_argument("--verify", action="store_true",
+                    help="E1.1: a gated or failing sample gets a data diagnosis and one repair round (verify.py)")
     args = ap.parse_args()
 
     questions = _read_jsonl(os.path.join(args.split, "questions.jsonl"))
@@ -151,7 +153,7 @@ def main():
                 rec, log = agent.answer(llm, q, businesses[q["business_id"]], rulebook, calendar,
                                         samples=args.samples, min_votes=args.min_votes,
                                         early_stop=args.early_stop, select_routes=SELECT_ROUTES[args.select],
-                                        lone=args.lone, new_rules=new_rules)
+                                        lone=args.lone, new_rules=new_rules, verify=args.verify)
         except Exception as e:  # one broken question (LLM timeout, bad data) must not stop the other answers
             rec = {"id": q["id"], "type": "abstain"}
             log = {"id": q["id"], "final": rec, "error": f"{type(e).__name__}: {e}", "elapsed_s": None}

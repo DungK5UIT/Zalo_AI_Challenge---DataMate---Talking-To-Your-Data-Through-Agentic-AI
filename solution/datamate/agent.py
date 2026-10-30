@@ -8,7 +8,7 @@ from collections import Counter
 
 from openai import OpenAI
 
-from . import entities, executor, hints, prompt, unrecorded
+from . import entities, executor, hints, prompt, unrecorded, verify as V
 from .helpers import unaccent
 from .score import norm_str
 
@@ -202,6 +202,30 @@ def _attempt(llm, msgs, biz, calendar_path, as_of, temperature, seed, max_repair
     return None, logs
 
 
+def _verify_round(llm, msgs, q, biz, calendar_path, rec, why, last, seed):
+    """E1.1: diagnose what the rejected sample's code touched, ask once for corrected code at temperature 0, run
+    it. Returns (record, gate reason, attempt log); the record is the repaired one when it is valid and passes
+    the gate, else the original (the old sample stays, nothing is added)."""
+    reason = V.flagged(rec, why, last.get("error", ""))
+    diag = V.diagnose(last["code"], q["question"], biz, calendar_path, q["as_of_date"], executor.run)
+    reply = V.repair(llm, msgs, last["code"], last.get("answer"), reason, diag, seed)
+    code = extract_code(reply)
+    ans, out, err = executor.run(code, biz["pickle"], calendar_path, q["as_of_date"],
+                                 semantic_path=biz.get("semantic")) if code else (None, "", "no code in reply")
+    norm = month_answer(normalise(ans), q["question"]) if not err else None
+    vlog = {"seed": seed, "verify": reason, "diagnosis": diag[-3000:], "code": code, "stdout": out[-1000:],
+            "error": (err or "")[-3000:], "answer": ans}
+    if norm is None:
+        vlog["kept"] = "original"
+        return rec, why, vlog
+    why2 = suspicious(norm, q["question"])
+    if why2:
+        vlog["kept"] = f"original (repair gated: {why2})"
+        return rec, why, vlog
+    vlog["kept"] = "repair"
+    return norm, None, vlog
+
+
 def decided(cands, remaining, min_votes):
     """True when `remaining` more samples cannot change the vote: no answer can reach min_votes any more, or the
     leader cannot be caught (on a tie the answer seen first wins, as in Counter.most_common)."""
@@ -232,7 +256,7 @@ def messages(q, biz, rulebook, new_rules=""):
 
 
 def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_votes=1, temperature=0.7,
-           early_stop=False, select_routes=(), lone=False, new_rules=""):
+           early_stop=False, select_routes=(), lone=False, new_rules="", verify=False):
     """Return (submission_record, log_dict). `biz` has pickle path, readme and profile text.
 
     Sample 0 is greedy, the others are seeded samples at `temperature`. The most common answer wins; it is
@@ -243,6 +267,8 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
     lone: below min_votes, still answer when every valid sample agrees (the others failed or were gated, none
     disagrees) and at least one in six samples gave it. It needs every sample, so it turns early_stop off.
     new_rules: rulebook lines unknown in development, shown to the model under their own heading (rulebook.py).
+    verify: a sample the gate rejects (or whose code still fails) gets a deterministic diagnosis of what its code
+    touched and one repair round at temperature 0; the repaired result replaces the sample (verify.py).
     """
     early_stop = early_stop and not select_routes and not lone
     t0 = time.time()
@@ -259,8 +285,11 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
         rec, logs = _attempt(llm, msgs, biz, calendar_path, q["as_of_date"], 0.0 if k == 0 else temperature, k,
                              max_repairs)
         rec = month_answer(rec, q["question"])
-        log["attempts"] += logs
         why = suspicious(rec, q["question"]) if rec is not None else None
+        if verify and (rec is None or why) and logs[-1]["code"]:
+            rec, why, vlog = _verify_round(llm, msgs, q, biz, calendar_path, rec, why, logs[-1], k)
+            logs.append(vlog)
+        log["attempts"] += logs
         if rec is not None and not why:
             cands.append(rec)
         elif rec is not None:

@@ -56,7 +56,13 @@ def main():
                                      "--questions)")
     ap.add_argument("--recorded", help="pickle {business_id: recorded column keys} to apply the unrecorded check "
                                        "to runs made before it existed (needs --questions)")
+    ap.add_argument("--facts", help="pickle from scripts/shop_facts.py: recorded + ranges + capabilities per shop, "
+                                    "applied like --recorded / --ranges plus the capability rule (needs --questions)")
     args = ap.parse_args()
+    facts = None
+    if args.facts:
+        with open(args.facts, "rb") as f:
+            facts = pickle.load(f)
     qs = {}
     if args.questions:
         with open(args.questions, encoding="utf-8") as f:
@@ -86,6 +92,11 @@ def main():
             if ranges is not None and qid in qs and qs[qid]["business_id"] in ranges and not log["unrecorded"]:
                 q = qs[qid]
                 log["unrecorded"] = unrecorded.out_of_range(q["question"], q["as_of_date"], ranges[q["business_id"]])
+            if facts is not None and qid in qs and qs[qid]["business_id"] in facts and not log["unrecorded"]:
+                q, fb = qs[qid], facts[qs[qid]["business_id"]]
+                log["unrecorded"] = (unrecorded.missing(q["question"], fb["recorded"])
+                                     or unrecorded.out_of_range(q["question"], q["as_of_date"], fb["ranges"])
+                                     or unrecorded.missing_capability(q["question"], fb["caps"]))
             rec = decide(log, args.min_votes)
             rec = {"id": qid, **(rec or {"type": "abstain"})}
             kinds[rec["type"]] += 1

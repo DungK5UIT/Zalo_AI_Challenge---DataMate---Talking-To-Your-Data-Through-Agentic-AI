@@ -39,7 +39,10 @@ def test_return_reason_questions_need_a_reason_column():
     caps = {"reasons": (False, "no reason column")}
     assert unrecorded.missing_capability("6-2025 khách trả món vì món bị lỗi nhiều hơn hay vì gọi nhầm nhiều hơn hả?", caps)
     assert unrecorded.missing_capability("tháng 3 bao nhiêu đơn huỷ vì khách đổi ý?", caps)
+    assert unrecorded.missing_capability("Th5/2026 khách huỷ đơn chủ yếu vì sao z?", caps)
+    assert unrecorded.missing_capability("T9/2025 có mấy đơn khách trả lại vì gọi nhầm món?", caps)
     assert not unrecorded.missing_capability("tháng 3 bao nhiêu đơn bị huỷ?", caps)
+    assert not unrecorded.missing_capability("vì sao tháng 3 doanh thu giảm?", caps)
     assert not unrecorded.missing_capability("6-2025 khách trả bao nhiêu món?", caps)
 
 
@@ -47,3 +50,8 @@ def test_average_per_unit_and_year_after_month_list_hints():
     assert "Average per unit sold" in hints.hint_text("Th này ko tính phụ kiện, trung bình 1 máy đt bán đc bnhiu tiền?")
     assert "Average per unit sold" not in hints.hint_text("9/2025 binh quan 1 don dc bao nhieu doanh thu?")
     assert "belongs to every month listed" in hints.hint_text("Dthu th7, th8, th9/2025 lan luot moi thang bao nhieu?")
+
+
+def test_unaccented_lai_gop_is_gross_profit():
+    t = hints.hint_text("11/25 tiem lai gop bao nhieu z?")
+    assert "gross profit" in t and "not instalments" in t

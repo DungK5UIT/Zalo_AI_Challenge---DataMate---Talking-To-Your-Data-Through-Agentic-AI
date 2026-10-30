@@ -47,11 +47,12 @@ def test_vote_key_follows_scorer_equality():
     assert agent.vote_key(t1) == agent.vote_key(t2)
 
 
-def test_vote_key_table_columns_in_any_order():
-    """The scorer matches table columns by name: [x, y] / [1, 2] is [y, x] / [2, 1], not [y, x] / [1, 2]."""
-    t1 = {"type": "table", "answer": {"columns": ["x", "y"], "rows": [[1, 2]]}}
-    t2 = {"type": "table", "answer": {"columns": ["y", "x"], "rows": [[2, 1]]}}
-    t3 = {"type": "table", "answer": {"columns": ["y", "x"], "rows": [[1, 2]]}}
+def test_vote_key_table_ignores_column_names():
+    """The reference column names are unknown, so the scorer compares by position: the same rows under different
+    column names are one answer; permuted cells are another."""
+    t1 = {"type": "table", "answer": {"columns": ["customer_name", "owed"], "rows": [["x", 1], ["y", 2]]}}
+    t2 = {"type": "table", "answer": {"columns": ["khach_hang", "so_tien_no"], "rows": [["y", 2], ["x", 1]]}}
+    t3 = {"type": "table", "answer": {"columns": ["owed", "customer_name"], "rows": [[1, "x"], [2, "y"]]}}
     assert agent.vote_key(t1) == agent.vote_key(t2)
     assert agent.vote_key(t1) != agent.vote_key(t3)
     m1 = {"type": "table", "answer": {"columns": ["Tháng", "Doanh thu"], "rows": [["2025-01", 5], ["2025-02", 7]]}}

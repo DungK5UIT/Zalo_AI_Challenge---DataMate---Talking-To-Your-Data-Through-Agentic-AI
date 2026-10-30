@@ -171,12 +171,12 @@ def vote_key(rec):
         v = _PHONE_TAIL.sub("", norm_str(v))
     elif t == "list":
         v = [_PHONE_TAIL.sub("", norm_str(x)) if isinstance(x, str) else x for x in v]
-    elif t == "table":  # columns in name order, each row's values permuted the same way (the scorer matches by name)
-        cols = [norm_str(c) for c in v["columns"]]
-        order = sorted(range(len(cols)), key=lambda i: (cols[i], i))
-        rows = sorted(json.dumps([norm_str(r[i]) if isinstance(r[i], str) else r[i] for i in order],
-                                 ensure_ascii=False) for r in v["rows"])
-        v = [[cols[i] for i in order], rows]
+    elif t == "table":  # the reference column names are unknown, so the scorer ends up matching cells by position:
+        # rows as a set, column names ignored (six samples naming the columns customer_name/owed and
+        # khach_hang/so_tien_no are one answer, not a 4-2 split that abstains)
+        rows = sorted(json.dumps([norm_str(c) if isinstance(c, str) else c for c in r], ensure_ascii=False)
+                      for r in v["rows"])
+        v = [len(v["columns"]), rows]
     return json.dumps([t, v], ensure_ascii=False, sort_keys=True)
 
 

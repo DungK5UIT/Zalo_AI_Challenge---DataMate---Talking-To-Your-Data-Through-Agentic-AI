@@ -182,6 +182,14 @@ def test_counter_sales_and_order_money_hints():
     assert "Order-level money" in hints.hint_text("Cho tôi hỏi 6-2026 trung bình mỗi đơn khách phải trả bao nhiêu?")
     assert "Delivered quantity" in hints.hint_text("Tới hôm nay, xe đã giao tổng cộng mấy cuộn Dây điện cho khách đặt tháng 4/2025?")
     assert "Delivered quantity" in hints.hint_text("Các đơn đặt tháng 3/2026, tới hôm nay đã chở đi bao nhiêu thùng Sơn Dulux?")
+    t = hints.hint_text("check gium thang 8/2025 xe da giao tong cong may dot hang")  # delivery runs of a month, no order period
+    assert "Delivered quantity" not in t and "Deliveries: use D" in t
+
+
+def test_stock_in_big_unit_is_one_number():
+    from datamate import hints
+    t = hints.hint_text("Cho hỏi cuối ngày hôm nay Plusssz Max Multivitamin viên sủi tuýp 20 viên còn bao nhiêu tuýp?")
+    assert "ONE number" in t and "split_units" in t
 
 
 def test_executor_precedence_and_key_answer(tmp_path):

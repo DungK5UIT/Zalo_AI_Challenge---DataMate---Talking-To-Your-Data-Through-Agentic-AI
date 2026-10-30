@@ -176,7 +176,8 @@ _TOPICS = [
      "Stock (rulebook §5): s = H.stock_at(L, N, product_key, day, K) = stock in base units at the END of the day "
      "(K = report at the end of the last data day, adjusted for purchases / sales after the day; without K: "
      "purchases minus sales). 'còn bao nhiêu <unit>' = int(s // H.unit_factor(U, product_key, '<unit>')); "
-     "'mấy <big> chẵn, mấy <base> lẻ' = H.split_units(s, H.unit_factor(U, product_key, '<big>')) as a list. "
+     "'mấy <big> chẵn, mấy <base> lẻ' = H.split_units(s, H.unit_factor(U, product_key, '<big>')) as a list; a plain "
+     "'còn mấy <big>' (no odd part asked) = ONE number, s // factor, type number, never a [whole, remainder] list. "
      "Stock value = s × the catalog cost per base unit, summed over products with s > 0. Out-of-stock at the "
      "end of a day = s == 0 for goods bought for resale."),
     (r"cong no|con no|ghi no|tra no|thu no|mua chiu|no them|dang no|no bao|khach no|so no|no qua han|"
@@ -193,10 +194,9 @@ _TOPICS = [
      "sum unpaid; 'tiền chậm góp' = unpaid of overdue instalments). One customer: I[I.customer_name.map(H.name_key).str.contains(H.name_key('<name>'), "
      "regex=False, na=False)] (names may carry a phone). Total debt questions still use "
      "H.debt_at(O, P, day) (installments included)."),
-    (r"giao hang|dot giao|luot giao|chuyen giao|lan giao",
+    (r"giao hang|dot giao|luot giao|chuyen giao|lan giao|\b(may|bao nhieu|bn|nhiu|tong cong)\s+dot\b|\bdot hang\b",
      "Deliveries: use D. Count = D[H.in_period(D.ts, period)][['order_id', 'round']].drop_duplicates() rows."),
-    (r"\b(da|duoc|tong cong)\s+(giao|cho|chuyen|cho di|giao di)\b|\b(cho|giao)\s+(di|den|toi)\b.{0,40}\bdat\b|"
-     r"\bdat\b.{0,40}\b(cho|giao)\s+(di|den|toi)\b",
+    (r"^(?=.*\bdat\b)(?=.*(?:\b(da|duoc|tong cong)\s+(giao|cho|chuyen|cho di|giao di)\b|\b(cho|giao)\s+(di|den|toi)\b))",
      "Delivered quantity for orders placed in a period: ids = O.loc[O.counts & H.in_period(O.ts, period), 'order_id']; "
      "qty = D.loc[D.order_id.isin(ids) & (D.product_name == name), 'qty_base'].sum(). The period selects the ORDER "
      "date; the delivery dates are whatever they are (D already stops at today). Never filter D.ts by the order period."),

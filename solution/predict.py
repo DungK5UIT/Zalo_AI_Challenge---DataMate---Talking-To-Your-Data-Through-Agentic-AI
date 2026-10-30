@@ -101,6 +101,8 @@ def main():
     ap.add_argument("--caps", action="store_true",
                     help="E1.2: unanswerable when the question needs a capability the shop's files lack (card.py)")
     ap.add_argument("--card", action="store_true", help="E1.2: show the shop's data card in the prompt")
+    ap.add_argument("--plan", action="store_true",
+                    help="E1.4: the code starts with comment lines fixing level / period / filters / unit / type")
     args = ap.parse_args()
 
     questions = _read_jsonl(os.path.join(args.split, "questions.jsonl"))
@@ -161,7 +163,7 @@ def main():
                                         samples=args.samples, min_votes=args.min_votes,
                                         early_stop=args.early_stop, select_routes=SELECT_ROUTES[args.select],
                                         lone=args.lone, new_rules=new_rules, verify=args.verify,
-                                        use_caps=args.caps, use_card=args.card)
+                                        use_caps=args.caps, use_card=args.card, plan=args.plan)
         except Exception as e:  # one broken question (LLM timeout, bad data) must not stop the other answers
             rec = {"id": q["id"], "type": "abstain"}
             log = {"id": q["id"], "final": rec, "error": f"{type(e).__name__}: {e}", "elapsed_s": None}

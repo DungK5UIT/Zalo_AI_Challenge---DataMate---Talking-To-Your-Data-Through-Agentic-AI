@@ -149,10 +149,25 @@ ANSWER = {"type": "string", "answer": top.iloc[0]["name"]}                      
 """
 
 
-def system_prompt(rulebook, new_rules=""):
+PLAN = """
+## Start the code block with the decisions, as comments (E1.4)
+The first lines of your code block are 4-5 comment lines that fix how the answer is computed, then the code:
+```python
+# level: order | line | customer | product | day          (what one row of the result is)
+# period: <the H call(s) for the time phrases>, compared with: <the H call, or none>
+# filters: counts True; <product / customer / channel / staff / unit conditions, or none>
+# unit / measure: <amount | qty_base in <unit> | order count | ...>, rounding: <integer VND | 2 decimals | ...>
+# answer type: <number | percent | string | date | boolean | list | table>, <ordering if a list>
+```
+Decide these from the rulebook and the question before writing the code, and make the code follow them.
+"""
+
+
+def system_prompt(rulebook, new_rules="", plan=False):
     """`new_rules`: rulebook lines absent from every rulebook seen in development (datamate/rulebook.py). The
-    helper library implements the known rules only, so these must be computed by hand from the tables."""
-    out = SYSTEM + "\n\n# RULEBOOK (this split)\n\n" + rulebook
+    helper library implements the known rules only, so these must be computed by hand from the tables.
+    `plan`: ask for the "how it is computed" comment lines at the top of the code (E1.4)."""
+    out = SYSTEM + (PLAN if plan else "") + "\n\n# RULEBOOK (this split)\n\n" + rulebook
     if new_rules:
         out += ("\n\n# RULES OF THIS RULEBOOK NOT SEEN BEFORE\n\nThe helper functions (H.*) and the standard "
                 "tables were written for the rules above EXCEPT these lines, which are new or changed. Where a "

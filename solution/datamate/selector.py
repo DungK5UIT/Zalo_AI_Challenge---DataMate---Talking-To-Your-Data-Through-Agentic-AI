@@ -73,6 +73,8 @@ def prompt(grps, n_samples):
         "evidence: attempts often repeat the same mistake. Check each program against the question word by word: "
         "the period, every filter the question names (product, group, channel, customer, staff), valid orders only, "
         "the measure asked (revenue, quantity, number of orders, share), the unit, and the answer type and format. "
+        "The time hints of the question prompt (the H call given for each time phrase) are authoritative: a program "
+        "whose period differs from them is wrong. "
         "If no answer is clearly right, or the data cannot answer the question, choose ABSTAIN: a wrong answer "
         "costs a point, abstaining costs nothing.\n\n"
         "Compare them in at most 150 words, then end with one line exactly like:\nCHOICE: <letter or ABSTAIN>")

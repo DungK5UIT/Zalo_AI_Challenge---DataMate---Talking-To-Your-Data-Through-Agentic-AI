@@ -83,12 +83,14 @@ def time_hints(question):
         add(m, f"H.month({m.group(2)}, {int(m.group(1))})")
     for m in re.finditer(r"(?<![/\d])\b(\d{1,2})\s*/\s*" + _Y + r"\b(?!\s*/)", u):
         if 1 <= int(m.group(1)) <= 12:
-            add(m, f"H.month({_year(m.group(2))}, {int(m.group(1))})")
+            note = ("  (M/YY = a MONTH: dates are written day-first, so a day would read "
+                    f"{m.group(2)}/{m.group(1)}; never a day)") if len(m.group(2)) == 2 else ""
+            add(m, f"H.month({_year(m.group(2))}, {int(m.group(1))})" + note)
     for m in re.finditer(r"(?<![-/\d])\b(\d{1,2})\s*-\s*(\d{4})\b(?!\s*[-/])", u):  # "6-2025"
         if 1 <= int(m.group(1)) <= 12:
             add(m, f"H.month({m.group(2)}, {int(m.group(1))})")
     # "tháng trước" / "cùng kỳ năm trước" next to a named month is relative to THAT month, not to today
-    named = [tuple(map(int, re.findall(r"\d+", e))) for _, _, e in found if e.startswith("H.month(")]
+    named = [tuple(map(int, re.findall(r"\d+", e)[:2])) for _, _, e in found if e.startswith("H.month(")]
     if len(set(named)) == 1:  # with a range of months, "tháng trước" is each month's previous one
         y, mo = named[0]
         py, pm = (y, mo - 1) if mo > 1 else (y - 1, 12)

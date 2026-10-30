@@ -72,3 +72,11 @@ def test_payment_method_chat_spellings_hint():
     t = hints.hint_text("Th3/2026, dthu các đơn trả xi ô đi và các đơn trả ví điện tử lần lượt là bnhiu?")
     assert "Payment method" in t and "'xi ô đi'" in t and "Several values asked" in t
     assert "Payment method" in hints.hint_text("Tháng này đơn COD được bao nhiêu tiền?")
+
+
+def test_month_short_year_is_never_a_day():
+    from datamate import selector
+    t = hints.hint_text("5/26 tiem thu phi ship duoc bao nhieu tien?")
+    assert "H.month(2026, 5)" in t and "never a day" in t and "26/5" in t
+    assert "never a day" not in hints.hint_text("Tháng 5/2026 thu phí ship bao nhiêu?")
+    assert "authoritative" in selector.prompt([({"type": "number", "answer": 1}, 3, "ANSWER = 1", "")], 6)

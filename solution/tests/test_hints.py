@@ -125,3 +125,9 @@ def test_this_month_versus_last_month_takes_the_same_days():
     assert e[0] == "H.this_month(AS_OF)" and e[1].startswith("H.prev_month_same_days(AS_OF)")
     assert _exprs("dthu tháng trước là bao nhiêu") == ["H.last_month(AS_OF)"]  # alone: the whole month
     assert _exprs("Tháng 9/2025 so với tháng trước tăng bao nhiêu %")[1].startswith("H.month(2025, 8)")
+
+
+def test_telex_typos_in_time_phrases():
+    assert _exprs("so don quys 3/2025 la nhieu") == ["H.quarter(2025, 3)"]
+    assert _exprs("qui 2 nam 2025") == ["H.quarter(2025, 2)"]
+    assert _exprs("loi gop thang 9 nawm 2025") == ["H.month(2025, 9)"]

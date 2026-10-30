@@ -26,6 +26,8 @@ _CHAT = [
     (r"\b(?:th|thg)\b(?=\s+(?:nay|truoc|roi|hien tai|lien truoc))", "thang"),
     (r"\bthangs\b", "thang"),
     (r"\bcungf\b", "cung"),
+    (r"\bnawm\b", "nam"),  # telex typed into plain text: "nawm" = năm, "quys" = quý, "qui" = quí
+    (r"\bquys?\b|\bqui\b", "quy"),
 ]
 _CHAT = [(re.compile(p), r) for p, r in _CHAT]
 _MONTH_WORDS = {"mot": 1, "hai": 2, "ba": 3, "tu": 4, "nam": 5, "bay": 7, "tam": 8, "chin": 9,

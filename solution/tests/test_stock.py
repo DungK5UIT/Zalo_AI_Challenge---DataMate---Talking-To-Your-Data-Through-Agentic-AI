@@ -75,7 +75,10 @@ def test_build_makes_a_lot_ledger_for_a_pharmacy_without_a_stock_report():
     recv = pd.DataFrame({"Mã phiếu nhập": ["PN1", "PN2"], "Ngày nhập": pd.to_datetime(["2025-06-01", "2025-06-04"]),
                          "Tên hàng": "Panadol hộp 10 vỉ x 10 viên", "Mã lô": ["L1", "L2"], "Số lượng nhập": [100, 50]})
     lots = pd.DataFrame({"Mã HĐ": ["HD1", "HD2", "HD2"], "Mã lô": ["L1", "L1", "L2"], "Số lượng": [5, 1, 1], "Số lượng trả": [0, 0, 1]})
-    readme = README + "\n## Cột trong `nhap.csv`\n- **Mã phiếu nhập**: mã phiếu nhập\n- **Số lượng nhập**: số lượng nhập (đơn vị cơ bản)\n"
+    readme = README + ("\n## Cột trong `nhap.csv`\n- **Mã phiếu nhập**: mã phiếu nhập\n"
+                       "- **Số lượng nhập**: số lượng nhập (đơn vị cơ bản)\n"
+                       "\n## Cột trong `don_lo.csv`\n- **Mã HĐ**: mã đơn\n- **Mã lô**: số lô\n"
+                       "- **Số lượng**: số lượng bán lấy từ lô (đơn vị cơ bản)\n")
     S = semantic.build({"ban_hang.csv": sales, "nhap.csv": recv, "don_lo.csv": lots}, readme)
     K = S["stock"]
     assert K is not None and "ts" in K, S["status"]

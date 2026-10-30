@@ -349,3 +349,14 @@ v8_p21p22_6of12: +0.612 (≈ 735 đúng / 123 sai / 142 abstain). CV↔LB cùng 
   cổng chặn ⇒ verify "sửa" thành một con số ⇒ sai. Nhóm code lỗi +0.06 (5/3), hiệu ứng tăng giá +0.125 (2/1). Thời gian +25%.
 - Quyết định: KHÔNG bật verify ở dạng này. Thu hẹp (`VERIFY_REASONS`: chỉ 0 / rỗng / tỉ lệ ngoài khoảng / code lỗi, không
   đụng phán quyết unanswerable) và đo lại trong job dm-h27c (h6) cùng với tồn kho + caps + card.
+
+### E1.2 / E1.4 đo trên 27B (30/10, job dm-h27b, cùng hard + control, cùng code với h0)
+| run | ALL | hard | control | Δ vs h0 (ghép cặp) |
+|---|---|---|---|---|
+| h2_27b_card (`--caps --card`) | +0.843 | +0.708 | +0.995 | +0.002 ± 0.020 (17/16) |
+| h0 + luật năng lực áp offline (= `--caps` không có card) | **+0.869** | **+0.752** | +1.000 | **+0.028 (9 thắng / 0 thua)** |
+| card so với h0+caps (tác dụng riêng của thẻ trong prompt) | | | | **−0.026 ± 0.018** (8/16): thẻ làm model lạc hướng ở câu thường ("khác" −0.20, gated zero −0.10) |
+| h3_27b_plan (`--plan`, chú thích chốt cách tính) | +0.791 | +0.611 | +0.995 | **−0.049 ± 0.021** (10/26); U-missed −0.40, hiệu ứng tăng giá −0.375 |
+- Quyết định: **bật `--caps` mặc định trong predict.sh** (tất định, train 70/70 & 0 báo nhầm, hard set +0.028 không thua câu nào);
+  **không** dùng `--card` (thẻ trong prompt) và **không** dùng `--plan`. Cùng bài học với verify: mọi thứ khuyến khích model
+  "cố trả lời" đều làm mất điểm ở câu unanswerable; lớp tất định rẻ và chắc hơn.

@@ -60,6 +60,7 @@
 | **v6_fixes_3v** (submissions/) — đề xuất nộp | train seed 31 mới, chạy lại mẫu nợ @3 **+0.727** (117/8/25), @1 +0.793 | — | p18 (ea70278) 804 câu + p19 (dev_008, nợ trong ghi chú) + p20 (97 câu: sổ nợ/sổ góp dev_014, lãi gộp, lô); mẫu gọi debt/installments_at chạy lại với helper cuối (3219284); 13 unanswerable "không ghi". @3 **833 trả lời** / 167. So v5: 84 đổi đáp án, 69 thêm, 41 bỏ |
 | **ref_q38_27b** (submissions/) — **ĐÃ NỘP, tham chiếu >15B** | — (chưa chạy train) | **+0.781** (≈ 880 đúng / 99 sai, precision 90%) | Pipeline v11, model Qwen3.8-27B FP8: 979 trả lời / 21 abstain. Không dùng làm bản cuối (Rule 2: ≤15B) |
 | **v17_ref27b_audit** (submissions/) — **ĐÃ NỘP, tham chiếu >15B** | hard set 426: **+0.951** (h7 +0.939) | **+0.895** (+0.093 vs v16; ước +0.82–0.85) | Chạy lại toàn bộ public (2 shard + chạy lại dev_003 sau sửa hint lãi gộp, 27B, 6@3 + select split + lone + `--caps`, code 75dd20d): 989 trả lời / 11 abstain; trùng v16 926/1000, khác 71 (29 số→số, 16 %→%, 5 list, 4 abstain→số, 4 số→abstain…). Gồm 11 lỗ hổng đọc dữ liệu vá sau khi rà README 14 shop public: L.fee, hệ số chữ/dây chuyền, bó, nhóm hàng từ tên, khách mang trả, thu máy cũ, LOT, W, E, hạn nợ, giảm giá đơn |
+| v18_ref27b_jobs (submissions/) — tham chiếu >15B, **chưa nộp** (chờ v19) | h10 đang chạy | — | Code 021d6b0 (việc sửa xe, W/IMEI, thN = tháng). 26 câu khác v17: 10 abstain→trả lời (đã soi bảng: đúng), 2 lùi đã tìm ra lỗi hệ thống (xem mục 30/10 19:00) |
 | **v16_ref27b_stock** (submissions/) — **ĐÃ NỘP, tham chiếu >15B** | hard set 426: **+0.939** (h0 +0.840) | **+0.802** (ước +0.80–0.83; +0.005 vs v15) | Chạy lại toàn bộ public (2 shard, 27B, 6@3 + select split + lone + `--caps`, code 2287bce): 990 trả lời / 10 abstain; trùng v15 961/1000, khác 37 (13 số→số, 5 abstain→số, 4 số→abstain, 1 số→unanswerable do luật năng lực: dev_004 không ghi lý do huỷ). Gồm lớp tồn kho K/U, qty_base nhập theo U, luật năng lực, giờ trong ngày, tên NV, hạng khách |
 | **v15_ref27b_fixes** (submissions/) — **ĐÃ NỘP, tham chiếu >15B** | — | **+0.797** (+0.016 vs ref_q38_27b) | = ref_q38_27b, chỉ thay 16 câu thuộc 5 sửa đọc dữ liệu (size_label, base_unit §10, tên Bắc/Nam, model_line §6, luật unanswerable) ⇒ +16 điểm trên 16 câu: mọi câu đổi đều đúng. Xác nhận hướng "tìm lỗi đọc dữ liệu im lặng" |
 | **v14_s14_distilled** (submissions/) — **ĐÃ NỘP, hợp lệ ≤15B** | holdout 10 shop **+0.904** (14B gốc +0.838) | **+0.669** (≈ 787 đúng / 119 sai, precision 87%) | Qwen3-14B LoRA chưng cất từ 27B (1749 code đúng trên train). 906 trả lời. Ước trước khi nộp +0.67 ± 0.03 (theo độ trùng với q38) ⇒ phép ước khớp. Bản ≤15B tốt nhất hiện tại |
@@ -462,3 +463,25 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
 - Tiếp: (1) 11 câu abstain của v17 — vì sao (lỗi code / phiếu lệch / selector bỏ phiếu khi đa số 4/6); (2) câu v17 khác bản 122B
   (ref_q122) và v16 — soi dữ liệu xem bên nào đúng, tìm lỗi hệ thống còn lại; (3) các mục rà còn để lại (báo cáo ca, giá vốn trong K,
   từ điển việc sửa xe, lexicon PTTT…).
+
+### v18_ref27b_jobs (30/10 18:30, jobs dm-pub18a/b, code 021d6b0) — soi 26 câu đổi so với v17 bằng bảng chuẩn
+- `submissions/v18_ref27b_jobs.jsonl` + `_description.txt` + `_short.txt` (gộp `runs/pub18_0`, `runs/pub18_1`). 998 quyết định / 2 abstain.
+- Kết quả kéo về nằm ở `D:/Claude/ai-foundation/_stage_pub/runs/` (colab_run giải nén vào thư mục stage, không phải project) — chép sang `runs/`.
+- Đúng hơn v17 (đối chiếu H.debt_at / H.installments_at / bảng R, W, LOT): dev_003 "dthu th4, th5, th6" = tháng 4–6/2026 (v17 đọc thứ);
+  dev_012 "sửa điện" 25 (v17 6: chỉ khớp chuỗi "sửa điện", bỏ "làm điện"); dev_012 "vá ruột" 98; dev_014 quá hạn 40.2M (= helper; v17 39.2M);
+  dev_014 bảo hành máy bán 8/2025 = 5; dev_004 Dulux chở 23 thùng; dev_006 top 3 nợ 8/5 (= H.debt_at); dev_007 ngày dthu cao nhất 7/2026 = 05/07
+  (cao nhất cả theo doanh thu lẫn số đơn); dev_014 bình quân đơn 8/2026 = 3,702,376 (= mean order_total = mean paid).
+- Lùi so với v17, mỗi cái lộ một lỗi hệ thống (đã sửa 3eff080, test_wave3.py):
+  1. dev_004 "ngày mô dthu lên cao nhất" 31/05 → 29/05: 6/6 mẫu ĐẾM ĐƠN (31/05 có một đơn 1.21 tỷ). v17 cũng chia 3/3, selector chọn đúng.
+     ⇒ hint: "doanh thu cao nhất" xếp theo doanh thu, "đắt khách nhất" mới là số đơn.
+  2. dev_014 máy bán 7/2026 đã bảo hành 5 → 8: code join W không lọc ts ≤ AS_OF (W có lượt sau ngày hỏi). ⇒ executor cắt W và E sau AS_OF.
+  3. dev_008 "trả vì lỗi hay gọi nhầm" abstain → "bằng nhau": shop không có cột lý do nhưng cổng unrecorded không bắt câu này. ⇒ mở rộng regex.
+  4. dev_002 "nhóm cà phê chiếm % dthu 10/2025" 16.07 → 15.73 — CẢ HAI có lẽ sai: luật nhóm café không gắn vào L vì lúc build tên hàng
+     còn 78 cách viết (không dấu, hai dấu cách), luật phủ 70/78 < 90%. Theo luật nhóm (khớp 100% danh mục 3 quán train) cà phê = 35.1%.
+     ⇒ khớp lỏng (bỏ dấu, gộp khoảng trắng) khi đã biết ngành hàng.
+  5. dev_001 "12/25→2/26 tháng sau luôn cao hơn" true → false: nhiễu 3/6 (một mẫu so cả 11/25 với 12/25). ⇒ hint so từng cặp trong khoảng.
+  6. dev_003 top 3 nợ 12/06: selector chọn ứng viên 2/6 (mẫu lấy `H.up_to(d)[1]` = đầu ngày 13 nên rớt một khách) thay vì 4/6.
+     Đếm trên pub17/pub18: selector đi ngược đa số ≥3 phiếu 11+6 / 10+4 câu mỗi shard — có đúng có sai (dev_003 tháng 4–6 đúng nhờ nó).
+- Bảng: tên cột đổi qua lại (customer_name/owed ↔ khach_hang/so_tien_no) vô hại — rulebook: "tên không khớp thì so theo vị trí".
+- dev_004 "mặt hàng ế 15–21/02" 3 → 7: mẫu chia 4 cách (danh mục 60 món ⇒ 6 chưa bán; "từng bán trước đó" ⇒ 3). Chưa có luật; để đó.
+- Tiếp: v19 = chạy lại toàn bộ public với 3eff080 (dm-pub19a/b) + h10 bộ khó train (no-harm). User cho phép train trên RTX 4060 (8 GB) tại chỗ.

@@ -47,6 +47,18 @@ def test_vote_key_follows_scorer_equality():
     assert agent.vote_key(t1) == agent.vote_key(t2)
 
 
+def test_vote_key_table_columns_in_any_order():
+    """The scorer matches table columns by name: [x, y] / [1, 2] is [y, x] / [2, 1], not [y, x] / [1, 2]."""
+    t1 = {"type": "table", "answer": {"columns": ["x", "y"], "rows": [[1, 2]]}}
+    t2 = {"type": "table", "answer": {"columns": ["y", "x"], "rows": [[2, 1]]}}
+    t3 = {"type": "table", "answer": {"columns": ["y", "x"], "rows": [[1, 2]]}}
+    assert agent.vote_key(t1) == agent.vote_key(t2)
+    assert agent.vote_key(t1) != agent.vote_key(t3)
+    m1 = {"type": "table", "answer": {"columns": ["Tháng", "Doanh thu"], "rows": [["2025-01", 5], ["2025-02", 7]]}}
+    m2 = {"type": "table", "answer": {"columns": ["doanh thu", "tháng"], "rows": [[7, "2025-02"], [5, "2025-01"]]}}
+    assert agent.vote_key(m1) == agent.vote_key(m2)
+
+
 def test_extract_code_ignores_drafts_inside_thinking():
     reply = "<think>try ```python\nx = 1 + 1 + 1 + 1 + 1 + 1\n```</think>\nFinal:\n```python\nx = 2\n```"
     assert agent.extract_code(reply).strip() == "x = 2"

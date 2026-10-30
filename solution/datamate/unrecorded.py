@@ -67,6 +67,12 @@ _CALL = re.compile(r"^H\.(day|days|month|month_no_year|quarter|year|today|yester
                    r"last_week|last_n_days|year_to_date|prev_month_same_days|up_to)\([^()]*\)$")
 
 
+def side_absent(sem, name):
+    """True only when semantic.build found no `name` table in the shop's files (status "absent"). A table that
+    exists but failed to read ("error: ...") or was never tried is not evidence that the shop does not record it."""
+    return bool(sem) and (sem.get("status") or {}).get(name) == "absent"
+
+
 def data_ranges(sem):
     """{standard table: (first day, last day)} from its ts column, for the tables that have rows."""
     out = {}

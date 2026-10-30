@@ -121,11 +121,16 @@ def _fill_orders(f, cols):
 def build(T, readme):
     RL = R.assign(T, readme)
     ln = _pick_lines(T, RL)
+    status = {}  # side table -> "ok" | "absent" | "error: ..." (see _safe)
     if ln is None:
-        rep = _safe(_repairs, T, RL)
+        rep = _safe(_repairs, T, RL, status=status, name="repairs")
         if rep is not None:
-            return {"lines": None, "orders": None, "repairs": rep, "staff": _safe(_staff, T, RL)}
-        return _orders_only(T, RL)
+            return {"lines": None, "orders": None, "repairs": rep,
+                    "staff": _safe(_staff, T, RL, status=status, name="staff"), "status": status}
+        out = _orders_only(T, RL)
+        if out:
+            out["status"] = status
+        return out
     f = _frame(T[ln], RL[ln], ["order_id"] + LINE_ROLES + ORDER_ROLES)
     f = _fill_orders(f, ORDER_ROLES)
     if "order_id" in f:  # identical lines of the same order: export error, count once (§8); after the fill,
@@ -182,19 +187,23 @@ def build(T, readme):
     f = _phone_lines(f)
     lines = f.reset_index(drop=True)
     orders = _orders(lines)
-    payments, installments = _safe(_payments, T, RL, orders, {ln, on}), None
+    payments, installments = _safe(_payments, T, RL, orders, {ln, on}, status=status, name="payments"), None
     if payments is None:
-        books = _safe(_credit_books, T, orders)
+        books = _safe(_credit_books, T, orders, status=status, name="credit_books")
         if books:
             orders, payments, installments = books
+            status["payments"] = "ok"
         else:
-            payments = _safe(_payments_from_notes, lines, orders)
+            notes = _safe(_payments_from_notes, lines, orders, status=status, name="payments_from_notes")
+            if notes is not None:
+                payments, status["payments"] = notes, "ok"
     return {"lines": lines, "orders": orders, "has_order_ids": has_orders, "extras": extras,
             "payments": payments,
-            "purchases": _safe(lambda: _names_from_lines(_purchases(T, RL), lines)),
-            "prices": _safe(lambda: _names_from_lines(_prices(T, RL, lines), lines)),
-            "deliveries": _safe(_deliveries, T, RL, ln), "aliases": _safe(_aliases, T, RL),
-            "installments": installments}
+            "purchases": _safe(lambda: _names_from_lines(_purchases(T, RL), lines), status=status, name="purchases"),
+            "prices": _safe(lambda: _names_from_lines(_prices(T, RL, lines), lines), status=status, name="prices"),
+            "deliveries": _safe(_deliveries, T, RL, ln, status=status, name="deliveries"),
+            "aliases": _safe(_aliases, T, RL, status=status, name="aliases"),
+            "installments": installments, "status": status}
 
 
 def _model_groups(models):
@@ -332,12 +341,19 @@ def _names_from_lines(df, lines):
     return df
 
 
-def _safe(fn, *args):
-    """Side tables are optional: a shop whose files do not fit leaves that table None (raw T still works)."""
+def _safe(fn, *args, status=None, name=None):
+    """Side tables are optional: a shop whose files do not fit leaves that table None (raw T still works).
+    `status[name]` records why: "ok", "absent" (the builder found no such table: the shop does not record it)
+    or "error: <exception>" (the files have it but reading failed: never a reason to call a question unanswerable)."""
     try:
-        return fn(*args)
-    except Exception:  # noqa: BLE001 -- any layout surprise must not cost the sales tables
+        out = fn(*args)
+    except Exception as e:  # noqa: BLE001 -- any layout surprise must not cost the sales tables
+        if status is not None:
+            status[name] = f"error: {type(e).__name__}: {e}"[:300]
         return None
+    if status is not None:
+        status[name] = "ok" if out is not None else "absent"
+    return out
 
 
 _PURCHASE_ROLES = ["purchase_id", "date", "datetime", "supplier", "status", "note", "purchase_total",

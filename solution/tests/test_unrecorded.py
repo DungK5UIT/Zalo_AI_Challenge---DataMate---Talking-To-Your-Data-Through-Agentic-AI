@@ -1,4 +1,4 @@
-from datamate.unrecorded import missing
+from datamate.unrecorded import missing, side_absent
 
 
 def test_unrecorded_kinds():
@@ -44,3 +44,11 @@ def test_advice_and_periods_outside_the_data():
     assert out_of_range("Tháng này doanh thu bao nhiêu?", "2026-09-14", r)  # data ended in August
     assert out_of_range("Tháng 4/2025 doanh thu bao nhiêu?", "2026-09-14", r) is None  # partly inside: computed
     assert out_of_range("Tháng 4/2025 so với tháng trước tăng mấy %?", "2026-09-14", r)  # March has no data
+
+
+def test_side_absent_only_when_the_builder_found_nothing():
+    assert side_absent({"status": {"payments": "absent"}}, "payments")
+    assert not side_absent({"status": {"payments": "error: KeyError: 'x'"}}, "payments")
+    assert not side_absent({"status": {"payments": "ok"}}, "payments")
+    assert not side_absent({"status": {}}, "payments")  # never tried
+    assert not side_absent({}, "payments") and not side_absent(None, "payments")

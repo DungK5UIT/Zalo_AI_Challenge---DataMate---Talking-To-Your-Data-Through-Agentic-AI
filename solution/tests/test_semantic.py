@@ -224,3 +224,17 @@ def test_phone_shop_lines_get_model_line_and_maker():
     L = semantic.build(T, README)["lines"]
     assert L["model_line"].tolist() == ["Xiaomi Redmi Note 14", "iPhone 16 Pro Max", "Nokia 105 4G"]
     assert L["maker"].tolist() == ["Xiaomi", "Apple", "Nokia"]
+
+
+def test_safe_records_absent_versus_error():
+    st = {}
+    assert semantic._safe(lambda: None, status=st, name="a") is None and st["a"] == "absent"
+    assert semantic._safe(lambda: 1 / 0, status=st, name="b") is None and st["b"].startswith("error: ZeroDivisionError")
+    assert semantic._safe(lambda: 3, status=st, name="c") == 3 and st["c"] == "ok"
+
+
+def test_build_reports_side_table_status():
+    T = _T([["HD1", "2025-01-02", "Hoàn thành", "A", "Bia Tiger", 2, "thùng", 100]])
+    S = semantic.build(T, README)
+    assert S["status"]["payments"] == "absent" and S["status"]["purchases"] == "absent"
+    assert all(v in ("ok", "absent") for v in S["status"].values()), S["status"]

@@ -11,6 +11,7 @@ import json
 import os
 import pickle
 import random
+import re
 import threading
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -26,6 +27,23 @@ def _read_jsonl(path):
 
 
 SELECT_ROUTES = {"off": (), "split": ("split vote",), "all": selector.ROUTES}
+
+
+def read_ids(spec):
+    """Question ids named by --ids: 'file.json' (a list, or a dict of lists: every list), 'file.json:key' (one list
+    of that dict), 'file.jsonl' (its id fields) or 'id1,id2'."""
+    m = re.match(r"^(.*\.jsonl?)(?::(\w+))?$", spec)  # the key after the extension (a drive letter also has ':')
+    path, key = (m[1], m[2] or "") if m else ("", "")
+    if path.endswith(".jsonl"):
+        return {r["id"] for r in _read_jsonl(path)}
+    if path.endswith(".json"):
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+        if isinstance(d, dict):
+            lists = [d[key]] if key else [v for v in d.values() if isinstance(v, list)]
+            return {i for v in lists for i in v}
+        return set(d)
+    return {i.strip() for i in spec.split(",") if i.strip()}
 
 
 def prepare_business(bdir, cache):
@@ -61,6 +79,8 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--cache", default=os.environ.get("DATAMATE_CACHE", "/tmp/datamate_cache"))
     ap.add_argument("--per-biz", type=int, default=0, help="dev: sample N questions per business (0 = all)")
+    ap.add_argument("--ids", default="", help="answer only these question ids: a .json list / {key: list} (all keys, "
+                                             "or key:name for one), a .jsonl with an id field, or a comma list")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--samples", type=int, default=1, help="code samples per question (majority vote)")
     ap.add_argument("--min-votes", type=int, default=1, help="abstain unless this many samples agree")
@@ -75,6 +95,9 @@ def main():
     args = ap.parse_args()
 
     questions = _read_jsonl(os.path.join(args.split, "questions.jsonl"))
+    if args.ids:
+        keep = read_ids(args.ids)
+        questions = [q for q in questions if q["id"] in keep]
     if args.per_biz:
         by = defaultdict(list)
         for q in questions:

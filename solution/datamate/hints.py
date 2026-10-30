@@ -204,12 +204,13 @@ _TOPICS = [
      "Counter / in-store sales ('tại quầy', 'tại cửa hàng', 'bán trực tiếp'): only the rows of the store channel "
      "(L.channel / O.channel; see L.channel.unique(), normally 'store'); the app / delivery / online channels are not "
      "counter sales. A share of counter sales is over ALL counted revenue of the period. Never skip the channel filter."),
-    (r"\b(phai|can|con) tra\b|\btien bot\b|\bbot (tien|gia)\b|\bmay cu\b|\bthu cu\b|\bthu lai\b|\btrade.?in\b|"
-     r"\btong tien (don|hoa don|bill)\b",
+    (r"(?<!ngay )(?<!han )(?<!ngay phai )\b(phai|can) tra\b|\btien bot\b|\bbot (tien|gia)\b|\bthu (mua |lai )?may cu\b|"
+     r"\bmay cu thu lai\b|\bthu cu\b|\bthu lai\b|\btrade.?in\b|\btong tien (don|hoa don|bill)\b",
      "Order-level money (order_total = what the customer pays after the order discount and the trade-in; trade_in; "
      "order_discount; paid; debt) is ONE value per order: sum it from O (one row per order), never from L, where it is "
-     "repeated on every line. 'tiền thu máy cũ / thu lại' = O.trade_in; 'khách phải trả (đã trừ bớt và máy cũ)' = "
-     "O.order_total, not revenue and not L.paid; an average per order = O.order_total.sum() / counted orders."),
+     "repeated on every line. 'tiền thu máy cũ / thu lại' = O.trade_in (a used phone SOLD is a line with "
+     "L.product_type 'máy cũ', unrelated); 'khách phải trả (đã trừ bớt và máy cũ)' = O.order_total, not revenue and "
+     "not L.paid; an average per order = O.order_total.sum() / counted orders."),
     (r"\b(trung bi(?:nh|n|h)|bi(?:nh|n) quan|tb|bq)\b.{0,40}\b(moi|1|mot)\s+(don|dh|o do|hoa don|bill)\b|"
      r"\b(moi|1|mot)\s+(don|dh|o do|hoa don)\b.{0,30}\b(trung bi(?:nh|n|h)|bi(?:nh|n) quan|bq)\b|"
      r"\b(trung bi(?:nh|n|h)|bi(?:nh|n) quan|bq)\s+(gia tri\s+)?(don|dh|o do|hoa don)\b",

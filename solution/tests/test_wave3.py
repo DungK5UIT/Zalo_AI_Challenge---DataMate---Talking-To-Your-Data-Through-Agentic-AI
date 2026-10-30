@@ -176,6 +176,10 @@ def test_counter_sales_and_order_money_hints():
     assert "Order-level money" in hints.hint_text("Tổng tiền thu mua máy cũ của khách 6-2025 là bao nhiêu?")
     assert "Order-level money" in hints.hint_text("Th này khách phải trả tiệm tổng cộng bnhiu, xau khi trừ tiền bớt và tiền thu máy cũ?")
     assert "Order-level money" not in hints.hint_text("Tháng 3/2026 bán được mấy máy?")
+    assert "Order-level money" not in hints.hint_text("Máy cũ 8/25 bán đc mấy chiếc vậy?")  # used phones sold: a product type
+    assert "Order-level money" not in hints.hint_text("Tới hnay, mấy đơn bán chịu ghi ngày phải trả còn sau hôm nay vậy?")  # due dates
+    assert "Order-level money" in hints.hint_text("9/2025 cộng các khoản tiền thu máy cũ trừ vào đơn, hết nhiêu tiền z?")
+    assert "Order-level money" in hints.hint_text("Cho tôi hỏi 6-2026 trung bình mỗi đơn khách phải trả bao nhiêu?")
     assert "Delivered quantity" in hints.hint_text("Tới hôm nay, xe đã giao tổng cộng mấy cuộn Dây điện cho khách đặt tháng 4/2025?")
     assert "Delivered quantity" in hints.hint_text("Các đơn đặt tháng 3/2026, tới hôm nay đã chở đi bao nhiêu thùng Sơn Dulux?")
 

@@ -67,6 +67,7 @@
 | **v21_ref27b_hints** (submissions/) — **NÊN NỘP** (thay v19b), tham chiếu >15B | = v20 (+0.969) | chưa nộp | v20 + 5 hint generic (hạn nợ as-of, voucher, 'xi ô đi' = COD, 'lần nượt', M/YY = tháng; selector tin hint thời gian), chạy lại 4 shop (dev_003/004/013 282 câu, dev_006 111, dev_013 57: mỗi lần chỉ đổi đúng câu nhắm tới). 10 câu khác v19b, đều soi bảng; 999 trả lời / 1 abstain |
 | **v22_s14d_student** (submissions/) — **hợp lệ ≤15B** (Qwen3-14B + LoRA s14c = 14,77B) | hard set 426: **+0.854** (cùng adapter, code cũ +0.704: +0.150 ± 0.024; 27B h11 +0.969: −0.115 ± 0.022; control +0.975) | chưa nộp | Code 0f1ced1 (stage dựng trước 5 hint của v21), job dm-s14d (52′ G4). 965 trả lời / 35 abstain; trùng v21 902/1000, khác 63 (46 number), abstain 35; ước LB ≈ +0.77 (v14 học sinh cũ +0.669) |
 | **v23_s14e_student** (submissions/) — **hợp lệ ≤15B**, cùng adapter s14c | hard set 426: **+0.892** (v22 +0.854: +0.038 ± 0.017, 17 hơn / 9 kém, control không mất câu nào; 27B h11 +0.969: −0.077 ± 0.020) | chưa nộp | Code 58fe339, job dm-s14e (54′ G4). 978 trả lời / 22 abstain (revote 3); trùng v21 **925**/1000, khác 53; ước LB ≈ +0.80. So với v22: 74 câu đổi, 38 về đáp án 27B, 16 rời đi (đa số là chia phiếu bộ chọn 14B quyết khác + 1 hint sai của tôi: phí ship bị đổi dấu, sửa ở ce58cfe) |
+| **v24_s14g_student** (submissions/) — **hợp lệ ≤15B**, cùng adapter | hard set 426: **+0.892** (= v23, +0.000 ± 0.010, control +0.985; 27B −0.077 ± 0.021) | chưa nộp | v23 + đợt sửa hai (code 4dde4f9) chạy lại 64 câu public + 22 câu bộ khó (job dm-s14g, 17′ G4). 986 trả lời / 14 abstain; trùng v21 **948**/1000, khác 38; 30 câu đổi so v23: 25 về đáp án 27B, 2 rời (chia phiếu); ước LB ≈ +0.82 |
 | **v16_ref27b_stock** (submissions/) — **ĐÃ NỘP, tham chiếu >15B** | hard set 426: **+0.939** (h0 +0.840) | **+0.802** (ước +0.80–0.83; +0.005 vs v15) | Chạy lại toàn bộ public (2 shard, 27B, 6@3 + select split + lone + `--caps`, code 2287bce): 990 trả lời / 10 abstain; trùng v15 961/1000, khác 37 (13 số→số, 5 abstain→số, 4 số→abstain, 1 số→unanswerable do luật năng lực: dev_004 không ghi lý do huỷ). Gồm lớp tồn kho K/U, qty_base nhập theo U, luật năng lực, giờ trong ngày, tên NV, hạng khách |
 | **v15_ref27b_fixes** (submissions/) — **ĐÃ NỘP, tham chiếu >15B** | — | **+0.797** (+0.016 vs ref_q38_27b) | = ref_q38_27b, chỉ thay 16 câu thuộc 5 sửa đọc dữ liệu (size_label, base_unit §10, tên Bắc/Nam, model_line §6, luật unanswerable) ⇒ +16 điểm trên 16 câu: mọi câu đổi đều đúng. Xác nhận hướng "tìm lỗi đọc dữ liệu im lặng" |
 | **v14_s14_distilled** (submissions/) — **ĐÃ NỘP, hợp lệ ≤15B** | holdout 10 shop **+0.904** (14B gốc +0.838) | **+0.669** (≈ 787 đúng / 119 sai, precision 87%) | Qwen3-14B LoRA chưng cất từ 27B (1749 code đúng trên train). 906 trả lời. Ước trước khi nộp +0.67 ± 0.03 (theo độ trùng với q38) ⇒ phép ước khớp. Bản ≤15B tốt nhất hiện tại |
@@ -606,3 +607,17 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
   voucher/ship + 1 find_names + 25 abstain + 34 hint mới + 9 mẫu precedence) + 22 câu bộ khó (17 find_names + 5 hint), code 4dde4f9.
   Gộp bằng `revote.py ../runs/s14g_pub ../runs/s14e_pub` (run mới trước) → v24; bộ khó: ghép s14g_hard lên s14e_hard rồi hard_report.
   Còn 10,66 đơn vị trước job.
+
+### v24_s14g_student — v23 + đợt sửa hai, chạy lại có mục tiêu (30/10 23:34, job dm-s14g 16,9′ G4, còn 7,58 đơn vị)
+- 64 câu public chạy lại với code 4dde4f9, ghép lên s14e_pub (run mới thắng): **30 câu đổi, 25 về đúng đáp án 27B** (phí ship 3, tại quầy 3,
+  tiền cấp đơn từ O 7, giao hàng cho đơn đặt 3, dãy tháng 1, top-3 dòng máy (precedence) 1, abstain → trả lời 7), 2 rời: q_1019063a351e
+  (thu máy cũ: 3 phiếu = 27B, bộ chọn lấy nhóm 2 phiếu) và q_e0ac213834f6 (trung bình "khách phải trả" = O.order_total theo hint mới; 27B
+  dùng revenue — hint có lý hơn, giữ). Trùng v21 **948**/1000 (v23 925, v22 902), 14 abstain.
+- Bộ khó: 22 câu chạy lại ghép lên s14e_hard → **+0.892 = v23** (9 câu đổi: +2 −2 ±0 abstain↔sai 6). Control +0.985, không mất câu nào.
+  Lộ 2 thói quen mới của 14B trên shop train: (a) tồn kho hỏi "còn mấy tuýp/lọ" trả **list [chẵn, lẻ]** `[95, 0]` thay vì số (4 câu, bộ chọn
+  chọn list 3–4 phiếu) — hint tồn kho ghi rõ "còn mấy <đơn vị lớn>" = MỘT số, list chỉ khi hỏi chẵn/lẻ; (b) hint "Delivered quantity" mới
+  bắn vào "tháng 8 xe đã giao mấy đợt" (đếm dòng D của đơn đặt trong tháng = 1690 thay vì 729 đợt) → hint đòi có "đặt" (lookahead đầu
+  chuỗi), hint đếm đợt thêm "mấy đợt / đợt hàng". Commit 65c1b14, 213 test.
+- Hint tồn kho đổi ⇒ 49 câu bộ khó + 11 câu public (đều đã trùng 27B trừ 2) đổi prompt → job **dm-s14h** (code 65c1b14) chạy lại đúng các
+  câu đó để kiểm hint không lùi (≈ 3 đơn vị); public: nếu đổi thì thành v25, không thì v24 là bản cuối ≤15B.
+- `submissions/v24_s14g_student.jsonl` + `_description.txt` + `_short.txt`.

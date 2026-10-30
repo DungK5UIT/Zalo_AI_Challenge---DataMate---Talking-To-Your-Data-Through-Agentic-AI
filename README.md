@@ -101,4 +101,8 @@ Cập nhật 30/10/2026 21:30 (chi tiết trong `research.md`, báo cáo đợt 
 - [ ] v21_ref27b_hints (code 619f4d0): 10 câu khác v19b, đều đã soi bảng — **chờ nộp / LB**
 - [x] Học sinh 14B s14c (adapter LoRA, 14,77B tham số) + code mới = **v22_s14d_student** (≤15B hợp lệ): bộ khó +0.854 (code cũ +0.704;
       27B +0.969), trùng 27B 902/1000 câu public — chờ LB
+- [x] Soi chương trình 14B ≠ 27B ⇒ 12 lỗi hệ thống sửa generic (executor: literal không khớp, `&`/`|` thiếu ngoặc, đáp án là mã;
+      `H.stock_all`, `find_names` trên mã; hint NCC, tiền hàng, lãi gộp, giá trị tồn, dãy tháng, phí ship, tại quầy, tiền cấp đơn,
+      giao hàng; "mọi" ≠ "mỗi") = **v23_s14e_student**: bộ khó **+0.892**, trùng 27B **925**/1000 — chờ LB; v24 = v23 + đợt sửa hai
+      (chạy lại 64 câu public + 22 câu bộ khó, job dm-s14g)
 - [ ] Docker `predict.sh` với model ≤ 15B: đã viết, chưa build thử (laptop còn 7,5 GB đĩa — cần máy khác ~60 GB trống)

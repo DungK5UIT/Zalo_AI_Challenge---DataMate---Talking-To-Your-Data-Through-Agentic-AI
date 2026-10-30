@@ -378,3 +378,14 @@ v8_p21p22_6of12: +0.612 (≈ 735 đúng / 123 sai / 142 abstain). CV↔LB cùng 
   3. "còn mấy lon bia" → selector chọn `[6, 19]` (thùng, lẻ) vì doc `split_units` quá rộng → doc chỉ cho phép khi câu nêu
      cả đơn vị lớn lẫn phần lẻ.
 - Đang đo lại: job dm-h27d → `runs/h7_27b_stockfix` (code đã sửa, `--caps`), so ghép cặp với h0+caps.
+
+### h7_27b_stockfix (30/10 14:26, job dm-h27d, code 2287bce, `--caps`, cùng hard + control) — CHẤP NHẬN
+| run | ALL (426) | hard (226) | control (200) | Δ vs h0 (ghép cặp) |
+|---|---|---|---|---|
+| h0_27b (mốc sáng) | +0.840 | +0.699 | +1.000 | |
+| **h7_27b_stockfix** | **+0.939** (ok/abs/bad 419/4/…) | **+0.885** | +1.000 | **+0.099 ± 0.024** (32 thắng / 6 thua), control 0 câu đúng→sai |
+- Theo nhóm: tồn kho +0.591 (15/1, giờ +0.955), unanswerable 36/36, khách hàng +0.500 (5/0), nợ +0.556 (3/0),
+  giá nhập bình quân +0.129 (3/0, giờ 31/31), list +0.594 (11/2). 6 câu thua đều là phiếu lệch kiểu trả lời / đếm 12 vs 13
+  ở biz_130 (cả hai run đều chia phiếu), không thấy lỗi tất định mới.
+- So với h0+caps (+0.869): +0.070 là phần của tồn kho K/U sau khi sửa 3 lỗi. Trên bộ này oracle 0.98, precision ≈ 0.99.
+- Tiếp: chạy 27B trên public (2 shard, job dm-pub16a/b) → `submissions/v16` (tham chiếu >15B, cùng cách v15).

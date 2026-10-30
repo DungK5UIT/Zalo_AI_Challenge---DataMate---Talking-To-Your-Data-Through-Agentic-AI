@@ -241,6 +241,12 @@ _TOPICS = [
     (r"cham chi nhat", "Most hard-working staff: the most distinct days with at least one order they handled "
      "(warranty slips included)."),
     (r"dat khach nhat", "Busiest day: the day with the most counted orders in the period."),
+    (r"\b(mat |mon |san pham |sp )?(hang |mon )?(bi )?e( han)?\b(?! oi)|\bban cham\b|"
+     r"\b(khong|ko|k|hong) (ai )?(ban|mua)( duoc| dc| ra)?( duoc| dc)? (cai|lan|mon|san pham|chiec|bich|lon) nao\b|"
+     r"\bkhong ban ra duoc\b|\bkhong (ban|mua) (duoc|dc)\b",
+     "Unsold items ('ế', 'không bán được cái nào', 'không ai mua'): H.unsold(L, period, U) = products of the "
+     "catalog (U; all products ever sold when U is None) with no counted sale in the period - never only the "
+     "products sold before the period; the answer is len(H.unsold(...)) or its product_name list."),
     (r"(dthu|doanh thu|doanh so|ban duoc|thu ve).{0,30}\b(cao|lon|nhieu|khung|dinh) nhat|"
      r"\b(ngay|thang|tuan|quy|nam) (nao|mo|gi).{0,30}(dthu|doanh thu|doanh so)",
      "Highest-revenue day / month: rank the days (months) by revenue = sum of the counted line amounts, never "

@@ -100,6 +100,8 @@ below is how the reference answer was computed, so apply it literally.
   H.stock_at(L, N, product_key, day, K) -> stock at the end of `day` in base units (§5); H.unit_factor(U,
   product_key, unit) -> base units per `unit` (None if unknown); H.split_units(qty_base, factor) -> [whole
   units, remaining base units].
+  H.unsold(L, period, U) -> the products (product_key, product_name) of the catalog with no counted sale in
+  the period ('mặt hàng ế', 'không bán được cái nào'); the count is len(...).
   H.order_status(series) -> "cancelled" / "returned" / "ok" for status values written any way
   ("Không giao được" = cancelled, "Hoàn trả" = returned), H.is_sale(series) -> bool mask of "ok" orders.
 - `pd`, `np`.

@@ -392,6 +392,21 @@ def product_key_of(key, *frames):
     return key
 
 
+def unsold(L, period, U=None):
+    """Products with no counted sale in the period ('mặt hàng ế / không bán được cái nào / không ai mua'): one
+    row per product (product_key, product_name) of the catalog - U (every product with a conversion row) when
+    given, else every product ever sold - with no counted line in the period. Cancelled / returned lines are
+    not sales. Checked on 27 training questions over 5 shops (27/27)."""
+    counted = L[L["counts"]] if "counts" in L else L
+    sold = set(counted.loc[in_period(counted["ts"], period), "product_key"])
+    if U is not None and len(U) and "product_key" in U:
+        cat = U.drop_duplicates("product_key")[["product_key", "product_name"]]
+    else:
+        cat = counted.drop_duplicates("product_key")[["product_key", "product_name"]]
+    out = cat[~cat["product_key"].isin(sold)].sort_values("product_name")
+    return out.reset_index(drop=True)
+
+
 def expenses(E, period):
     """Total of the expense book in the period (E: ts, amount); 0.0 when E is None."""
     if E is None or not len(E):

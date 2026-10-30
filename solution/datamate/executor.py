@@ -53,6 +53,11 @@ if job.get("semantic"):
     with open(job["semantic"], "rb") as f:
         S = pickle.load(f) or {}
 L, O, X, P, N = S.get("lines"), S.get("orders"), S.get("extras"), S.get("payments"), S.get("purchases")
+def _up_to_today(df):  # warranty visits / expenses after today have not happened (the model joins W without a filter)
+    if df is None or "ts" not in df:
+        return df
+    return df[df["ts"].isna() | (df["ts"] < AS_OF.normalize() + pd.Timedelta(days=1))].reset_index(drop=True)
+S = {**S, "warranty": _up_to_today(S.get("warranty")), "expenses": _up_to_today(S.get("expenses"))}
 g = {"T": T, "CAL": CAL, "AS_OF": AS_OF, "H": H, "pd": pd, "np": np, "L": L, "O": O, "X": X, "P": P, "N": N,
      "PR": S.get("prices"), "D": S.get("deliveries"), "R": S.get("repairs"),
      "G": S.get("installments"), "K": S.get("stock"), "U": S.get("conversions"), "LOT": S.get("lots"),

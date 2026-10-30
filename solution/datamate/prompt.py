@@ -56,7 +56,7 @@ below is how the reference answer was computed, so apply it literally.
      trong N ngày" / capital tied in lots: filter LOT, never rebuild lots from the raw files. None without lots.
   W: warranty visits (phone shops with a 'Bảo hành' sheet): ts (day received), customer_name, phone, model, imei,
      bought_ts (day sold), issue, action. Count visits by ts; join to L by imei for "phones sold in month X that
-     came back". None without such a sheet.
+     came back". Only visits up to today (AS_OF) are present. None without such a sheet.
   E: the expense book: ts, amount, group, note. H.expenses(E, period) = total expenses of the period (net profit
      = gross profit - H.expenses). None when the shop keeps no expense book.
   U: unit conversions: product_key, unit, factor (base units in one `unit`; the base unit has factor 1).

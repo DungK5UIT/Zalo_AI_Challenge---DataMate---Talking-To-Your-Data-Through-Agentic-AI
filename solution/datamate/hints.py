@@ -241,6 +241,13 @@ _TOPICS = [
     (r"cham chi nhat", "Most hard-working staff: the most distinct days with at least one order they handled "
      "(warranty slips included)."),
     (r"dat khach nhat", "Busiest day: the day with the most counted orders in the period."),
+    (r"(dthu|doanh thu|doanh so|ban duoc|thu ve).{0,30}\b(cao|lon|nhieu|khung|dinh) nhat|"
+     r"\b(ngay|thang|tuan|quy|nam) (nao|mo|gi).{0,30}(dthu|doanh thu|doanh so)",
+     "Highest-revenue day / month: rank the days (months) by revenue = sum of the counted line amounts, never "
+     "by the number of orders ('đắt khách nhất' alone is the order count); ties -> the earliest."),
+    (r"thang sau (luon |deu )?(cao|nhieu|lon) hon thang truoc|tang (lien tuc|dan|deu)|thang nao cung tang",
+     "Month-over-month inside 'từ A đến B': compare each consecutive pair of months within A..B only (the month "
+     "before A is not involved); 'luôn cao hơn' = strictly higher at every step."),
     (r"cao diem|khung gio|gio nao", "Peak hour: the whole hour (h:00 to before h+1:00) of the order time with "
      "the most counted orders; answer the starting hour h as type number."),
     (r"(nha cung cap|ncc) (chinh|uy tin|dang tin cay|tin cay)", "Main supplier: the most non-cancelled purchase slips (distinct "

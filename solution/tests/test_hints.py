@@ -113,8 +113,8 @@ def test_chat_question_kinds():
     assert _topics("Quý 3/2025 quán bán được bnhiu đh?") == ["'đh' / 'dh' / 'o đờ' = đơn hàng"]
     assert _topics("Tháng 8/2026 quán cất hàng hết bao nhiêu tiền?") == ["Purchases"]
     assert _topics("Ca th8/2025 quan ban duoc tong cong bao nhieu tien vay?") == ["'ca tháng / cả tuần' = cả (the whole period), not a shift."]
-    assert _topics("dthu th9/2025 wa th10/2025 rui th11/2025 co tang lien tuc khoong??") == ["Yes / no question"]
-    assert _topics("Dthu th1/2026, th2/2026, th3/2026 có tăng liên tục ko ha?") == ["Yes / no question"]
+    assert _topics("dthu th9/2025 wa th10/2025 rui th11/2025 co tang lien tuc khoong??") == ["Yes / no question", "Month-over-month inside 'từ A đến B'"]
+    assert _topics("Dthu th1/2026, th2/2026, th3/2026 có tăng liên tục ko ha?") == ["Yes / no question", "Month-over-month inside 'từ A đến B'"]
     assert _topics("T4/2026 có mấy đơn bị huỷ ha?")[0] == "Cancelled orders"
     assert _topics("Doanh thu 3 thang tu th3/2025 den th5/2025, thang nao cao nhat?") == ["Which month"]
 

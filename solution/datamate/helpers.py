@@ -557,12 +557,16 @@ _CAFE_RULES = [  # cafés (the training cafés' catalogs: matcha latte is 'trà'
 _GROUP_DOMAINS = [("building materials", _GROUP_RULES), ("café", _CAFE_RULES)]
 
 
-def _group_by(rules, name):
+def _group_by(rules, name, loose=False):
+    """First rule whose pattern matches the name; `loose` also tries it unaccented (the books spell the same
+    product 'Bạc xỉu (M)', 'Bac xiu (M)' and 'Bạc  xỉu (M)' before the aliases unify them) - only once the trade
+    is known, since unaccented rules collide across trades ('ổ cắm' / 'trà đào cam sả')."""
     if not isinstance(name, str):
         return None
-    s = name.lower()
+    s = " ".join(name.lower().split())
+    u = unaccent(s)
     for g, pat in rules:
-        if re.search(pat, s):
+        if re.search(pat, s) or (loose and re.search(unaccent(pat), u)):
             return g
     return None
 
@@ -573,7 +577,7 @@ def group_from_name(name, domain=None):
     trade (building materials 60/60, cafés 3 shops)."""
     for d, rules in _GROUP_DOMAINS:
         if domain in (None, d):
-            g = _group_by(rules, name)
+            g = _group_by(rules, name, loose=domain is not None)
             if g is not None:
                 return g
     return None
@@ -585,7 +589,7 @@ def group_domain(names, min_cover=0.9):
     if not names:
         return None
     for d, rules in _GROUP_DOMAINS:
-        g = {n: _group_by(rules, n) for n in names}
+        g = {n: _group_by(rules, n, loose=True) for n in names}
         if sum(v is not None for v in g.values()) >= min_cover * len(names):
             return d, g
     return None

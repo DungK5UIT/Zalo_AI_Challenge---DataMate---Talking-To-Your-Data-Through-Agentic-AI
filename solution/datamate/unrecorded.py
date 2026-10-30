@@ -105,7 +105,8 @@ _CAPS = [
      re.compile(r"\bnợ\b|\bthiếu\b.{0,20}\btiền\b"), "debt", "customer debt / payments"),
     (None, re.compile(r"trả góp|kỳ góp|tiền góp|(?<!đóng )\bgóp\b(?! mặt| phần| ý| vốn)"), "installments",
      "instalment payments"),
-    (re.compile(r"\bvi (loi|giao tre|mua nham|hong|doi y|khong (vua|hai long|ung))\b|\bnguyen nhan\b"),
+    (re.compile(r"\bvi (loi|giao tre|mua nham|hong|doi y|khong (vua|hai long|ung))\b|\bnguyen nhan\b|"
+                r"\b(tra|hoan|huy|doi)\b.{0,40}\bvi\b.{0,16}\b(loi|nham|hong|doi y)\b|\b(goi|dat|mua|chon) nham\b"),
      re.compile(r"\blý do\b"), "reasons", "the reason of cancellations / returns"),
 ]
 

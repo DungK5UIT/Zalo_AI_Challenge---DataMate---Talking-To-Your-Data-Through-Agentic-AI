@@ -1,0 +1,42 @@
+import pickle
+
+import pandas as pd
+
+from datamate import executor, helpers as H, hints, unrecorded
+
+
+def test_group_rules_match_unaccented_and_double_spaced_names():
+    assert H.group_from_name("Bac xiu (M)", "café") == "cà phê" and H.group_from_name("Sinh  tố xoài (M)") == "sinh tố"
+    assert H.group_from_name("Tra dao cam sa (M)", "café") == "trà" and H.group_from_name("Cold  brew (L)") == "cà phê"
+    assert H.group_from_name("Tra dao cam sa (M)") is None  # trade unknown: no loose match ('ổ cắm' would bite)
+    names = ["Cà phê đen (M)", "Ca phe sua (M)", "Bac xiu (M)", "Trà sữa trân châu (M)", "Banh tiramisu",
+             "Nước  ép cam (M)", "Da xay cookie (M)", "Topping Pudding trứng", "Soda chanh (M)", "Sinh  tố xoài (M)"]
+    assert H.group_domain(names)[0] == "café"
+
+
+def test_executor_drops_warranty_visits_and_expenses_after_today(tmp_path):
+    tables = {"a.csv": pd.DataFrame({"x": [1]})}
+    sem = {"warranty": pd.DataFrame({"ts": pd.to_datetime(["2025-05-01", "2025-06-01", "2025-06-02"]), "imei": ["1", "2", "3"]}),
+           "expenses": pd.DataFrame({"ts": pd.to_datetime(["2025-05-30", "2025-07-01"]), "amount": [10, 20]})}
+    pkl, cal, sp = tmp_path / "t.pkl", tmp_path / "cal.csv", tmp_path / "s.pkl"
+    pkl.write_bytes(pickle.dumps(tables)); sp.write_bytes(pickle.dumps(sem))
+    pd.DataFrame({"date": ["2025-01-01"]}).to_csv(cal, index=False)
+    code = 'ANSWER = {"type": "list", "answer": [len(W), int(E["amount"].sum())]}'
+    ans, _, err = executor.run(code, str(pkl), str(cal), "2025-06-01", semantic_path=str(sp))
+    assert err == "" and ans == {"type": "list", "answer": [2, 10]}
+
+
+def test_revenue_superlative_and_month_over_month_hints():
+    t = hints.hint_text("Trong T5/2026, ngày mô dthu lên cao nhất?")
+    assert "Highest-revenue day" in t
+    assert "Highest-revenue day" in hints.hint_text("Ngay dthu cao nhat T7/2026, ngay nao nhi?")
+    assert "Highest-revenue day" not in hints.hint_text("Tháng 5 ngày nào đắt khách nhất?")
+    assert "Month-over-month" in hints.hint_text("Doanh thu tu 12/25 den 2/26 co thang sau luon cao hon thang truoc khong?")
+
+
+def test_return_reason_questions_need_a_reason_column():
+    caps = {"reasons": (False, "no reason column")}
+    assert unrecorded.missing_capability("6-2025 khách trả món vì món bị lỗi nhiều hơn hay vì gọi nhầm nhiều hơn hả?", caps)
+    assert unrecorded.missing_capability("tháng 3 bao nhiêu đơn huỷ vì khách đổi ý?", caps)
+    assert not unrecorded.missing_capability("tháng 3 bao nhiêu đơn bị huỷ?", caps)
+    assert not unrecorded.missing_capability("6-2025 khách trả bao nhiêu món?", caps)

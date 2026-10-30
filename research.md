@@ -66,6 +66,7 @@
 | **v20_ref27b_unsold** (submissions/) — tham chiếu >15B | hard set 426: **+0.969** (h11; so h10 +0.002 ± 0.011, 4/4, control 0 đúng→sai) | chưa nộp | Code 0f1ced1 + revote. 13 câu khác v19b: 8 đúng theo bảng (2 lãi gộp dev_006, gạch đã chở 39, hạn nợ 152, lượt xe thứ 3 = 14, 2 list đồng thuận 6/6), 2 theo luật hàng ế (5, 4), 3 lùi do phiếu chia (ví/tiền mặt 'lần nượt' → hiệu; hạn nợ 2444; voucher 4 cách) → hint, chạy lại ở v21 |
 | **v21_ref27b_hints** (submissions/) — **NÊN NỘP** (thay v19b), tham chiếu >15B | = v20 (+0.969) | chưa nộp | v20 + 5 hint generic (hạn nợ as-of, voucher, 'xi ô đi' = COD, 'lần nượt', M/YY = tháng; selector tin hint thời gian), chạy lại 4 shop (dev_003/004/013 282 câu, dev_006 111, dev_013 57: mỗi lần chỉ đổi đúng câu nhắm tới). 10 câu khác v19b, đều soi bảng; 999 trả lời / 1 abstain |
 | **v22_s14d_student** (submissions/) — **hợp lệ ≤15B** (Qwen3-14B + LoRA s14c = 14,77B) | hard set 426: **+0.854** (cùng adapter, code cũ +0.704: +0.150 ± 0.024; 27B h11 +0.969: −0.115 ± 0.022; control +0.975) | chưa nộp | Code 0f1ced1 (stage dựng trước 5 hint của v21), job dm-s14d (52′ G4). 965 trả lời / 35 abstain; trùng v21 902/1000, khác 63 (46 number), abstain 35; ước LB ≈ +0.77 (v14 học sinh cũ +0.669) |
+| **v23_s14e_student** (submissions/) — **hợp lệ ≤15B**, cùng adapter s14c | hard set 426: **+0.892** (v22 +0.854: +0.038 ± 0.017, 17 hơn / 9 kém, control không mất câu nào; 27B h11 +0.969: −0.077 ± 0.020) | chưa nộp | Code 58fe339, job dm-s14e (54′ G4). 978 trả lời / 22 abstain (revote 3); trùng v21 **925**/1000, khác 53; ước LB ≈ +0.80. So với v22: 74 câu đổi, 38 về đáp án 27B, 16 rời đi (đa số là chia phiếu bộ chọn 14B quyết khác + 1 hint sai của tôi: phí ship bị đổi dấu, sửa ở ce58cfe) |
 | **v16_ref27b_stock** (submissions/) — **ĐÃ NỘP, tham chiếu >15B** | hard set 426: **+0.939** (h0 +0.840) | **+0.802** (ước +0.80–0.83; +0.005 vs v15) | Chạy lại toàn bộ public (2 shard, 27B, 6@3 + select split + lone + `--caps`, code 2287bce): 990 trả lời / 10 abstain; trùng v15 961/1000, khác 37 (13 số→số, 5 abstain→số, 4 số→abstain, 1 số→unanswerable do luật năng lực: dev_004 không ghi lý do huỷ). Gồm lớp tồn kho K/U, qty_base nhập theo U, luật năng lực, giờ trong ngày, tên NV, hạng khách |
 | **v15_ref27b_fixes** (submissions/) — **ĐÃ NỘP, tham chiếu >15B** | — | **+0.797** (+0.016 vs ref_q38_27b) | = ref_q38_27b, chỉ thay 16 câu thuộc 5 sửa đọc dữ liệu (size_label, base_unit §10, tên Bắc/Nam, model_line §6, luật unanswerable) ⇒ +16 điểm trên 16 câu: mọi câu đổi đều đúng. Xác nhận hướng "tìm lỗi đọc dữ liệu im lặng" |
 | **v14_s14_distilled** (submissions/) — **ĐÃ NỘP, hợp lệ ≤15B** | holdout 10 shop **+0.904** (14B gốc +0.838) | **+0.669** (≈ 787 đúng / 119 sai, precision 87%) | Qwen3-14B LoRA chưng cất từ 27B (1749 code đúng trên train). 906 trả lời. Ước trước khi nộp +0.67 ± 0.03 (theo độ trùng với q38) ⇒ phép ước khớp. Bản ≤15B tốt nhất hiện tại |
@@ -559,3 +560,27 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
   Còn lại: thiếu hint của v21 (hạn nợ 2444, COD, voucher âm: 8 câu — v23 có), và lỗi riêng của model (bỏ lọc size "số 4", Air Blade,
   dòng máy, thu máy cũ) chưa có luật.
 - 27B v21 chưa chạy lại với 58fe339 (các câu liên quan 27B đã đúng; còn ~21 đơn vị, ưu tiên học sinh).
+
+### v23_s14e_student — học sinh 14B với code 58fe339 (30/10 22:55, job dm-s14e, 53,6′ G4, còn 11,9 đơn vị)
+- Bộ khó 426 ghép cặp với v22: **+0.892** vs +0.854 (+0.038 ± 0.017; 17 hơn / 9 kém; set:hard +0.748 → +0.814; control +0.975 → +0.980,
+  không mất câu nào). Nhóm tăng đúng như dự đoán từ soi lỗi: `abstain: split, right sample existed` +0.147, `khác (doanh thu, số đơn, top-k)`
+  +0.143, `type:list` +0.156, `type:string` +0.429, `kênh / thanh toán` +0.273. So với 27B h11: −0.077 ± 0.020 (v22: −0.115).
+- Public: 1000 câu, 978 trả lời / 22 abstain (revote cứu 3). Trùng v21 **925**/1000 (v22: 902), khác 53. Ước LB thô ≈ +0.80.
+- 74 câu đổi so với v22 (soi từng câu với chương trình 27B): **38 về đúng đáp án 27B** (hạn nợ 2444→145, đơn ≥ X tiền hàng, NCC nào, tuổi nợ 3 nhóm,
+  tháng 7-8-9/2025 cùng năm, giá trị tồn 72 tỷ→102 triệu, tên món có "(phần)", lãi gộp trả tên…), 20 trung tính (abstain↔khác), **16 rời đi**:
+  - 3 câu **phí ship bị đổi dấu** (cả 6 mẫu `-X.amount.sum()`): hint voucher của tôi (94ddd9c) viết "mọi dòng X âm" — thật ra voucher/điểm âm,
+    phí ship dương; 27B bỏ qua ghi chú sai, 14B tin. → `X.loc[m,'amount'].abs().sum()` (ce58cfe).
+  - 7 câu bộ chọn split-vote của 14B chọn nhóm ít phiếu (1–2 phiếu thắng 4 phiếu: lô hạn dùng, Nature's Bounty /30, nhóm máy mới + máy cũ,
+    `paid` thay `order_total`…) hoặc chọn thứ tự list ngược. **Đo trên bộ khó (có đáp án)**: khi mẫu chia phiếu, bộ chọn 14B = +0 (s14e) / +0
+    (s14d) so với đa số thuần +2 / +5 trên 12–15 câu; 27B: bộ chọn +11 vs đa số +3 trên 13 câu. Thay bộ chọn bằng đa số (offline, từ log):
+    hard s14e +0.892 → +0.897, s14d +0.854 → +0.866; public (proxy = trùng v21) +0.871 → +0.874, s14d +0.839 → +0.837. Trong nhiễu ⇒ **giữ
+    bộ chọn** (nhất quán với 27B), không thêm cờ. Revote abstain offline: hard ±0, public ±1 ⇒ giữ.
+  - 2 câu revote cứu abstain nhưng sai so với 27B (thay dầu láp 389 vs 20; thợ hoa hồng cao nhất) — 3-2-1 phiếu, bộ chọn đã ABSTAIN đúng.
+  - còn lại lỗi riêng của model (Tết 1 mẫu sống, "từng bên" liệt kê 5 kênh).
+- 9 câu bộ khó kém đi: 4 câu tồn kho hôm nay abstain vì 5/6 mẫu gọi `H.find_names(L.product_key.unique(), tên)` (mã SP… không bao giờ khớp)
+  → IndexError; s14d cũng gặp ở 2/7 mẫu nhưng đủ 3 mẫu đúng. → `find_names` trên toàn mã sản phẩm mà không khớp thì raise lỗi chỉ cách
+  làm đúng (đi đường sửa lỗi) (ce58cfe). 1 câu "tính **mọi** loại đồ uống" (= tổng) bị luật "Several values" (khớp `moi loai` không dấu =
+  mỗi loại) ép thành list → luật này nhìn chữ có dấu, "mọi" bị loại (ce58cfe). 209 test.
+- `submissions/v23_s14e_student.jsonl` + `_description.txt` + `_short.txt`.
+- Chạy lại có mục tiêu với ce58cfe (job dm-s14f, ~3–4 đơn vị): public 32 câu (7 câu hint đổi — voucher/ship dev_013, 1 câu lỗi find_names,
+  25 abstain của run thô) + bộ khó 17 câu lỗi find_names; gộp bằng revote (run mới trước) → v24.

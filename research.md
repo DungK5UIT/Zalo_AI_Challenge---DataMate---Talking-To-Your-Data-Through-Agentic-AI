@@ -433,3 +433,14 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
   biz_106 (5/6 mẫu dùng tháng sai vì cùng lỗi "nawm"), còn lại là phiếu lệch kiểu trả lời (percent/table thay vì number).
 - Học sinh 14B s14c (adapter `_stage_tr/runs/sft_s14c/adapter`, runs `s14c_hard/ho/public` đã kéo về): hard set **+0.704** so với 27B
   +0.939 (61 câu đúng→abstain, 22 đúng→sai); để lại theo ưu tiên "model lớn trước".
+
+### Đo code sau rà soát trên bộ khó 27B (30/10 16:30–17:15, jobs dm-h27e / dm-h27f)
+| run | ALL | hard | control | Δ vs h7 (+0.939) |
+|---|---|---|---|---|
+| h8_27b_audit (đợt 1 + 2a + 2b, code 2b123e4) | +0.925 | +0.867 | +0.990 | −0.014 ± 0.016 (6/10), control 1 đúng→sai |
+| **h9_27b_audit2** (sửa 3 lỗi bảng mới, code c47b20c) | **+0.951** | **+0.907** | +1.000 | **+0.012 ± 0.014** (6/4), control 0 đúng→sai |
+- 10 câu thua của h8 lộ 3 lỗi của chính bảng mới (đã sửa, kiểm bằng đáp án train): LOT không đọc bảng bán theo lô khi cột số lượng
+  mang vai trò `qty_base` (SLQuyDoi / "SL quy ra lẻ") ⇒ remaining NaN ⇒ "không có lô" (biz_123 3 câu, biz_124 2 câu); sổ chi phí biz_124
+  không nhận ra (cột "So tien") ⇒ lãi ròng thiếu 73M (câu control); hạn nợ (due_date) bị coi là có công nợ ⇒ biz_117 trả lời câu unanswerable.
+- h9 trong nhiễu so với h7 (train không có các đặc thù shop public), không mất gì ⇒ dùng để chạy public: jobs dm-pub17a/b → v17.
+- 14B s14c: hard +0.704 (ghi để đó).

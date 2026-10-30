@@ -54,10 +54,7 @@ def test_vote_key_table_ignores_column_names():
     t2 = {"type": "table", "answer": {"columns": ["khach_hang", "so_tien_no"], "rows": [["y", 2], ["x", 1]]}}
     t3 = {"type": "table", "answer": {"columns": ["owed", "customer_name"], "rows": [[1, "x"], [2, "y"]]}}
     assert agent.vote_key(t1) == agent.vote_key(t2)
-    assert agent.vote_key(t1) != agent.vote_key(t3)
-    m1 = {"type": "table", "answer": {"columns": ["Tháng", "Doanh thu"], "rows": [["2025-01", 5], ["2025-02", 7]]}}
-    m2 = {"type": "table", "answer": {"columns": ["doanh thu", "tháng"], "rows": [[7, "2025-02"], [5, "2025-01"]]}}
-    assert agent.vote_key(m1) == agent.vote_key(m2)
+    assert agent.vote_key(t1) != agent.vote_key(t3)  # the entity column must come first (rulebook): not the same answer
 
 
 def test_extract_code_ignores_drafts_inside_thinking():

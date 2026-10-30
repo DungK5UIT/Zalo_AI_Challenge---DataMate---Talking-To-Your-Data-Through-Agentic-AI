@@ -104,5 +104,6 @@ Cập nhật 30/10/2026 21:30 (chi tiết trong `research.md`, báo cáo đợt 
 - [x] Soi chương trình 14B ≠ 27B ⇒ 12 lỗi hệ thống sửa generic (executor: literal không khớp, `&`/`|` thiếu ngoặc, đáp án là mã;
       `H.stock_all`, `find_names` trên mã; hint NCC, tiền hàng, lãi gộp, giá trị tồn, dãy tháng, phí ship, tại quầy, tiền cấp đơn,
       giao hàng; "mọi" ≠ "mỗi") = **v23_s14e_student**: bộ khó **+0.892**, trùng 27B **925**/1000; **v24_s14g_student** = v23 + đợt
-      sửa hai chạy lại 64 câu: trùng 27B **948**/1000, 14 abstain, bộ khó +0.892 — chờ LB
+      sửa hai chạy lại 64 câu: trùng 27B **948**/1000, 14 abstain, bộ khó +0.892; **v25_s14h_student** (+ hint tồn kho "còn mấy hộp"
+      = một số, giao hàng): bộ khó **+0.918** (27B +0.969), trùng 27B **949**/1000 — bản ≤15B cuối, chờ LB. Colab còn 4 đơn vị
 - [ ] Docker `predict.sh` với model ≤ 15B: đã viết, chưa build thử (laptop còn 7,5 GB đĩa — cần máy khác ~60 GB trống)

@@ -70,6 +70,9 @@ below is how the reference answer was computed, so apply it literally.
      case and abbreviations merged), plate, jobs (all jobs of the slip, as written), mechanic (full name),
      amount (whole slip), warranty (True = free warranty return visit), paid (amount > 0). Revenue = amount of
      the slips; slip / visit counts include warranty slips; "xe" counted by distinct plate. None elsewhere.
+     Slips that did a job: H.job_mask(R, "vá") (rulebook words: 'ruột' alone = new tube not a patch, 'nhớt'
+     alone = engine oil, warranty slips excluded) - never match R.jobs by substring yourself.
+     H.imeis(series) = the IMEIs of lines ("a / b" = two devices).
   L / O / X are None when the shop has no sales table they could be built from: then use R or T.
 - `T`: dict {table_name: pandas.DataFrame} of the raw files, for what L / O lack (purchases, stock, payments,
   price history, product / customer lists, lots, deliveries, expenses, industry books). Money/quantity text is

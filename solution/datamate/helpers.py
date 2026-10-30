@@ -409,6 +409,73 @@ def avg_purchase_price(N, product_key, period):
     return int(round(n["amount"].sum() / q)) if q else None
 
 
+_JOB_CANON = [  # repair-book job words (rulebook "Sửa xe"): canonical job <- spellings, unaccented
+    ("vá", r"^va( xe| ruot| lop| sam| banh)?$"),
+    ("ruột", r"^(thay )?ruot( xe| moi)?$|^thay ruot"),
+    ("nhớt láp", r"^(thay )?(nhot|dau) lap$|^lap$"),
+    ("nhớt", r"^(thay )?nhot(?! lap)( .*)?$"),  # "nhớt", "nhớt máy", "nhớt castrol power1": engine oil
+    ("sửa điện", r"^(sua|lam) dien$"),
+    ("bảo dưỡng", r"^bao duong( tong quat| xe)?$|^bd(tq)?$|^bao tri$"),
+    ("vệ sinh nồi", r"^(ve sinh|vs|lam) noi$|^ve sinh ly hop$"),
+    ("rửa", r"^rua( xe)?$"),
+    ("bóng đèn", r"^(thay )?(bong )?den( pha)?$|^thay bong$"),
+    ("ắc quy", r"^(thay )?(ac quy|binh)( \w+)?$"),
+    ("lốp", r"^(thay )?(lop|vo)( xe| truoc| sau)?$"),
+    ("bugi", r"^(thay )?bu ?gi$"),
+    ("phanh", r"^(thay |lam )?(phanh|thang|bo thang|ma phanh|bo)( truoc| sau)?$"),
+    ("xích", r"^(thay |tang |chinh |can )?(xich|nhong sen dia|sen|(bo )?nhong xich|nhong sen)$"),
+    ("curoa", r"^(thay )?(day )?cu ?roa$"),
+    ("lọc gió", r"^(thay )?loc gio$"),
+    ("nhớt", r"^(thay )?(castrol|motul|shell|yamalube|honda|liqui)( .*)?$"),  # an oil brand written alone
+    ("nước mát", r"^(thay )?nuoc (lam )?mat$"),
+    ("vệ sinh kim phun", r"^(ve sinh|vs|rua) kim phun$"),
+    ("lốp", r"^(thay )?vo \w+$"),
+    ("sửa điện", r"^dien$"),
+]
+_JOB_CANON = [(c, re.compile(p)) for c, p in _JOB_CANON]
+
+
+def job_items(cell):
+    """The jobs written in one 'Làm gì' cell, canonical: "bh vá, bảo dưỡng" -> ["vá", "bảo dưỡng"] (a leading
+    'bh' / 'bảo hành' marks the warranty, it is not a job; unknown words stay as written, lower-case)."""
+    if not isinstance(cell, str):
+        return []
+    out = []
+    for raw in re.split(r"[,;+/]| va | và ", cell.lower()):
+        w = unaccent(raw).strip()
+        w = re.sub(r"^(bh|bao hanh)\s*", "", w).strip()
+        if not w:
+            continue
+        canon = next((c for c, p in _JOB_CANON if p.match(w)), raw.strip())
+        if canon not in out:
+            out.append(canon)
+    return out
+
+
+def job_mask(R, job, warranty=False):
+    """Slips of the repair book whose jobs include `job` (rulebook "Sửa xe": 'ruột' alone = a new tube, not a
+    patch; 'nhớt' alone = engine oil, not gear oil; 'sửa điện' excludes bulbs and batteries). Warranty slips do
+    not count as doing the job unless warranty=True. job: "vá", "ruột", "nhớt", "nhớt láp", "sửa điện",
+    "bảo dưỡng", "vệ sinh nồi", "rửa", ... (accents optional)."""
+    want = unaccent(str(job)).lower().strip()
+    want = next((c for c, p in _JOB_CANON if p.match(want)), None) or job
+    m = R["jobs"].map(lambda v: want in job_items(v))
+    if not warranty and "warranty" in R:
+        m &= ~R["warranty"].fillna(False).astype(bool)
+    return m
+
+
+def imeis(series):
+    """Set of IMEIs in a column where a line with two devices writes "a / b"."""
+    out = set()
+    for v in series.dropna():
+        for part in re.split(r"\s*/\s*", str(v)):
+            p = part.strip()
+            if p:
+                out.add(p)
+    return out
+
+
 def shift_mask(ts, shift):
     """Rulebook shifts by order time: "morning" (ca sáng) 06:00-13:59, "afternoon" (ca chiều) 14:00-21:59."""
     h = pd.to_datetime(ts).dt.hour

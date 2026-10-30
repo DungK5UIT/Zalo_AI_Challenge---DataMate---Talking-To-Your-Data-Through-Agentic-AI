@@ -72,7 +72,8 @@ _CALL = re.compile(r"^H\.(day|days|month|month_no_year|quarter|year|today|yester
 #  what is missing). Conservative: a capability is "absent" only on card.py's negative evidence.
 _CAPS = [
     (re.compile(r"\bca (sang|chieu|toi|dem)\b|\bbuoi (sang|chieu|toi)\b|khung gio|gio cao diem|\bcao diem\b|"
-                r"\b(luc|vao|tu|den|truoc|sau|khoang) \d{1,2} ?(h|gio)\b"), None, "time_of_day",
+                r"\b(luc|vao|tu|den|truoc|sau|khoang) \d{1,2} ?(h|gio)\b"),
+     re.compile(r"\b(mấy|bao nhiêu|bnhiu|bn) giờ\b|\bgiờ nào\b|đông khách nhất.{0,12}\bgiờ\b"), "time_of_day",
      "the time of day of orders (shifts, hours)"),
     (re.compile(r"\bkhach (nao|hang nao)\b|\b(bao nhieu|bn|bnhiu|so|dem so|may) khach\b|\bkhach (da )?mua\b|"
                 r"\bkhach (quen|moi|cu|quay lai|tro lai|than thiet|vip|trung thanh)\b|khach mua (it nhat|nhieu|tu|>=)|"

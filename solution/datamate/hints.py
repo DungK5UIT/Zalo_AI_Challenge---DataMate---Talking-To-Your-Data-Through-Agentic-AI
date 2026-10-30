@@ -148,7 +148,15 @@ def time_hints(question):
     return out
 
 
+_TH_MONTH = re.compile(r"\bth ?\d{1,2}\b(?! ?(h|gio))")  # on the raw text, before "th4" becomes "thang 4"
+_TH_MONTH_NOTE = ("'thN' / 'th N' in this chat style is tháng N (a MONTH: th4 = April, 'th 5/25' = May 2025); weekdays "
+                  "are written 'thứ N' / 'T2'. 'th4, th5, th6' = the months April, May, June.")
 _TOPICS = [
+    (r"\b(va|ruot|nhot|lap|sua dien|bao duong|ve sinh noi|lam noi|rua xe|bugi|ac quy|bong den)\b.*\b(phieu|luot|xe|lan)\b|"
+     r"\b(phieu|luot|xe)\b.*\b(va|ruot|nhot|lap|sua dien|bao duong|ve sinh noi|rua xe|bugi|ac quy)\b",
+     "Repair jobs: slips that did a job = R[H.job_mask(R, '<job>')] (canonical words: vá, ruột, nhớt, nhớt láp, "
+     "sửa điện, bảo dưỡng, vệ sinh nồi, rửa, bóng đèn, ắc quy, lốp, bugi, phanh, xích); count slips (rows) or "
+     "distinct plates as asked; warranty slips are not counted as doing the job (rulebook)."),
     (r"ton kho|trong kho|kho con|con ton|het hang|ton cuoi|hang ton|gia tri (hang )?ton|"
      r"con (lai |ton )?(bao nhieu|bn|bnhiu|may|nhieu) (lon|hop|cai|vien|chai|thung|cay|cuon|goi|kg|tui|bao|bich|vi|ong|"
      r"chiec|bo|san pham|mat hang|hang|thanh|tam|met|m|binh|lo|tuyp|xe|phan|dia|to|con|ly|ke|mieng)\b|"
@@ -251,8 +259,9 @@ _TOPICS = [
     (r"bao hanh",
      "Warranty (rulebook industry section): count warranty visits by their received date in the period (table W, "
      "ts), visits of phones / vehicles sold earlier included. Phone shop rate = visits / phones sold in the same "
-     "period (product_type 'máy mới' + 'máy cũ', counts True). 'Phones sold in month X that came back' = L lines "
-     "of that month whose imei appears in W.imei (a line with two IMEIs 'a / b' is two phones)."),
+     "period (product_type 'máy mới' + 'máy cũ', counts True). 'Phones sold in month X that came back' = "
+     "sold = H.imeis(L[L.counts & H.in_period(L.ts, p) & L.product_type.isin(['máy mới', 'máy cũ'])].imei); "
+     "answer = len(sold & H.imeis(W.imei)) (distinct phones; a line with two IMEIs 'a / b' is two phones)."),
     (r"\blaix? gop|\blai rong|loi nhuan|\bloi nhat|\b(lai|loi) that|\b(lai|loi) (cao|nhieu) nhat|\btien (lai|loi)\b",
      "Profit: gross profit (lãi gộp) = revenue - sum(qty * cost) over counted lines, with qty in the line's own "
      "unit (the unit of unit_price and cost), NOT qty_base. 'Lãi gộp' / 'lời gộp' = gross profit ONLY (never "
@@ -318,6 +327,8 @@ def hint_text(question):
     if h:
         out.append("Time phrases found in the question (build every period with these H calls, never type dates "
                    "by hand):\n" + "\n".join(f'- "{p}" -> {e}' for p, e in h))
+    if _TH_MONTH.search(unaccent(question.lower())):
+        out.append(_TH_MONTH_NOTE)
     t = topic_hints(question)
     if t:
         out.append("How to compute this kind of question:\n" + "\n".join(f"- {x}" for x in t))

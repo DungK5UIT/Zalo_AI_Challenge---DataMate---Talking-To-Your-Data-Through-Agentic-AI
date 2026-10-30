@@ -255,8 +255,9 @@ _TOPICS = [
      "of that month whose imei appears in W.imei (a line with two IMEIs 'a / b' is two phones)."),
     (r"\blaix? gop|\blai rong|loi nhuan|\bloi nhat|\b(lai|loi) that|\b(lai|loi) (cao|nhieu) nhat|\btien (lai|loi)\b",
      "Profit: gross profit (lãi gộp) = revenue - sum(qty * cost) over counted lines, with qty in the line's own "
-     "unit (the unit of unit_price and cost), NOT qty_base. Net profit (lãi ròng) of a month = gross profit - "
-     "every expense of that month in the expense book: H.expenses(E, period)."),
+     "unit (the unit of unit_price and cost), NOT qty_base. 'Lãi gộp' / 'lời gộp' = gross profit ONLY (never "
+     "subtract expenses). Only 'lãi ròng' / 'lợi nhuận ròng' / 'trừ hết chi phí' = gross profit - every expense of "
+     "the period in the expense book: H.expenses(E, period)."),
     (r"het han|can date|han dung(?! hom| ngay hom)|\bhsd\b",  # not "hạn đúng hôm nay" (a due date)
      "Lots / expiry: use the LOT table (one row per lot: expiry, remaining = received - sold + returned, "
      "cost_base). Nearest-expiry lot = among lots with remaining > 0 and expiry >= today, the earliest expiry. "

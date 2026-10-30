@@ -84,18 +84,20 @@ Dữ liệu cuộc thi **không** nằm trong repo (xem `.gitignore`); đặt `t
 
 ## Tiến độ
 
-Cập nhật 30/10/2026 (chi tiết trong `research.md`, báo cáo đợt trong `work/REPORT_2026-10-30.md`).
+Cập nhật 30/10/2026 21:30 (chi tiết trong `research.md`, báo cáo đợt trong `work/REPORT_2026-10-30.md`).
 
 - [x] Phân tích đề, luật chấm, khác biệt train ↔ public test
 - [x] Loader + parser cho 44 shop train / public test; scorer theo luật chấm
 - [x] Lớp ngữ nghĩa deterministic: bảng chuẩn L/O/X/P/N/PR/D/R/G/K/U + LOT (lô thuốc), W (bảo hành), E (sổ chi phí),
       quy đổi đơn vị viết bằng chữ, bó/bundle trong README, nhóm hàng từ tên (VLXD, quán cà phê), phí dịch vụ, thu máy cũ,
-      hạn nợ, việc sửa xe (H.job_mask), hàng ế (H.unsold)...
+      hạn nợ, việc sửa xe (H.job_mask), hàng ế (H.unsold); W/E/D cắt theo ngày hỏi
 - [x] Cổng deterministic trước LLM: dữ liệu không ghi / ngoài khoảng / thiếu năng lực ⇒ unanswerable
-- [x] Hint theo câu hỏi: cụm thời gian → kỳ chính xác, tiền, "thN" = tháng, công thức theo loại câu
-- [x] Agent sinh pandas + sandbox + sửa 1 lần; 6 mẫu @ 3 phiếu; selector khi phiếu chia; capability rule
-- [x] Bản tham chiếu 27B (Qwen3.8-27B-FP8, Colab): train PA 0.9917; public LB v16 +0.802 → v17 **+0.895**
-- [x] Rà README/bảng thô từng shop public ⇒ sửa generic + unit test (đòn bẩy chính, +0.093 LB)
-- [ ] v19/v20 (code 3eff080 → 0f1ced1): chạy lại public, chờ LB
-- [ ] Học sinh 14B (s14c: hard set +0.704 so với 27B +0.939) — để sau theo ưu tiên "model lớn trước"; có thể train trên RTX 4060
-- [ ] Docker `predict.sh` với model ≤ 15B: đã viết, chưa build thử
+- [x] Hint theo câu hỏi: cụm thời gian → kỳ chính xác (M/YY = tháng), tiền, "thN" = tháng, công thức theo loại câu,
+      chính tả chat (xi ô đi = COD, vâu chơ = voucher, lần nượt = lần lượt)
+- [x] Agent sinh pandas + sandbox + sửa 1 lần; 6 mẫu @ 3 phiếu; selector khi phiếu chia (tin hint thời gian); capability rule;
+      khoá phiếu bảng bỏ tên cột + `scripts/revote.py`
+- [x] Bản tham chiếu 27B (Qwen3.8-27B-FP8, Colab): train PA 0.9917; bộ khó +0.969; public LB v16 +0.802 → v17 **+0.895**
+- [x] Rà README/bảng thô từng shop public ⇒ sửa generic + unit test (đòn bẩy chính, +0.093 LB); soi mọi câu đổi giữa hai bản bằng bảng chuẩn
+- [ ] v21_ref27b_hints (code 619f4d0): 10 câu khác v19b, đều đã soi bảng — **chờ nộp / LB**
+- [ ] Học sinh 14B s14c (adapter LoRA, 14,77B tham số) + code mới: đang chạy public + bộ khó (job dm-s14d) → bản ≤15B hợp lệ
+- [ ] Docker `predict.sh` với model ≤ 15B: đã viết, chưa build thử (laptop còn 7,5 GB đĩa — cần máy khác ~60 GB trống)

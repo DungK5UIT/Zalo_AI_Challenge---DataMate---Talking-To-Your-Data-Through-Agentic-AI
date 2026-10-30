@@ -65,6 +65,7 @@
 | **v19b_ref27b_revote** (submissions/) — **NÊN NỘP** (thay v19), tham chiếu >15B | = v19 | chưa nộp | v19 + 3 câu abstain bảng nợ/hoa hồng bỏ phiếu lại với khoá bảng bỏ tên cột (1d2d2e1, scripts/revote.py): 998 trả lời / 2 abstain |
 | **v20_ref27b_unsold** (submissions/) — tham chiếu >15B | hard set 426: **+0.969** (h11; so h10 +0.002 ± 0.011, 4/4, control 0 đúng→sai) | chưa nộp | Code 0f1ced1 + revote. 13 câu khác v19b: 8 đúng theo bảng (2 lãi gộp dev_006, gạch đã chở 39, hạn nợ 152, lượt xe thứ 3 = 14, 2 list đồng thuận 6/6), 2 theo luật hàng ế (5, 4), 3 lùi do phiếu chia (ví/tiền mặt 'lần nượt' → hiệu; hạn nợ 2444; voucher 4 cách) → hint, chạy lại ở v21 |
 | **v21_ref27b_hints** (submissions/) — **NÊN NỘP** (thay v19b), tham chiếu >15B | = v20 (+0.969) | chưa nộp | v20 + 5 hint generic (hạn nợ as-of, voucher, 'xi ô đi' = COD, 'lần nượt', M/YY = tháng; selector tin hint thời gian), chạy lại 4 shop (dev_003/004/013 282 câu, dev_006 111, dev_013 57: mỗi lần chỉ đổi đúng câu nhắm tới). 10 câu khác v19b, đều soi bảng; 999 trả lời / 1 abstain |
+| **v22_s14d_student** (submissions/) — **hợp lệ ≤15B** (Qwen3-14B + LoRA s14c = 14,77B) | hard set 426: **+0.854** (cùng adapter, code cũ +0.704: +0.150 ± 0.024; 27B h11 +0.969: −0.115 ± 0.022; control +0.975) | chưa nộp | Code 619f4d0, job dm-s14d (52′ G4). 965 trả lời / 35 abstain; trùng v21 902/1000, khác 63 (46 number), abstain 35; ước LB ≈ +0.77 (v14 học sinh cũ +0.669) |
 | **v16_ref27b_stock** (submissions/) — **ĐÃ NỘP, tham chiếu >15B** | hard set 426: **+0.939** (h0 +0.840) | **+0.802** (ước +0.80–0.83; +0.005 vs v15) | Chạy lại toàn bộ public (2 shard, 27B, 6@3 + select split + lone + `--caps`, code 2287bce): 990 trả lời / 10 abstain; trùng v15 961/1000, khác 37 (13 số→số, 5 abstain→số, 4 số→abstain, 1 số→unanswerable do luật năng lực: dev_004 không ghi lý do huỷ). Gồm lớp tồn kho K/U, qty_base nhập theo U, luật năng lực, giờ trong ngày, tên NV, hạng khách |
 | **v15_ref27b_fixes** (submissions/) — **ĐÃ NỘP, tham chiếu >15B** | — | **+0.797** (+0.016 vs ref_q38_27b) | = ref_q38_27b, chỉ thay 16 câu thuộc 5 sửa đọc dữ liệu (size_label, base_unit §10, tên Bắc/Nam, model_line §6, luật unanswerable) ⇒ +16 điểm trên 16 câu: mọi câu đổi đều đúng. Xác nhận hướng "tìm lỗi đọc dữ liệu im lặng" |
 | **v14_s14_distilled** (submissions/) — **ĐÃ NỘP, hợp lệ ≤15B** | holdout 10 shop **+0.904** (14B gốc +0.838) | **+0.669** (≈ 787 đúng / 119 sai, precision 87%) | Qwen3-14B LoRA chưng cất từ 27B (1749 code đúng trên train). 906 trả lời. Ước trước khi nộp +0.67 ± 0.03 (theo độ trùng với q38) ⇒ phép ước khớp. Bản ≤15B tốt nhất hiện tại |
@@ -530,3 +531,16 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
 - Kết quả: 10 câu khác v19b (v20 là 13; 3 câu lùi đã hết), 999 trả lời / 1 abstain. Mỗi run chạy lại chỉ đổi đúng câu nhắm tới ⇒ 27B ổn định
   theo mẫu (110/111 và 56/57 trùng), hint là đòn bẩy đáng tin.
 - Colab: 29.6 đơn vị lúc 21:05; đang chạy dm-s14d (học sinh 14B gộp LoRA 14,77B tham số, public rồi bộ khó).
+
+### v22_s14d_student — học sinh 14B với code mới (30/10 21:45, job dm-s14d, code 619f4d0)
+- Gộp LoRA s14c vào Qwen3-14B trên Colab (`merge_lora.py`, 14.768.307.200 tham số ≤ 15B), chạy public (1000) rồi bộ khó (426) trong một job
+  (52′ G4 ≈ 9 đơn vị; lần 1 chết vì torchao 0.10 — gỡ trước khi gộp).
+- Bộ khó: **+0.854** vs +0.704 cùng adapter với code tháng trước (Δ +0.150 ± 0.024, 66 hơn / 10 kém) ⇒ phần lớn tiến bộ từ v16→v21 nằm ở lớp
+  deterministic + hint và chuyển sang 14B. So 27B h11 +0.969: −0.115 ± 0.022; thua ở "abstain: split, right sample existed" (34 câu: +0.706 vs
+  +1.000) và number (+0.843 vs +0.985); control +0.975 (4 câu đúng→sai).
+- Public so v21: 902 trùng, 63 khác (46 number, 7 list, 4 percent, 3 string, 2 string→number, 1 →unanswerable), 35 abstain (16 number, 7 list…).
+  Khác nhiều ở dev_004 (11), dev_014 (10), dev_006 (9), dev_008 (8), dev_013 (7), dev_012 (6), dev_003 (6); dev_007/009 trùng 100%.
+  Ước LB ≈ +0.77 (giả định precision 0,948 của v21 cho câu trùng, −0,6/câu khác) — v14 học sinh cũ trùng 834 ⇒ +0.669 LB.
+- `submissions/v22_s14d_student.jsonl` + `_description.txt` + `_short.txt`. Revote offline không cứu câu nào (abstain của 14B là chia phiếu thật).
+- Tiếp (hết ~20 đơn vị Colab): (1) chưng cất lại từ tr16 + h7–h11 (code mới, 3000 câu) ≈ 33 đơn vị — chờ user nạp Colab; (2) Docker với
+  model gộp (cần máy ~60 GB đĩa); (3) soi 63 câu khác giữa 14B và 27B để tìm thêm luật generic (14B hay sai ở đâu, hint ở đó).

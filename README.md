@@ -99,5 +99,6 @@ Cập nhật 30/10/2026 21:30 (chi tiết trong `research.md`, báo cáo đợt 
 - [x] Bản tham chiếu 27B (Qwen3.8-27B-FP8, Colab): train PA 0.9917; bộ khó +0.969; public LB v16 +0.802 → v17 **+0.895**
 - [x] Rà README/bảng thô từng shop public ⇒ sửa generic + unit test (đòn bẩy chính, +0.093 LB); soi mọi câu đổi giữa hai bản bằng bảng chuẩn
 - [ ] v21_ref27b_hints (code 619f4d0): 10 câu khác v19b, đều đã soi bảng — **chờ nộp / LB**
-- [ ] Học sinh 14B s14c (adapter LoRA, 14,77B tham số) + code mới: đang chạy public + bộ khó (job dm-s14d) → bản ≤15B hợp lệ
+- [x] Học sinh 14B s14c (adapter LoRA, 14,77B tham số) + code mới = **v22_s14d_student** (≤15B hợp lệ): bộ khó +0.854 (code cũ +0.704;
+      27B +0.969), trùng 27B 902/1000 câu public — chờ LB
 - [ ] Docker `predict.sh` với model ≤ 15B: đã viết, chưa build thử (laptop còn 7,5 GB đĩa — cần máy khác ~60 GB trống)

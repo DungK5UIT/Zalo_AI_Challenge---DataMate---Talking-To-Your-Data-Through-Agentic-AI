@@ -17,7 +17,7 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
 from datamate import agent
-from datamate import entities, rulebook as rb, selector, semantic, unrecorded
+from datamate import card, entities, rulebook as rb, selector, semantic, unrecorded
 from datamate.loader import load_cached, profile
 
 
@@ -70,6 +70,10 @@ def prepare_business(bdir, cache):
             pickle.dump(sem, f)
         biz.update(semantic=sp, sem_profile=semantic.profile(sem), ranges=unrecorded.data_ranges(sem),
                    vocab=entities.vocab(sem))
+    try:  # data card: capability list (unrecorded) + compact table profile (prompt), E1.2
+        biz["caps"], biz["card"] = card.build(sem, tables, readme)
+    except Exception as e:
+        print(f"[card] {b} failed: {type(e).__name__}: {e}", flush=True)
     return biz
 
 
@@ -94,6 +98,9 @@ def main():
                     help="below --min-votes, answer when all valid samples agree (turns --early-stop off)")
     ap.add_argument("--verify", action="store_true",
                     help="E1.1: a gated or failing sample gets a data diagnosis and one repair round (verify.py)")
+    ap.add_argument("--caps", action="store_true",
+                    help="E1.2: unanswerable when the question needs a capability the shop's files lack (card.py)")
+    ap.add_argument("--card", action="store_true", help="E1.2: show the shop's data card in the prompt")
     args = ap.parse_args()
 
     questions = _read_jsonl(os.path.join(args.split, "questions.jsonl"))
@@ -153,7 +160,8 @@ def main():
                 rec, log = agent.answer(llm, q, businesses[q["business_id"]], rulebook, calendar,
                                         samples=args.samples, min_votes=args.min_votes,
                                         early_stop=args.early_stop, select_routes=SELECT_ROUTES[args.select],
-                                        lone=args.lone, new_rules=new_rules, verify=args.verify)
+                                        lone=args.lone, new_rules=new_rules, verify=args.verify,
+                                        use_caps=args.caps, use_card=args.card)
         except Exception as e:  # one broken question (LLM timeout, bad data) must not stop the other answers
             rec = {"id": q["id"], "type": "abstain"}
             log = {"id": q["id"], "final": rec, "error": f"{type(e).__name__}: {e}", "elapsed_s": None}

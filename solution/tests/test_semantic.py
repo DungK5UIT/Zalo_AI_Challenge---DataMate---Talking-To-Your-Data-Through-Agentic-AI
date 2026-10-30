@@ -266,3 +266,12 @@ def test_staff_name_joined_from_the_staff_list():
     assert S["lines"]["staff"].tolist() == ["NV001", "NV002"]  # the code stays: answers use it
     assert S["lines"]["staff_name"].tolist() == ["Bùi Dũng Lan", "Lê An"]
     assert S["orders"].set_index("order_id")["staff_name"].to_dict() == {"A1": "Bùi Dũng Lan", "A2": "Lê An"}
+
+
+def test_accented_lookalike_column_names():
+    """'Hạng' (customer tier) and 'Hàng' (goods) unaccent to the same key; 'Customer ID' is the customer code."""
+    cust = pd.DataFrame({"Customer ID": ["KH1", "KH2"], "ten_kh": ["Lan", "An"], "Hạng": ["thân thiết", "sỉ"]})
+    goods = pd.DataFrame({"Hàng": ["Bia"], "Hãng": ["Heineken"], "Phân loại": ["bia"]})
+    RL = roles.assign({"khach.xlsx": cust, "hang.xlsx": goods}, "")
+    assert RL["khach.xlsx"] == {"Customer ID": "customer_id", "ten_kh": "customer_name", "Hạng": "customer_group"}
+    assert RL["hang.xlsx"] == {"Hàng": "product_name", "Hãng": "brand", "Phân loại": "group"}

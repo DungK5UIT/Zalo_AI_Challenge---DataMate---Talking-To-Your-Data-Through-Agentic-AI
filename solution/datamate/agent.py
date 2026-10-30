@@ -247,16 +247,18 @@ def decided(cands, remaining, min_votes):
     return remaining <= n1  # an answer not seen yet comes later: it must pass n1 to win
 
 
-def messages(q, biz, rulebook, new_rules=""):
+def messages(q, biz, rulebook, new_rules="", use_card=False):
     """The generation prompt for question q of shop biz (system + user turns)."""
     return [{"role": "system", "content": prompt.system_prompt(rulebook, new_rules)},
             {"role": "user", "content": prompt.user_prompt(biz["readme"], biz["profile"], q["question"],
                                                            q["as_of_date"], biz.get("sem_profile", ""),
-                                                           entities.hint_text(q["question"], biz.get("vocab")))}]
+                                                           entities.hint_text(q["question"], biz.get("vocab")),
+                                                           card=biz.get("card", "") if use_card else "")}]
 
 
 def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_votes=1, temperature=0.7,
-           early_stop=False, select_routes=(), lone=False, new_rules="", verify=False):
+           early_stop=False, select_routes=(), lone=False, new_rules="", verify=False, use_caps=False,
+           use_card=False):
     """Return (submission_record, log_dict). `biz` has pickle path, readme and profile text.
 
     Sample 0 is greedy, the others are seeded samples at `temperature`. The most common answer wins; it is
@@ -269,16 +271,19 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
     new_rules: rulebook lines unknown in development, shown to the model under their own heading (rulebook.py).
     verify: a sample the gate rejects (or whose code still fails) gets a deterministic diagnosis of what its code
     touched and one repair round at temperature 0; the repaired result replaces the sample (verify.py).
+    use_caps: unanswerable when the question needs something the shop's data card says it does not record.
+    use_card: the data card (what the shop records, compact table profile) is shown in the prompt.
     """
     early_stop = early_stop and not select_routes and not lone
     t0 = time.time()
     why = unrecorded.missing(q["question"], biz["recorded"]) if "recorded" in biz else None
     why = why or (unrecorded.out_of_range(q["question"], q["as_of_date"], biz["ranges"]) if "ranges" in biz else None)
+    why = why or (unrecorded.missing_capability(q["question"], biz.get("caps")) if use_caps else None)
     if why:  # rulebook §7: the shop does not record what the question needs
         rec = {"id": q["id"], "type": "unanswerable", "reason": f"the shop's files do not record {why}"}
         return rec, {"id": q["id"], "business_id": q["business_id"], "question": q["question"], "unrecorded": why,
                      "final": rec, "elapsed_s": round(time.time() - t0, 2)}
-    msgs = messages(q, biz, rulebook, new_rules)
+    msgs = messages(q, biz, rulebook, new_rules, use_card)
     log = {"id": q["id"], "business_id": q["business_id"], "question": q["question"], "attempts": []}
     cands = []
     for k in range(samples):

@@ -67,6 +67,68 @@ _CALL = re.compile(r"^H\.(day|days|month|month_no_year|quarter|year|today|yester
                    r"last_week|last_n_days|year_to_date|prev_month_same_days|up_to)\([^()]*\)$")
 
 
+# ---- capabilities (card.py): what the question needs that the shop's files do not record at all ----
+# (question pattern on the unaccented lower-case text, pattern on the accented text or None, capability,
+#  what is missing). Conservative: a capability is "absent" only on card.py's negative evidence.
+_CAPS = [
+    (re.compile(r"\bca (sang|chieu|toi|dem)\b|\bbuoi (sang|chieu|toi)\b|khung gio|gio cao diem|\bcao diem\b|"
+                r"\b(luc|vao|tu|den|truoc|sau|khoang) \d{1,2} ?(h|gio)\b"), None, "time_of_day",
+     "the time of day of orders (shifts, hours)"),
+    (re.compile(r"\bkhach (nao|hang nao)\b|\b(bao nhieu|bn|bnhiu|so|dem so|may) khach\b|\bkhach (da )?mua\b|"
+                r"\bkhach (quen|moi|cu|quay lai|tro lai|than thiet|vip|trung thanh)\b|khach mua (it nhat|nhieu|tu|>=)|"
+                r"\bai la khach\b|\bkhach hang (mua|co|nao|dat)\b|\btop \d+ khach\b"),
+     None, "customer_identity", "who the customer of each order is (no customer code or name)"),
+    (re.compile(r"\bnhom khach\b|\bkhach (hang )?nhom\b|\bloai khach\b|\bkhach (vip|than thiet|si)\b|"
+                r"\bnhom (vip|than thiet)\b"), None, "customer_group", "customer groups / types"),
+    (re.compile(r"\b(tai quay|qua dien thoai|qua zalo|zalo oa|online|offline|shopee|lazada|tiktok|grab|facebook|"
+                r"kenh (ban|nao)|moi kenh|tung kenh|theo kenh|giao tan noi|an tai cho|ban mang ve|ban tai cho)\b"),
+     None, "channel", "the sales channel of orders"),
+    (re.compile(r"\b(cod|vi dien tu|momo|zalopay|vnpay|chuyen khoan|tien mat|quet ma|tra bang|thanh toan bang|"
+                r"hinh thuc thanh toan|phuong thuc thanh toan|the tin dung|quet the)\b"),
+     None, "payment_method", "the payment method of orders"),
+    (re.compile(r"\bnhan vien\b|\bnv\b|\bnguoi ban\b|\bthu ngan\b"), None, "staff", "which staff sold each order"),
+    (re.compile(r"\bhan (su )?dung (tu|den|toi|truoc|sau|trong|con|la|nao|gan|sap|vao)\b|\bhet han\b|\bhsd\b"),
+     re.compile(r"hạn (sử )?d[uù]ng|hết hạn|cận date|\bdate\b"), "expiry", "expiry dates of goods"),
+    (None, re.compile(r"\blô\b|số lô|theo lô"), "lot", "lot numbers of goods"),
+    (re.compile(r"\b(nha cung cap|ncc)\b"), None, "supplier", "suppliers"),
+    (re.compile(r"nhap hang|tien nhap|gia nhap|nhap vao|nhap ve|phieu nhap|(cat|danh|lay) hang\b|gia von binh quan|"
+                r"nhap (bao nhieu|bn|bnhiu|may|nhieu)"), None, "purchases", "purchases (nhập hàng)"),
+    (re.compile(r"gia nhap|nhap (vao )?(gia|binh quan)|binh quan .{0,30}(mot|1) (hop|thung|cay|chai|lon|kg|goi|cai|vien|cuon)|"
+                r"nhap .{0,40}binh quan"), None, "purchase_lines", "purchase prices per product"),
+    (re.compile(r"\bton kho\b|\btrong kho\b|\bkho con\b|\bcon ton\b|\bhet hang\b|\bton cuoi\b|\bhang ton\b|"
+                r"\bcon (\w+ )?(bao nhieu|bn|bnhiu|may|nhieu) (lon|hop|cai|vien|chai|thung|cay|cuon|goi|kg|tui|bao|bich|vi|"
+                r"ong|chiec|bo|san pham|mat hang|hang|thanh|tam|met|m)\b"),
+     None, "stock", "stock (no stock table and no purchase records to derive it from)"),
+    (re.compile(r"\bcong no\b|\bcon no\b|\bghi no\b|\btra no\b|\bthu no\b|\bthu hoi\b|\bmua chiu\b|\bcon thieu\b|"
+                r"\bno (nhieu|bao nhieu|bn|bnhiu|them)\b|\bkhach no\b|\bdang no\b|\bno qua han\b|\btuoi no\b"),
+     re.compile(r"\bnợ\b|\bthiếu\b.{0,20}\btiền\b"), "debt", "customer debt / payments"),
+    (None, re.compile(r"trả góp|kỳ góp|tiền góp|(?<!đóng )\bgóp\b(?! mặt| phần| ý| vốn)"), "installments",
+     "instalment payments"),
+    (re.compile(r"\bvi (loi|giao tre|mua nham|hong|doi y|khong (vua|hai long|ung))\b|\bnguyen nhan\b"),
+     re.compile(r"\blý do\b"), "reasons", "the reason of cancellations / returns"),
+]
+
+
+def missing_capability(question, caps):
+    """What the question needs that the shop does not record, by the data card's capability list, or None."""
+    if not caps:
+        return None
+    u = unaccent(question).lower()
+    a = question.lower()
+    for pat_u, pat_a, cap, what in _CAPS:
+        if cap != "stock" and (cap not in caps or caps[cap][0]):
+            continue
+        hit = (pat_u is not None and pat_u.search(u)) or (pat_a is not None and pat_a.search(a))
+        if not hit:
+            continue
+        if cap == "stock" and (caps.get("purchases", (False,))[0] or caps.get("stock_table", (False,))[0]):
+            continue  # stock = purchases minus sales (rulebook §5) when purchases are recorded, or a stock table
+        if cap == "purchase_lines" and not caps.get("purchases", (False,))[0]:
+            return "purchases (nhập hàng)"
+        return what
+    return None
+
+
 def side_absent(sem, name):
     """True only when semantic.build found no `name` table in the shop's files (status "absent"). A table that
     exists but failed to read ("error: ...") or was never tried is not evidence that the shop does not record it."""

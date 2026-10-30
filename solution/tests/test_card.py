@@ -1,0 +1,58 @@
+import pandas as pd
+
+from datamate import card, prompt, semantic, unrecorded
+from datamate.unrecorded import missing_capability
+from tests.test_semantic import README, _T
+
+
+def _caps(rows=None, extra_tables=None):
+    rows = rows or [["HD1", "2025-01-02", "Hoàn thành", "Khách lẻ", "Bia Tiger", 2, "thùng", 100],
+                    ["HD2", "2025-01-03", "Đã huỷ", "Khách lẻ", "Bia 333", 1, "lon", 10]]
+    T = _T(rows)
+    T.update(extra_tables or {})
+    S = semantic.build(T, README)
+    return card.build(S, T, README)
+
+
+def test_capabilities_of_a_plain_sales_book():
+    caps, text = _caps()
+    has = {k for k, (h, _) in caps.items() if h}
+    assert {"orders", "lines", "returns_cancellations"} <= has
+    for k in ("time_of_day", "customer_identity", "payment_method", "channel", "staff", "purchases", "debt",
+              "expiry", "lot", "stock_table", "installments", "reasons"):
+        assert not caps[k][0], k
+    assert "does NOT record" in text and len(text) <= card.MAX_CHARS
+    assert "Data card" in prompt.user_prompt("", "", "q", "2025-01-01", "L: ...", card=text)
+    assert "Data card" not in prompt.user_prompt("", "", "q", "2025-01-01", "L: ...")
+
+
+def test_missing_capability_follows_the_card():
+    caps, _ = _caps()
+    assert missing_capability("Đếm số đơn bán trong ca sáng tháng 1/2025.", caps) == "the time of day of orders (shifts, hours)"
+    assert missing_capability("tháng 1/2025 ai là khách mua nhiều đơn nhất", caps).startswith("who the customer")
+    assert missing_capability("Cho hỏi tổng tiền nhập hàng tháng này là bao nhiêu?", caps) == "purchases (nhập hàng)"
+    assert missing_capability("hết hôm nay, bia tiger còn lại mấy lon trong kho", caps).startswith("stock")
+    assert missing_capability("liệt kê 3 khách nợ nhiều nhất kèm số tiền còn nợ", caps) == "customer debt / payments"
+    assert missing_capability("thang 3/2026 co bnhiu don bi huy vi giao tre", caps) == "the reason of cancellations / returns"
+    # answerable questions of the same shop are left alone
+    for q in ("Trung bình mỗi đơn tuần trước mang về bao nhiêu dthu?", "nhóm bia đóng góp bao nhiêu % doanh thu",
+              "Doanh thu tháng 1/2025 là bao nhiêu?", "có mấy đơn bán chịu ghi ngày phải trả, hạn đúng hôm nay",
+              "Tháng 1/2025 có bao nhiêu đơn bị huỷ?", "món nào góp mặt trong ít nhất 2 đơn"):
+        assert missing_capability(q, caps) is None, q
+    assert missing_capability("ca sáng bán bao nhiêu", None) is None
+
+
+def test_capability_present_or_unreadable_never_flags():
+    caps, _ = _caps()
+    caps["time_of_day"] = (True, "90% of orders have a time of day")
+    assert missing_capability("Đếm số đơn bán trong ca sáng tháng 1/2025.", caps) is None
+    caps["purchases"] = (True, "purchase table present but could not be read")
+    assert missing_capability("tổng tiền nhập hàng tháng này", caps) is None
+    assert missing_capability("hết hôm nay bia tiger còn lại mấy lon trong kho", caps) is None  # from purchases
+
+
+def test_stock_table_makes_stock_answerable():
+    stock = pd.DataFrame({"Tên hàng": ["Bia Tiger"], "Tồn kho": [12]})
+    caps, _ = _caps(extra_tables={"ton_kho.csv": stock})
+    assert caps["stock_table"][0]
+    assert missing_capability("hết hôm nay bia tiger còn lại mấy lon trong kho", caps) is None

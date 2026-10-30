@@ -96,6 +96,7 @@ _BY_NAME = {
     "hoatchat": "active_ingredient", "thanhphanchinh": "active_ingredient",
     "kedon": "prescription", "thuockedon": "prescription", "bantheodon": "prescription",
     "makh": "customer_id", "makhachhang": "customer_id", "makhmua": "customer_id", "makhach": "customer_id",
+    "customerid": "customer_id", "idkhach": "customer_id", "idkhachhang": "customer_id", "phanloai": "group",
     "khachhang": "customer_name", "tenkh": "customer_name", "khachhangten": "customer_name",
     "loaikhachhang": "customer_group", "loaikhach": "customer_group", "loaikh": "customer_group",
     "nhomkhachhang": "customer_group", "nhomkhach": "customer_group", "nhomkh": "customer_group",
@@ -139,7 +140,16 @@ def _key(s):
     return re.sub(r"[^a-z0-9]", "", unaccent(str(s)).lower())
 
 
+# names that unaccent to the same key as another word: decided on the accented name first
+_ACCENTED = [(re.compile(r"^hạng( khách| thành viên| kh)?$"), "customer_group"),  # "hạng" (tier), not "hàng" (goods)
+             (re.compile(r"^hãng$"), "brand")]
+
+
 def _by_name(col):
+    name = " ".join(str(col).lower().split())
+    for pat, role in _ACCENTED:
+        if pat.match(name):
+            return role
     k = _key(col)
     if k in _BY_NAME:
         return _BY_NAME[k]

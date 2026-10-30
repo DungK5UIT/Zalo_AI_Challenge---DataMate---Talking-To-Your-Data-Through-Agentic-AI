@@ -161,9 +161,11 @@ def system_prompt(rulebook, new_rules=""):
     return out
 
 
-def user_prompt(readme, profile_text, question, as_of, sem_profile="", names=""):
+def user_prompt(readme, profile_text, question, as_of, sem_profile="", names="", card=""):
     sem = (f"# Standard sales tables L / O / X\n{sem_profile}\n\n" if sem_profile else
            "# Standard sales tables\nL / O / X are None for this shop: use T.\n\n")
+    if card:
+        sem += f"# Data card of this shop (what its files record; do not look for what they do not)\n{card}\n\n"
     hints = "\n\n".join(x for x in (names, hint_text(question)) if x)
     hints = f"{hints}\n\n" if hints else ""
     return (f"# Shop README\n{readme}\n\n{sem}# Raw tables T (profile)\n{profile_text}\n\n"

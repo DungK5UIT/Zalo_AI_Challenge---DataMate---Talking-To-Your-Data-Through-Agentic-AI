@@ -288,3 +288,43 @@ v8_p21p22_6of12: +0.612 (≈ 735 đúng / 123 sai / 142 abstain). CV↔LB cùng 
 1. Mang 5 sửa sang bản ≤15B: chờ s14b (holdout + public) ⇒ bản nộp hợp lệ mới.
 2. Tìm thêm lỗi đọc dữ liệu im lặng ở shop public (mỗi lỗi vài câu, v15 cho thấy đúng 16/16).
 3. Docker: model 14B + adapter LoRA, kiểm thời gian 6 h trên 2×5090.
+
+## §10. Đợt cải tiến 30/10 (kế hoạch `work/PROMPT_CLAUDE_CODE.md`)
+
+### P0 — công cụ đo + sửa nhỏ (30/10 sáng)
+- `predict.py --ids`, `scripts/eval_subset.py` (hard 226 + control 200 câu, `work/hardset_v1_ids.json`), `scripts/hard_report.py`
+  (PA / đúng-bỏ-sai / coverage / precision / oracle@k theo nhóm lỗi, loại câu, kiểu đáp án; ghép cặp 2 run, đếm control đúng→sai).
+  `compare_runs.py` chấm trên toàn manifest (thiếu log = abstain).
+- `vote_key` bảng: cột sắp theo tên, giá trị hoán vị theo cột. `semantic._safe` ghi `S["status"]` = ok / absent / error
+  (quét 44 shop: không shop nào "error"). `unrecorded.side_absent` chỉ tin "absent".
+- Rulebook diff (`datamate/rulebook.py`, `datamate/rulebooks/{train,public}.md`): so từng mục; dòng mới vào prompt dưới
+  tiêu đề "RULES OF THIS RULEBOOK NOT SEEN BEFORE"; `logs/_rulebook_diff.json`; cờ `ABSTAIN_ON_RULE_DIFF` (mặc định tắt,
+  so theo TÊN luật — thô: public vs train sẽ bỏ ~138/1000 câu nếu bật). `docs/baked_rules.md`: 101 luật đã cứng hoá
+  gắn mục rulebook, 31 luật chưa cứng hoá, 21 chỗ code không có câu rulebook.
+- `scripts/merge_lora.py` (gộp LoRA vào trọng số + đếm tham số ≤ 15B); `colab_sft.sh` đo thêm hard set.
+
+### Lỗi đọc dữ liệu im lặng tìm thêm được (30/10) — đều sửa tất định
+| lỗi | shop | sửa | kiểm |
+|---|---|---|---|
+| Giờ đặt nằm ở cột "Thời gian tạo" (không có vai trò); cột "Thời gian" (vai trò datetime) chỉ có ngày ⇒ O.ts không có giờ ⇒ mọi câu ca sáng/chiều ra 0, bị cổng chặn | biz_106, biz_109 | `semantic._time_of_day`: lấy giờ từ cột datetime không vai trò cùng bảng, trùng ngày với cột ngày ≥ 95% dòng (sinh nhật / ngày thu không bao giờ được chọn) | biz_109 9/2025: 638 đơn ca sáng = đáp án. Chạy lại code thầy 27B (reexecute, shard 0, 1499 câu): **+16 câu đúng / 0 sai**, Δ +0.011 ± 0.003 |
+| Nhân viên ghi mã NV001, câu hỏi gọi tên ("nhan vien Bui Dung Lan") | biz_123, dev_006 (có bảng nhân viên) | `_join_staff`: thêm `staff_name` từ bảng nhân viên; `staff` giữ mã (đáp án train dùng mã) | test |
+| Cột "Hạng" (thân thiết / sỉ / lẻ) của danh sách khách bị unaccent thành "hang" ⇒ product_name; "Customer ID" không có vai trò ⇒ khách không nối được nhóm | biz_124 (7 câu nhóm khách train), dev_010 | roles: so tên có dấu trước (`hạng` → customer_group, `hãng` → brand); `customerid` → customer_id; `phanloai` → group | O.customer_group biz_124: 8582 thân thiết / 3732 sỉ |
+| "tháng này so với tháng trước" (không có "cùng kỳ") gợi ý cả tháng trước; rulebook §2: cùng số ngày | public 2 câu, train 0 | `hints.time_hints` đổi `H.last_month` → `H.prev_month_same_days` khi câu có cả "tháng này" | test |
+
+### E1.2 — thẻ dữ liệu + danh sách năng lực (30/10)
+- `datamate/card.py`: năng lực shop (giờ, mã khách, nhóm khách, kênh, thanh toán, nhân viên, giá vốn, hạn dùng, lô, bảng tồn,
+  nhập hàng / dòng nhập có giá, NCC, công nợ, trả góp, trả hàng, lý do, lịch sử giá, giao hàng) kèm bằng chứng; thẻ bảng
+  O/L/N/P (distinct, non-null, min/max, top 4) ≤ 4.500 ký tự (TB 2.400). Cờ `--card` (vào prompt), `--caps`
+  (`unrecorded.missing_capability`: unanswerable khi câu cần năng lực shop không có).
+- Đo tất định trên train: **70/70 câu unanswerable bắt được (trước 35), 0 báo nhầm trên 2.930 câu còn lại**.
+  Public: thêm 2 câu bị bỏ (dev_001 kênh bán — v15 cũng unanswerable; dev_004 "huỷ vì giao trễ" — không có cột lý do,
+  v15 trả 19 = số đơn huỷ, cùng mẫu lỗi với biz_118 train).
+- Chưa đo tác dụng của thẻ trong prompt (`--card`) lên model: chờ job 27B.
+
+### E1.1 — verify + 1 lượt sửa (30/10, `predict.py --verify`)
+- `datamate/verify.py`: mẫu bị cổng chặn / code lỗi ⇒ `diagnose()` chạy trong executor (tên trong câu ↔ số dòng khớp
+  trong data, kỳ ↔ khoảng ngày có dữ liệu, phân bố giờ cho câu ca, đơn vị hàng khớp, cột bảng đã dùng, số dòng sau từng
+  câu lệnh của code) ≤ 40 dòng ⇒ một lượt sửa temperature 0 ⇒ kết quả THAY mẫu cũ. Test giả lập: mẫu 0 do sai tên → sửa đúng.
+- Đang chạy Colab `dm-h27`: 27B trên hard + control, không verify (h0_27b) và có verify (h1_27b_verify), cùng code mới.
+- Đang chạy Colab `dm-s14c`: chưng cất lại Qwen3-14B với code mới (job s14b cũ chết lúc đang chạy public, mất adapter),
+  tự đo hard / holdout / public, giữ adapter `runs/sft_s14c/adapter`.

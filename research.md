@@ -63,6 +63,7 @@
 | v18_ref27b_jobs (submissions/) — tham chiếu >15B, **chưa nộp** (chờ v19) | h10 đang chạy | — | Code 021d6b0 (việc sửa xe, W/IMEI, thN = tháng). 26 câu khác v17: 10 abstain→trả lời (đã soi bảng: đúng), 2 lùi đã tìm ra lỗi hệ thống (xem mục 30/10 19:00) |
 | **v19_ref27b_fix** (submissions/) — tham chiếu >15B | hard set 426: **+0.967** (h10; h9 +0.951, +0.016 ± 0.012, control 0 đúng→sai) | chưa nộp | Code 3eff080. 22 câu khác v18: 8 sửa đúng dự kiến (dev_001 true, dev_002 35.1, dev_003 top3, dev_004 ngày 31/05 + hàng ế 6, dev_014 bảo hành 5, dev_008 unanswerable); 4 câu thành abstain (bảng nợ, phiếu chia theo tên cột); dev_004 hạn nợ 152→1015 nhiễu |
 | **v19b_ref27b_revote** (submissions/) — **NÊN NỘP** (thay v19), tham chiếu >15B | = v19 | chưa nộp | v19 + 3 câu abstain bảng nợ/hoa hồng bỏ phiếu lại với khoá bảng bỏ tên cột (1d2d2e1, scripts/revote.py): 998 trả lời / 2 abstain |
+| **v20_ref27b_unsold** (submissions/) — tham chiếu >15B | hard set 426: **+0.969** (h11; so h10 +0.002 ± 0.011, 4/4, control 0 đúng→sai) | chưa nộp | Code 0f1ced1 + revote. 13 câu khác v19b: 8 đúng theo bảng (2 lãi gộp dev_006, gạch đã chở 39, hạn nợ 152, lượt xe thứ 3 = 14, 2 list đồng thuận 6/6), 2 theo luật hàng ế (5, 4), 3 lùi do phiếu chia (ví/tiền mặt 'lần nượt' → hiệu; hạn nợ 2444; voucher 4 cách) → hint, chạy lại ở v21 |
 | **v16_ref27b_stock** (submissions/) — **ĐÃ NỘP, tham chiếu >15B** | hard set 426: **+0.939** (h0 +0.840) | **+0.802** (ước +0.80–0.83; +0.005 vs v15) | Chạy lại toàn bộ public (2 shard, 27B, 6@3 + select split + lone + `--caps`, code 2287bce): 990 trả lời / 10 abstain; trùng v15 961/1000, khác 37 (13 số→số, 5 abstain→số, 4 số→abstain, 1 số→unanswerable do luật năng lực: dev_004 không ghi lý do huỷ). Gồm lớp tồn kho K/U, qty_base nhập theo U, luật năng lực, giờ trong ngày, tên NV, hạng khách |
 | **v15_ref27b_fixes** (submissions/) — **ĐÃ NỘP, tham chiếu >15B** | — | **+0.797** (+0.016 vs ref_q38_27b) | = ref_q38_27b, chỉ thay 16 câu thuộc 5 sửa đọc dữ liệu (size_label, base_unit §10, tên Bắc/Nam, model_line §6, luật unanswerable) ⇒ +16 điểm trên 16 câu: mọi câu đổi đều đúng. Xác nhận hướng "tìm lỗi đọc dữ liệu im lặng" |
 | **v14_s14_distilled** (submissions/) — **ĐÃ NỘP, hợp lệ ≤15B** | holdout 10 shop **+0.904** (14B gốc +0.838) | **+0.669** (≈ 787 đúng / 119 sai, precision 87%) | Qwen3-14B LoRA chưng cất từ 27B (1749 code đúng trên train). 906 trả lời. Ước trước khi nộp +0.67 ± 0.03 (theo độ trùng với q38) ⇒ phép ước khớp. Bản ≤15B tốt nhất hiện tại |
@@ -499,3 +500,20 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
 - Kế hoạch ≤15B với ~35 đơn vị Colab còn lại: KHÔNG chưng cất lại (s14c mất 3.3 h G4 ≈ 33 đơn vị cho 1749 ví dụ); chạy học sinh s14c
   (adapter cũ) với code mới trên public + bộ khó trong MỘT job (gộp adapter 491 MB vào stage `_stage_s14`) → ứng viên hợp lệ v21.
   Docker: laptop còn 7.5 GB đĩa, không build được image vLLM + 14B (~45 GB) → cần máy khác (ghi ở báo cáo).
+
+### v20_ref27b_unsold (30/10 20:50, jobs dm-pub20a/b + dm-h11, code 0f1ced1) — soi 13 câu đổi so với v19b bằng bảng chuẩn
+- `submissions/v20_ref27b_unsold.jsonl` + `_description.txt` + `_short.txt`; gộp bằng `scripts/revote.py` (4 câu abstain bảng bỏ phiếu lại).
+- h11 vs h10 (bộ khó 426, ghép cặp): +0.969 vs +0.967, Δ +0.002 ± 0.011, 4 hơn / 4 kém, control 0 đúng→sai; nhóm "hàng ế" 4/8 → 6/8.
+  8 câu đổi đều là nhiễu phiếu (list thanh toán, danh sách hết hạn), không có lỗi hệ thống.
+- 13 câu public đổi: **đúng hơn** dev_006 lãi gộp T5 (Blackmores 8,69M, trước abstain) và 11/25 (75.697.557, trước unanswerable), dev_004 gạch
+  đã chở tới hôm nay 133→39 (cắt D), dev_004 hạn nợ 1015→152, dev_012 lượt xe thứ 3 60→56 → 14 (bảng R: 2+1+1+1 ngày… 56 dòng / 4 thứ 3),
+  dev_006 2 list 6/6 (v19 selector chọn ứng viên 1/6). **Theo luật mới**: hàng ế dev_004 6→5, dev_013 3→4 (H.unsold).
+  **Lùi**: dev_003 "ví điện tử với tiền mặt lần nượt" 5/6 ra hiệu số (typo 'lần nượt' không khớp hint 'lan luot'); dev_004 "ghi ngày phải trả
+  muộn hơn hôm nay" 145→2444 (5/6 quên lọc đơn đặt ≤ hôm nay — câu sibling thì ngược lại 1015→152: mẫu dao động giữa 2 quy ước);
+  dev_013 voucher 12/2025 chia 2/2/1/1 (có/không X.counts, có/không 'Dùng điểm') → abstain; dev_006 "đơn trả xi ô đi" 89,67M (transfer)
+  thay vì COD 12,36M (3/6 đọc thành tiền mặt; v19b đúng nhờ selector).
+- Sửa generic (b35cab7, 94ddd9c; 201 test): hint hạn nợ "tới hôm nay" chỉ tính đơn đặt ≤ hôm nay rồi so due_date; 'voucher' = dòng Voucher,
+  X.counts, 'vâu chơ'; 'lần nượt/lần luộc' = lần lượt; 'xi ô đi' = COD (phương thức riêng), ck/tm/ví.
+- Chạy lại chỉ các shop bị ảnh hưởng (282 câu dev_003/004/013 = dm-pub21r; 111 câu dev_006 = dm-pub21s) → v21 = v20 ghi đè bằng kết quả mới.
+- Học sinh 14B: job dm-s14d (adapter s14c + code mới, gộp LoRA trên Colab rồi chạy public + bộ khó, 1 job); lần 1 chết vì torchao 0.10
+  (peft đòi ≥ 0.16) → gỡ torchao trước khi gộp, chạy lại 20:47.

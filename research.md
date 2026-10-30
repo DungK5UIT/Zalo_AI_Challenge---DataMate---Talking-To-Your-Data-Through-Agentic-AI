@@ -424,3 +424,12 @@ chưa khớp shop public. Chỉ nhìn README + dữ liệu shop (không dùng c�
 | Dòng chú thích cuối sheet thành dòng bán (dev_013 21 dòng); topping tách ra mất đơn vị (dev_002) | | `_drop_footers`, topping = "phần" (958e914) |
 Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển việc sửa xe, năng lực "nhóm hàng", vài khoá lexicon (PTTT, Tiền thu…).
 Đo: chạy lại bộ khó 226+200 (so với h7 +0.939) rồi public → v17. Build 1 shop 50s → 11s sau khi bỏ name_key theo dòng (2b123e4).
+
+### Bản đồ lỗi toàn train với 27B (30/10 16:00, job dm-tr16a/b, code 2287bce + `--caps`, 2 shard × ~1h G4)
+- `runs/tr16_0`, `runs/tr16_1`: **PA 0.9917** (2985 đúng / 10 sai / 5 abstain trên 3000). Train đã bão hoà ⇒ khoảng cách tới public
+  (+0.802) nằm trọn ở lỗi đọc dữ liệu theo shop public, không phải ở model hay prompt.
+- 10 câu sai: 3 câu biz_130 "mặt hàng xuất hiện ≥N đơn" (dòng "Phí phục vụ" bị đếm — đã sửa `L.fee`), "số đơn quys 3/2025" đọc thành
+  tháng 3 và "tháng 9 nawm 2025" đọc thành năm nay (lỗi gõ telex trong câu — đã sửa `_CHAT` trong hints, commit 6d11665), 1 câu lời gộp
+  biz_106 (5/6 mẫu dùng tháng sai vì cùng lỗi "nawm"), còn lại là phiếu lệch kiểu trả lời (percent/table thay vì number).
+- Học sinh 14B s14c (adapter `_stage_tr/runs/sft_s14c/adapter`, runs `s14c_hard/ho/public` đã kéo về): hard set **+0.704** so với 27B
+  +0.939 (61 câu đúng→abstain, 22 đúng→sai); để lại theo ưu tiên "model lớn trước".

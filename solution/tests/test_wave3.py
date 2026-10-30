@@ -55,3 +55,14 @@ def test_average_per_unit_and_year_after_month_list_hints():
 def test_unaccented_lai_gop_is_gross_profit():
     t = hints.hint_text("11/25 tiem lai gop bao nhieu z?")
     assert "gross profit" in t and "not instalments" in t
+
+
+def test_due_date_voucher_and_respectively_hints():
+    t = hints.hint_text("Tới hôm nay, có mấy đơn bán chịu ghi ngày phải trả muộn hơn hôm nay (hạn đúng hôm nay không tính)?")
+    assert "Credit due dates" in t and "H.up_to(AS_OF)" in t
+    assert "Credit due dates" in hints.hint_text("Tới hnay, mấy đơn bán chịu ghi ngày phải trả còn sau hôm nay vậy?")
+    assert "Credit due dates" not in hints.hint_text("Hàng nào hết hạn trong 30 ngày tới?")
+    v = hints.hint_text("Tháng 12/2025 vâu chơ giảm cho khách tổng bao nhiêu?")
+    assert "Vouchers" in v and "X.counts" in v and "'voucher' alone" in v
+    r = hints.hint_text("Th7/2025 dthu đơn trả bằng ví điện tử với đơn trả bằng tiền mặt lần nượt bnhiu?")
+    assert "Several values asked: answer type list" in r

@@ -200,10 +200,10 @@ _TOPICS = [
     (r"\b(tra|thanh toan|tt)\s+(bang|qua)\b|\b(chuyen khoan|tien mat|vi dien tu|quet the|momo|zalopay|qr)\b",
      "Payment method: 'trả bằng / thanh toán bằng X' is how a sale was paid (O.payment_method, compare with "
      "H.name_key or contains, any spelling), not a returned order; revenue = counted orders paid that way."),
-    (r"\b(lan luot|moi ben|tung ben|moi kenh|tung kenh|tung thang)\b",
+    (r"\b(lan luot|lan nuot|lan luoc|moi ben|tung ben|moi kenh|tung kenh|tung thang)\b",
      "Several values asked: answer type list, one value per item in the order the question names them."),
     (r"\bthang (nao|mo)\b","Which month: answer type date 'YYYY-MM' (e.g. \"2025-05\"), not text."),
-    (r"^(?!.*\b(may|mi|bao nhieu|bnhiu|bn|nhiu|nhieu tien|nao|ai|gi|j|mo|lan luot|top)\b)"
+    (r"^(?!.*\b(may|mi|bao nhieu|bnhiu|bn|nhiu|nhieu tien|nao|ai|gi|j|mo|lan luot|lan nuot|top)\b)"
      r"(.*\b(co|deu|luon|lien tuc)\b.*\b(khong|khoong|ko|hong|hok|ha|chu)|.*\b(phai|dung)\s+(khong|ko|hong))"
      r"\s*[?.!]*\s*$",
      "Yes / no question: answer type boolean (true / false), not the numbers behind it."),
@@ -220,9 +220,16 @@ _TOPICS = [
      'Size / milk number: if L has a `size_label` column (from the catalog) use it: a product with it blank has no '
      'size, even if its name holds a number; a share of a size or brand is over the units of ALL diaper '
      'products of the period. Without that column, sizes are in the name: "(M)" / "(L)" (regex=False).'),
-    (r"voucher|dung diem|diem thanh vien|tru diem|phi ship|phi giao|tien ship",
+    (r"voucher|vau cho|dung diem|diem thanh vien|tru diem|phi ship|phi giao|tien ship",
      "Vouchers / points / shipping fees: rows of X (product_name 'Voucher', 'Dùng <n> điểm', 'Phí ship'), "
-     "answered as POSITIVE money, by the invoice date, only invoices whose order counts (O.counts)."),
+     "answered as POSITIVE money, by the invoice date, only invoices whose order counts (X.counts). "
+     "'voucher' alone = the Voucher rows only ('Dùng điểm' is a different discount: include it only when the "
+     "question asks about points or about discounts in general)."),
+    (r"\b(ngay|han) phai tra\b|\bhan (tra|thanh toan)( no| tien)?\b|\bngay (phai )?thanh toan\b|\bden han (tra|thanh toan)\b",
+     "Credit due dates ('ngày phải trả', 'hạn trả / hạn thanh toán' of credit sales = O.due_date): 'tới hôm nay / "
+     "hiện tại' sees only the orders placed up to today (O[H.in_period(O.ts, H.up_to(AS_OF))]), then compare "
+     "due_date with H.today(AS_OF).start: 'sau / muộn hơn hôm nay' = due_date > today (the day itself excluded when "
+     "the question says so), 'trước / sớm hơn' = due_date < today; count counted orders (O.counts)."),
     (r"thanh vien moi|dang ky moi|khach moi dang ky",
      "New members of a month: customers in the customer list whose registration date is in that month, "
      "bought or not (raw customer table in T)."),

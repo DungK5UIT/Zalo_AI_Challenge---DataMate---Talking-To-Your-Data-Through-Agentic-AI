@@ -234,8 +234,9 @@ _TOPICS = [
      'products of the period. Without that column, sizes are in the name: "(M)" / "(L)" (regex=False).'),
     (r"voucher|vau cho|dung diem|diem thanh vien|tru diem|phi ship|phi giao|tien ship",
      "Vouchers / points / shipping fees: rows of X (product_name 'Voucher', 'Dùng <n> điểm', 'Phí ship'), "
-     "answered as POSITIVE money (their amounts are negative: total = -X.loc[m, 'amount'].sum()), by the invoice "
-     "date, only invoices whose order counts (X.counts). "
+     "answered as POSITIVE money: total = X.loc[m, 'amount'].abs().sum() (voucher and point amounts are stored "
+     "negative, shipping fees positive; never negate blindly), by the invoice date, only invoices whose order "
+     "counts (X.counts). "
      "'voucher' alone = the Voucher rows only ('Dùng điểm' is a different discount: include it only when the "
      "question asks about points or about discounts in general)."),
     (r"\b(ngay|han) phai tra\b|\bhan (tra|thanh toan)( no| tien)?\b|\bngay (phai )?thanh toan\b|\bden han (tra|thanh toan)\b",
@@ -343,7 +344,9 @@ _TOPICS = [(re.compile(p), t) for p, t in _TOPICS]
 def topic_hints(question):
     """Recipes for question kinds the model tends to compute its own way (debt, purchases, drugs, size, price)."""
     u = _normalise(question)
-    out = [t for p, t in _TOPICS if p.search(u)]
+    # "mọi loại / mọi kênh" (ALL of them, one total) unaccents like "mỗi loại" (EACH, a list): hide it from that rule
+    u_each = _normalise(re.sub(r"(?i)\bmọi\b", "moij", question))
+    out = [t for p, t in _TOPICS if p.search(u_each if t.startswith("Several values") else u)]
     if any(t.startswith("Price-increase") for t in out):  # its "ngày D" is the change day, not a price question
         out = [t for t in out if not t.startswith("Price on day")]
     return out

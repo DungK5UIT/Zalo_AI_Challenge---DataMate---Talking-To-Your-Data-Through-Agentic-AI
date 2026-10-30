@@ -130,3 +130,26 @@ def test_executor_turns_an_unmatched_literal_zero_into_a_repair(tmp_path):
     code3 = 'm = L.counts & (L.product_name == "Bún bò")\nANSWER = {"type": "number", "answer": 3}'  # not a zero answer: untouched
     ans, _, err = executor.run(code3, str(pkl), str(cal), "2025-06-01", semantic_path=str(sp))
     assert err == "" and ans == {"type": "number", "answer": 3}
+
+
+def test_several_values_each_not_all():
+    from datamate import hints
+    assert any(t.startswith("Several values") for t in hints.topic_hints("Tháng này mỗi loại đồ uống bán được mấy ly?"))
+    assert not any(t.startswith("Several values") for t in hints.topic_hints("Tháng này bán được mấy ly size M, tính mọi loại đồ uống?"))
+    assert any(t.startswith("Several values") for t in hints.topic_hints("so ly size m ban dc, moi loai do uong lan luot bnhiu"))
+
+
+def test_shipping_fee_hint_is_absolute():
+    from datamate import hints
+    t = hints.hint_text("5/26 tiem thu phi ship duoc bao nhieu tien?")
+    assert ".abs().sum()" in t and "shipping fees positive" in t and "-X.loc" not in t
+
+
+def test_find_names_over_codes_raises():
+    import pytest
+    from datamate import helpers as H
+    assert H.find_names(["Povidine 10% chai 90ml", "Efticol 0,9%"], "ton kho povidine 10% chai 90ml hom nay") == ["Povidine 10% chai 90ml"]
+    with pytest.raises(ValueError, match="product codes"):
+        H.find_names(["SP0001", "SP0002", "SP0010"], "ton kho povidine 10% chai 90ml hom nay")
+    assert H.find_names(["SP0001", "SP0002"], "ma SP0002 ban duoc may cai") == ["SP0002"]  # a code the question spells
+    assert H.find_names(["Bia Tiger", "Bia 333"], "ton kho heineken") == []  # names that do not match: no error

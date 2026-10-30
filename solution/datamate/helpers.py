@@ -363,7 +363,13 @@ def find_names(names, text):
     name_key; e.g. find_names(L.product_name.unique(), "dthu tra sua o long (M) thang 4") ->
     ['Trà sữa ô long (M)']."""
     t = " " + (name_key(text) or "") + " "
-    hits = {n for n in pd.unique(pd.Series(list(names)).dropna()) if name_key(n) and " " + name_key(n) + " " in t}
+    pool = [n for n in pd.unique(pd.Series(list(names)).dropna()) if name_key(n)]
+    hits = {n for n in pool if " " + name_key(n) + " " in t}
+    if not hits and pool and all(re.fullmatch(r"[A-Za-z]{1,6}[-_]?\d{2,}[A-Za-z0-9-]*", str(n)) for n in pool):
+        raise ValueError("find_names got product codes (%s, ...), which a question never spells: match on "
+                         "L.product_name.unique() and take the key of that name, e.g. name = H.find_names("
+                         "L.product_name.unique(), words)[0]; key = L.loc[L.product_name == name, 'product_key']"
+                         ".iloc[0]" % ", ".join(map(str, pool[:2])))
     return sorted(hits, key=lambda n: -len(name_key(n)))
 
 

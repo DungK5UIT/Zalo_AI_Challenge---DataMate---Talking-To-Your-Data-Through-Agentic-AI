@@ -97,7 +97,8 @@ below is how the reference answer was computed, so apply it literally.
   H.name_key(s) -> comparable form of a name.
   H.purchase_spend(N, period), H.avg_purchase_price(N, product_key, period); H.shift_mask(ts, "morning" /
   "afternoon") -> bool mask of the rulebook shifts.
-  H.stock_at(L, N, product_key, day, K) -> stock at the end of `day` in base units (§5); H.unit_factor(U,
+  H.stock_at(L, N, product_key, day, K) -> stock at the end of `day` in base units (§5); H.stock_all(L, N, day, K)
+  -> the same for every product at once (product_key, product_code, product_name, stock); H.unit_factor(U,
   product_key, unit) -> base units per `unit` (None if unknown); H.split_units(qty_base, factor) -> [whole
   units, remaining base units].
   Only D rows up to today (AS_OF) are present: "đã giao / chở ... tới hôm nay" never sees a later round.

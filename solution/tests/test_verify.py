@@ -43,6 +43,10 @@ class _LLM:
 
     def chat(self, messages, max_tokens=1500, temperature=0.0, seed=0):
         self.calls.append((messages[-1]["content"][:40], temperature))
+        if "LiteralMismatch" in messages[-1]["content"]:  # the executor named the real value
+            assert "'Nếp cái hoa vàng'" in messages[-1]["content"]
+            return ('```python\np = H.month(2025, 6)\nm = L.counts & H.in_period(L.ts, p) & (L.product_name == '
+                    '"Nếp cái hoa vàng")\nANSWER = {"type": "number", "answer": float(L.loc[m, "qty_base"].sum())}\n```')
         if "rejected" in messages[-1]["content"]:
             assert "3 rows, 2 in counting orders" in messages[-1]["content"]  # the diagnosis reached the model
             return ('```python\np = H.month(2025, 6)\nm = L.counts & H.in_period(L.ts, p) & (L.product_name == '
@@ -58,9 +62,9 @@ def test_verify_round_replaces_the_gated_sample(tmp_path):
     llm = _LLM()
     rec, log = agent.answer(llm, q, biz, "", cal, samples=1, verify=True)
     assert rec == {"id": "q1", "type": "number", "answer": 5}
-    assert [a.get("verify") for a in log["attempts"]] == [None, "zero answer"]
-    assert log["attempts"][1]["kept"] == "repair" and "line 2: m = mask, 0 of 4 True" in log["attempts"][1]["diagnosis"]
-    assert llm.calls[-1][1] == 0.0  # the repair round is greedy
+    # the typed literal matched no row: the executor reports it (LiteralMismatch) and the ordinary repair fixes it
+    assert "LiteralMismatch" in log["attempts"][0]["error"] and log["attempts"][1]["error"] == ""
+    assert [a.get("verify") for a in log["attempts"]] == [None, None]
     assert "gated" not in log
-    rec0, log0 = agent.answer(_LLM(), q, biz, "", cal, samples=1)  # without the flag: gated, abstain
-    assert rec0 == {"id": "q1", "type": "abstain"} and log0["gated"] == ["zero answer"]
+    rec0, log0 = agent.answer(_LLM(), q, biz, "", cal, samples=1)  # without --verify the repair happens too
+    assert rec0 == {"id": "q1", "type": "number", "answer": 5} and "gated" not in log0

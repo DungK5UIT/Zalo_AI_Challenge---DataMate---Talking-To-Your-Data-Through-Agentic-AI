@@ -80,3 +80,53 @@ def test_month_short_year_is_never_a_day():
     assert "H.month(2026, 5)" in t and "never a day" in t and "26/5" in t
     assert "never a day" not in hints.hint_text("Tháng 5/2026 thu phí ship bao nhiêu?")
     assert "authoritative" in selector.prompt([({"type": "number", "answer": 1}, 3, "ANSWER = 1", "")], 6)
+
+
+def test_month_list_shares_the_trailing_year_and_year_to_date_spellings():
+    t = hints.time_hints("Dthu th7, th8, th9/2025 lan luot moi thang bao nhieu?")
+    assert t[0][1].startswith("every month listed, all of year 2025") and "H.month(2025, 7)" in t[0][1]
+    assert not any("month_no_year" in e for _, e in t)
+    t = hints.time_hints("Dthu tháng 3, tháng 4 và tháng 5 năm 2025 lần lượt bnhiu?")
+    assert "H.month(2025, 3), H.month(2025, 4), H.month(2025, 5)" in t[0][1]
+    assert hints.time_hints("Dau nam den hnay tong so dh bnhiu?")[0][1] == "H.year_to_date(AS_OF)"
+    assert hints.time_hints("tháng 11 2025 bán gì")[0][1] == "H.month(2025, 11)"
+
+
+def test_topic_hints_for_supplier_goods_money_profit_name_and_stock_value():
+    assert "Which supplier" in hints.hint_text("check jum th6/2025 wan mik nhap hang cuar ncc nao nhiu tien nhut do ha")
+    assert "Which supplier" in hints.hint_text("th1/2026 shop mik nhap tien hang kủa ncc nào lớn nhứt z hen")
+    assert "Orders by their goods money" in hints.hint_text("Dem giup minh so don T9/2025 co tien hang tu 55.000d tro len nhe")
+    assert "Orders by their goods money" not in hints.hint_text("tháng 9 nhập tiền hàng bao nhiêu?")
+    assert "Which product earns the most gross profit" in hints.hint_text("T5/2026 sp nao lai gop nhieu nhat?")
+    assert "H.stock_all" in hints.hint_text("Hết ngày 08/08/2026, hàng tồn trong kho tính giá vốn là bao nhiêu tiền?")
+    assert "H.stock_all" in hints.hint_text("Hết ngày 22/07/2026, hàng còn dư trong kho của quán tính theo giá vốn là bao nhiêu tiền?")
+    assert "H.stock_all" not in hints.hint_text("Cuối ngày 01/06/2025 tiệm có mấy mặt hàng hết hàng?")
+    assert "Several values asked" in hints.hint_text("nợ còn lại chia theo tuổi nợ 0–7, 8–15 và trên 15 ngày, mỗi nhóm bao nhiêu?")
+
+
+def test_stock_all_lists_every_product():
+    L = pd.DataFrame({"ts": pd.to_datetime(["2025-05-01", "2025-05-02"]), "product_key": ["a", "b"], "product_code": ["A1", "B1"],
+                      "product_name": ["A", "B"], "qty_base": [2.0, 5.0], "counts": [True, True]})
+    N = pd.DataFrame({"ts": pd.to_datetime(["2025-04-01", "2025-04-01", "2025-04-02"]), "product_key": ["a", "b", "c"],
+                      "product_code": ["A1", "B1", "C1"], "product_name": ["A", "B", "C"], "qty_base": [10.0, 3.0, 4.0],
+                      "cancelled": [False, False, False]})
+    s = H.stock_all(L, N, "2025-05-31").set_index("product_key")["stock"]
+    assert s.to_dict() == {"a": 8.0, "b": -2.0, "c": 4.0}
+
+
+def test_executor_turns_an_unmatched_literal_zero_into_a_repair(tmp_path):
+    tables = {"a.csv": pd.DataFrame({"x": [1]})}
+    sem = {"lines": pd.DataFrame({"ts": pd.to_datetime(["2025-05-01"]), "product_name": ["Đậu phụ rán giòn (phần)"],
+                                  "amount": [15000.0], "counts": [True]})}
+    pkl, cal, sp = tmp_path / "t.pkl", tmp_path / "cal.csv", tmp_path / "s.pkl"
+    pkl.write_bytes(pickle.dumps(tables)); sp.write_bytes(pickle.dumps(sem))
+    pd.DataFrame({"date": ["2025-01-01"]}).to_csv(cal, index=False)
+    code = 'm = L.counts & (L.product_name == "Đậu phụ rán giòn")\nANSWER = {"type": "number", "answer": int(L.loc[m, "amount"].sum())}'
+    ans, _, err = executor.run(code, str(pkl), str(cal), "2025-06-01", semantic_path=str(sp))
+    assert ans is None and "LiteralMismatch" in err and "Đậu phụ rán giòn (phần)" in err
+    code2 = 'm = L.counts & (L.product_name == "Đậu phụ rán giòn (phần)")\nANSWER = {"type": "number", "answer": int(L.loc[m, "amount"].sum())}'
+    ans, _, err = executor.run(code2, str(pkl), str(cal), "2025-06-01", semantic_path=str(sp))
+    assert err == "" and ans == {"type": "number", "answer": 15000}
+    code3 = 'm = L.counts & (L.product_name == "Bún bò")\nANSWER = {"type": "number", "answer": 3}'  # not a zero answer: untouched
+    ans, _, err = executor.run(code3, str(pkl), str(cal), "2025-06-01", semantic_path=str(sp))
+    assert err == "" and ans == {"type": "number", "answer": 3}

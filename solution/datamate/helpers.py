@@ -367,6 +367,19 @@ def find_names(names, text):
     return sorted(hits, key=lambda n: -len(name_key(n)))
 
 
+def stock_all(L, N, day, K=None):
+    """Stock of EVERY product at the end of `day` (H.stock_at for each product_key seen in L, N or K): columns
+    product_key, product_code, product_name, stock (base units; negative = more sold than recorded in)."""
+    frames = [f for f in (L, N, K) if f is not None and "product_key" in f]
+    rows = []
+    for key in pd.unique(pd.concat([f["product_key"] for f in frames]).dropna()) if frames else []:
+        info = next((f[f["product_key"] == key].iloc[0] for f in frames if (f["product_key"] == key).any()), None)
+        rows.append({"product_key": key, "product_code": info.get("product_code") if info is not None else None,
+                     "product_name": info.get("product_name") if info is not None else None,
+                     "stock": stock_at(L, N, key, day, K)})
+    return pd.DataFrame(rows, columns=["product_key", "product_code", "product_name", "stock"])
+
+
 def purchase_spend(N, period):
     """Money spent on purchases in the period: slips dated in it, cancelled slips left out; the slip total when
     the shop records one (counted once per slip), else the sum of the line amounts."""

@@ -77,6 +77,13 @@ def time_hints(question):
         add(m, f"H.quarter({_year(m.group(2))}, {int(m.group(1))})")
     for m in re.finditer(r"\bquy\s*(\d)\b", u):
         add(m, f"quarter {m.group(1)} without a year: this year unless it starts after today, else last year")
+    # "th7, th8, th9/2025" / "tháng 3, tháng 4 và tháng 5 năm 2025": the year after the last month is every month's
+    for m in re.finditer(r"\b((?:(?:thang|th|t)\s*\d{1,2}\s*(?:,|va|&|\+)\s*)+)(?:thang|th|t)\s*(\d{1,2})\s*"
+                         r"(?:/|-|\.|\s+nam\s+)\s*" + _Y + r"\b", u):
+        y = _year(m.group(3))
+        months = [int(x) for x in re.findall(r"\d{1,2}", m.group(1))] + [int(m.group(2))]
+        if all(1 <= x <= 12 for x in months):
+            add(m, "every month listed, all of year %d: %s" % (y, ", ".join(f"H.month({y}, {x})" for x in months)))
     for m in re.finditer(r"\b(?:thang|th|t)\s*(\d{1,2})\s*(?:/|-|\.|\s+nam\s+)\s*" + _Y + r"\b", u):
         add(m, f"H.month({_year(m.group(2))}, {int(m.group(1))})")
     for m in re.finditer(r"\bthang\s*(\d{1,2})\s+(\d{4})\b", u):  # "tháng 11 2025"
@@ -99,7 +106,8 @@ def time_hints(question):
         for m in re.finditer(r"\bcung ky (?:nam|nam truoc|nam ngoai|nam roi)\b", u):
             add(m, f"H.month({y - 1}, {mo})  (same month one year earlier)")
     simple = [
-        (r"\b(tu dau nam|dau nam (toi|den) nay|tu 1/1 nam nay)\b", "H.year_to_date(AS_OF)"),
+        (r"\b(tu dau nam|dau nam (toi|den|cho den|toi het|den het) (nay|hnay|hom nay|bua nay|gio|bay gio)|tu 1/1 nam nay)\b",
+         "H.year_to_date(AS_OF)"),
         (r"\bcung ky thang (?:truoc|roi)\b|\bcung (?:so )?ngay(?: dau)? (?:cua )?thang truoc\b",
          "H.prev_month_same_days(AS_OF)"),
         (r"\b(hom nay|hnay|bua nay|ngay hom nay)\b", "H.today(AS_OF)"),
@@ -204,7 +212,7 @@ _TOPICS = [
      "H.name_key or contains, any spelling), not a returned order; revenue = counted orders paid that way. "
      "Chat spellings: 'xi ô đi' / 'xi-ô-đi' = COD (its own method, neither cash nor transfer), 'ck' = chuyển khoản "
      "(transfer), 'tm' = tiền mặt (cash), 'ví' = ví điện tử (e-wallet)."),
-    (r"\b(lan luot|lan nuot|lan luoc|moi ben|tung ben|moi kenh|tung kenh|tung thang)\b",
+    (r"\b(lan luot|lan nuot|lan luoc|moi ben|tung ben|moi kenh|tung kenh|tung thang|moi nhom|tung nhom|moi loai|tung loai)\b",
      "Several values asked: answer type list, one value per item in the order the question names them."),
     (r"\bthang (nao|mo)\b","Which month: answer type date 'YYYY-MM' (e.g. \"2025-05\"), not text."),
     (r"^(?!.*\b(may|mi|bao nhieu|bnhiu|bn|nhiu|nhieu tien|nao|ai|gi|j|mo|lan luot|lan nuot|top)\b)"
@@ -226,7 +234,8 @@ _TOPICS = [
      'products of the period. Without that column, sizes are in the name: "(M)" / "(L)" (regex=False).'),
     (r"voucher|vau cho|dung diem|diem thanh vien|tru diem|phi ship|phi giao|tien ship",
      "Vouchers / points / shipping fees: rows of X (product_name 'Voucher', 'Dùng <n> điểm', 'Phí ship'), "
-     "answered as POSITIVE money, by the invoice date, only invoices whose order counts (X.counts). "
+     "answered as POSITIVE money (their amounts are negative: total = -X.loc[m, 'amount'].sum()), by the invoice "
+     "date, only invoices whose order counts (X.counts). "
      "'voucher' alone = the Voucher rows only ('Dùng điểm' is a different discount: include it only when the "
      "question asks about points or about discounts in general)."),
     (r"\b(ngay|han) phai tra\b|\bhan (tra|thanh toan)( no| tien)?\b|\bngay (phai )?thanh toan\b|\bden han (tra|thanh toan)\b",
@@ -234,6 +243,22 @@ _TOPICS = [
      "hiện tại' sees only the orders placed up to today (O[H.in_period(O.ts, H.up_to(AS_OF))]), then compare "
      "due_date with H.today(AS_OF).start: 'sau / muộn hơn hôm nay' = due_date > today (the day itself excluded when "
      "the question says so), 'trước / sớm hơn' = due_date < today; count counted orders (O.counts)."),
+    (r"\b(ncc|nha cung cap) (nao|mo|gi)\b|\bnhap .{0,30}\b(ncc|nha cung cap)\b.{0,12}\b(nhieu|lon|cao) (tien )?nhat\b",
+     "Which supplier: n = N[~N.cancelled & H.in_period(N.ts, period)]; n.groupby('supplier')['amount'].sum() (or "
+     "the slip totals once per purchase_id), take the largest -> answer type string. H.purchase_spend gives only "
+     "the period's total, it has no per-supplier table."),
+    (r"\b(don|dh|don hang|order)\b.{0,40}\btien hang\b|\btien hang\b.{0,24}\b(tu|tren|duoi|hon|it hon|nhieu hon|>=|<=)\b",
+     "Orders by their goods money: count rows of O (one per order, O.counts) with O.goods_total (the goods money "
+     "before order discount and shipping; O.revenue when the shop has no goods_total) compared with the amount; "
+     "never count lines of L (an order has several lines)."),
+    (r"\b(lai|loi) (gop|rong)\b.{0,30}\b(nhieu|cao|lon) nhat\b|\b(hang|sp|san pham|mat hang) (nao|mo|gi)\b.{0,30}\b(lai|loi)\b",
+     "Which product earns the most gross profit: group the counted lines of the period by product_name, "
+     "gp = amount - qty * cost, take the top name -> answer type string (the product name, not the money)."),
+    (r"\b(ton kho|hang ton|con du|con trong kho|ton|du trong kho)\b.{0,40}\b(gia von|tinh tien|bao nhieu tien|gia tri|tri gia)\b|"
+     r"\bgia tri (hang )?ton\b|\btien (hang )?ton\b",
+     "Stock value: H.stock_all(L, N, day, K) gives every product's stock at the end of the day; value = sum of "
+     "stock.clip(lower=0) * the cost of one base unit written in the product catalogue (giá vốn, in T; not "
+     "purchase prices, not an average cost) or, failing that, the product's latest L.cost."),
     (r"thanh vien moi|dang ky moi|khach moi dang ky",
      "New members of a month: customers in the customer list whose registration date is in that month, "
      "bought or not (raw customer table in T)."),
@@ -308,9 +333,6 @@ _TOPICS = [
      "Price-increase effect: D = the day of the increase (first time it reached that price, per PR). Compare "
      "qty_base of the product in H.next_n_days(N, D) with H.before(that period) (N days right before D), both "
      "with counts True: H.pct_change(after, before)."),
-    (r"(ton|du|con lai).{0,30}gia von|gia von.{0,30}(ton|du)\b",
-     "Stock value: stock at the END of that day of each product x the cost of one base unit written in the "
-     "product catalog (not purchase prices, not average cost); only products with stock > 0."),
     (r"\bgia\b(?! von).{0,40}\bngay\b|\bngay\b.{0,60}\b(gia|don gia)\b(?! von)",
      "Price on day D: unit_price on the product's sales lines of orders on H.day(D), per base unit (unit_price "
      "* qty / qty_base), before line discount, lines of cancelled and returned orders included."),

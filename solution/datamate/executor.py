@@ -72,6 +72,30 @@ except KeyError:
     for n, df in T.items():
         sys.stderr.write(f"T[{n!r}] columns: {[c for c in df.columns if not str(c).endswith('__raw')]}\n")
     sys.exit(1)
+def _zero(a):  # the answers the gate would reject anyway (0, [], no rows)
+    v = a.get("answer") if isinstance(a, dict) else None
+    return (isinstance(v, (int, float)) and not isinstance(v, bool) and v == 0) or v == [] or (
+        isinstance(v, dict) and not v.get("rows"))
+_NAME_COLS = {"product_name", "customer_name", "supplier", "staff_name", "staff", "model", "channel", "payment_method",
+              "group", "mechanic", "plate", "product_code", "brand", "size_label", "product_type", "customer_group",
+              "jobs", "unit", "base_unit", "active_ingredient", "status", "method"}
+if not job.get("no_literal_check") and _zero(g.get("ANSWER")):
+    for m in re.finditer(r"\b([A-Za-z_]\w*)\s*(?:\[\s*['\"](\w+)['\"]\s*\]|\.(\w+))\s*(?:==|!=)\s*(['\"])(.+?)\4", job["code"]):
+        frame, col, lit = m.group(1), m.group(2) or m.group(3), m.group(5)
+        df = g.get(frame)
+        if col not in _NAME_COLS or not isinstance(df, pd.DataFrame) or col not in df:
+            continue
+        vals = df[col].dropna().astype(str)
+        if (vals == lit).any():
+            continue
+        key = H.name_key(lit) or ""
+        close = H.find_names(vals.unique(), lit) or [v for v in vals.unique() if key and key in (H.name_key(v) or "")]
+        sys.stderr.write(f"LiteralMismatch: {lit!r} is not a value of {frame}.{col} (the comparison matched no row, so "
+                         f"the answer came out 0 / empty)." + (f" Values that match it: {list(close)[:5]}." if len(close) else
+                         f" Values of {frame}.{col} look like: {list(vals.unique()[:8])}.") +
+                         f" Match names with H.find_names({frame}.{col}.unique(), '<the words of the question>') "
+                         f"or H.name_key, never with a typed literal.\n")
+        sys.exit(1)
 def conv(o):
     if isinstance(o, (np.integer,)): return int(o)
     if isinstance(o, (np.floating,)): return float(o)

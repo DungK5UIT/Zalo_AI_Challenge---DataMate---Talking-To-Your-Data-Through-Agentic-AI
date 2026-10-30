@@ -392,6 +392,13 @@ def product_key_of(key, *frames):
     return key
 
 
+def expenses(E, period):
+    """Total of the expense book in the period (E: ts, amount); 0.0 when E is None."""
+    if E is None or not len(E):
+        return 0.0
+    return float(pd.to_numeric(E.loc[in_period(E["ts"], period), "amount"], errors="coerce").fillna(0).sum())
+
+
 def avg_purchase_price(N, product_key, period):
     """Average purchase price of one product in the period, per purchase unit, weighted by quantity
     (rulebook: not a mean of prices), rounded to the đồng like every average of money; None when it was not

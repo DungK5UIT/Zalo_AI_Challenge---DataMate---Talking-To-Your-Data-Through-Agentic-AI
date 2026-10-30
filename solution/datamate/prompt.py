@@ -50,6 +50,15 @@ below is how the reference answer was computed, so apply it literally.
   K: the shop's stock in base units: a snapshot (one row per product: qty_base = stock at the END of the LAST
      day with data, not today) or a ledger (a ts column: one row per movement, qty_base = balance after it).
      None when the shop has no stock table and no lots. Always read it through H.stock_at.
+  LOT: pharmacies with numbered lots: one row per lot: lot, product_key, product_name, expiry, received_ts,
+     received, sold, returned, remaining (= received - sold + returned, in base units; a lot "còn tồn" has
+     remaining > 0), cost_base (that lot's purchase price per base unit). Expiry / nearest-expiry / "hết hạn
+     trong N ngày" / capital tied in lots: filter LOT, never rebuild lots from the raw files. None without lots.
+  W: warranty visits (phone shops with a 'Bảo hành' sheet): ts (day received), customer_name, phone, model, imei,
+     bought_ts (day sold), issue, action. Count visits by ts; join to L by imei for "phones sold in month X that
+     came back". None without such a sheet.
+  E: the expense book: ts, amount, group, note. H.expenses(E, period) = total expenses of the period (net profit
+     = gross profit - H.expenses). None when the shop keeps no expense book.
   U: unit conversions: product_key, unit, factor (base units in one `unit`; the base unit has factor 1).
      Stock questions (§5): s = H.stock_at(L, N, product_key, day, K) is the stock at the end of `day` in base
      units (uses K when present, else purchases minus sales). "còn bao nhiêu / mấy <unit>" (one unit named):

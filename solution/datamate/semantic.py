@@ -264,6 +264,9 @@ def build(T, readme):
             "deliveries": _safe(_deliveries, T, RL, ln, status=status, name="deliveries"),
             "aliases": _safe(_aliases, T, RL, status=status, name="aliases"),
             "stock": _safe(_stock, T, RL, lines, purchases, orders, status=status, name="stock"),
+            "lots": _safe(_lots, T, RL, purchases, status=status, name="lots"),
+            "warranty": _safe(_warranty, T, status=status, name="warranty"),
+            "expenses": _safe(_expenses, T, RL, status=status, name="expenses"),
             "conversions": conversions,
             "installments": installments, "status": status}
 
@@ -444,6 +447,100 @@ def _stock(T, RL, lines, purchases=None, orders=None):
     best = _names_from_lines(best.reset_index(drop=True), lines)
     keep = [c for c in ("product_key", "product_code", "product_name", "unit", "ts", "qty_base") if c in best]
     return best[keep]
+
+
+def _lot_sales(T, RL):
+    """Lot sales table (lot, order_id, qty, ret): what was sold from each lot per order and what came back."""
+    for n, r in RL.items():
+        v = set(r.values())
+        if "lot" in v and "order_id" in v and ({"qty", "lot_qty"} & v) and not ({"product_name", "product_code", "purchase_id"} & v):
+            vc = _role_cols(r)
+            t = T[n]
+            qty_col = vc.get("lot_qty") or vc["qty"]
+            s = pd.DataFrame({"lot": t[vc["lot"]].astype(str).str.strip(), "order_id": t[vc["order_id"]].astype(str).str.strip(),
+                              "qty": pd.to_numeric(t[qty_col], errors="coerce").fillna(0)})
+            s["ret"] = pd.to_numeric(t[vc["returned_qty"]], errors="coerce").fillna(0) if "returned_qty" in vc else 0.0
+            return s
+    return None
+
+
+def _lots(T, RL, purchases):
+    """LOT: one row per numbered lot (rulebook pharmacy rules): lot, product_key, product_name, expiry, received_ts
+    (receipt day), received (base units), sold, returned, remaining = received - sold + returned (returns go back
+    to their lot), cost_base (purchase price per base unit of that lot). sold / returned / remaining are NaN when
+    the shop has no lot-sales table. None without lot numbers on the purchase lines."""
+    if purchases is None or "lot" not in purchases or purchases["lot"].isna().all():
+        return None
+    rec = purchases[~purchases["cancelled"].fillna(False).astype(bool)] if "cancelled" in purchases else purchases
+    rec = rec[rec["lot"].notna()]
+    qcol = "qty_base" if "qty_base" in rec else "qty"
+    g = pd.DataFrame({"lot": rec["lot"].astype(str).str.strip(), "product_key": rec.get("product_key"),
+                      "_q": pd.to_numeric(rec[qcol], errors="coerce").fillna(0),
+                      "_a": pd.to_numeric(rec["amount"], errors="coerce") if "amount" in rec else np.nan, "ts": rec["ts"]})
+    for c in ("product_name", "expiry"):
+        if c in rec:
+            g[c] = rec[c]
+    spec = {"product_key": ("product_key", "first"), "received_ts": ("ts", "min"), "received": ("_q", "sum"), "_a": ("_a", "sum")}
+    if "product_name" in g:
+        spec["product_name"] = ("product_name", "first")
+    if "expiry" in g:
+        spec["expiry"] = ("expiry", "first")
+    lot = g.groupby("lot", sort=False).agg(**spec)
+    lot["cost_base"] = (lot["_a"] / lot["received"]).where(lot["received"] > 0)
+    sales = _lot_sales(T, RL)
+    if sales is not None:
+        s = sales.groupby("lot")[["qty", "ret"]].sum()
+        lot["sold"] = lot.index.map(s["qty"]).fillna(0.0)
+        lot["returned"] = lot.index.map(s["ret"]).fillna(0.0)
+        lot["remaining"] = lot["received"] - lot["sold"] + lot["returned"]
+    else:
+        lot["sold"] = lot["returned"] = lot["remaining"] = np.nan
+    cols = [c for c in ("lot", "product_key", "product_name", "expiry", "received_ts", "received", "sold", "returned",
+                        "remaining", "cost_base") if c in lot.reset_index()]
+    return lot.reset_index()[cols]
+
+
+def _warranty(T):
+    """W: warranty visits from a 'Bảo hành' sheet: ts (day received), customer_name, phone, model, imei, bought_ts
+    (day the device was sold), issue, action. None without such a sheet."""
+    for n, t in T.items():
+        if not re.search(r"bao ?hanh", _tname(n).replace("_", " "), re.I):
+            continue
+        keys = {R._key(c): c for c in t.columns if not str(c).endswith("__raw")}
+
+        def col(*ks):
+            return next((keys[k] for k in ks if k in keys), None)
+        recv = col("ngaynhan", "ngaytiepnhan", "ngaybaohanh", "ngay")
+        if recv is None:
+            continue
+        W = pd.DataFrame({"ts": pd.to_datetime(t[recv], errors="coerce")})
+        for name, ks in (("customer_name", ("khach", "tenkhach", "khachhang", "tenkh")), ("phone", ("sdt", "sodienthoai", "dienthoai")),
+                         ("model", ("may", "dongmay", "sanpham", "hang", "xe")), ("imei", ("imei",)),
+                         ("bought_ts", ("ngaymua", "ngayban")), ("issue", ("loi", "mota", "trieuchung", "tinhtrang")),
+                         ("action", ("xuly", "ketqua", "cachxuly", "huong xu ly"))):
+            c = col(*ks)
+            if c is not None:
+                W[name] = pd.to_datetime(t[c], errors="coerce") if name == "bought_ts" else t[c]
+        return W.dropna(subset=["ts"]).reset_index(drop=True)
+    return None
+
+
+def _expenses(T, RL):
+    """E: the expense book (sổ chi phí): ts, amount, group, note. None without an expense column."""
+    for n, r in RL.items():
+        v = _role_cols(r)
+        if "expense" not in v or "product_name" in v or "qty" in v:
+            continue
+        date_col = v.get("date") or v.get("datetime")
+        if date_col is None:
+            continue
+        t = T[n]
+        E = pd.DataFrame({"ts": pd.to_datetime(t[date_col], errors="coerce"), "amount": pd.to_numeric(t[v["expense"]], errors="coerce")})
+        for name in ("group", "note"):
+            if name in v:
+                E[name] = t[v[name]]
+        return E.dropna(subset=["ts", "amount"]).reset_index(drop=True)
+    return None
 
 
 def _lot_ledger(T, RL, lines, purchases, orders):
@@ -1342,6 +1439,16 @@ def profile(S):
     D = S.get("deliveries")
     if D is not None:
         out.append(f"D: {len(D)} delivered lines; columns {list(D.columns)}")
+    LOT = S.get("lots")
+    if LOT is not None:
+        out.append(f"LOT: {len(LOT)} lots; columns {list(LOT.columns)}"
+                   + ("" if LOT["remaining"].notna().any() else " (no lot-sales table: remaining unknown)"))
+    W = S.get("warranty")
+    if W is not None:
+        out.append(f"W: {len(W)} warranty visits, ts {W['ts'].min()} .. {W['ts'].max()}; columns {list(W.columns)}")
+    E = S.get("expenses")
+    if E is not None:
+        out.append(f"E: {len(E)} expense rows, ts {E['ts'].min()} .. {E['ts'].max()}; columns {list(E.columns)}")
     A = S.get("aliases")
     if A:
         out.append("Other names customers use for products (alias -> product_name): "

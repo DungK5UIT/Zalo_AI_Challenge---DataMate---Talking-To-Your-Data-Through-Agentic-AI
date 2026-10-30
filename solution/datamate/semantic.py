@@ -311,7 +311,8 @@ def _purchase_factors(purchases, U):
     if U is None or not len(U) or "product_key" not in purchases:
         return 1.0
     fac = {(pk, u): f for pk, u, f in zip(U["product_key"], U["unit_norm"], U["factor"])}
-    units = purchases["unit"].map(lambda v: H.unaccent(str(v)).lower().strip() if isinstance(v, str) else "")
+    uniq = {v: (H.unaccent(str(v)).lower().strip() if isinstance(v, str) else "") for v in purchases["unit"].unique()}
+    units = purchases["unit"].map(uniq)
     return pd.Series([fac.get((pk, u), 1.0) for pk, u in zip(purchases["product_key"], units)],
                      index=purchases.index)
 
@@ -339,12 +340,12 @@ def _conversions(T, RL, readme, lines, purchases, ratio_ok=True):
         if df is None or "product_key" not in df:
             continue
         if "product_name" in df:
-            for n, k in zip(df["product_name"], df["product_key"]):
+            for n, k in df[["product_name", "product_key"]].drop_duplicates().itertuples(index=False):
                 if isinstance(n, str) and k is not None:
                     key_of.setdefault(H.name_key(n), k)
                     names.setdefault(k, n)
         if "product_code" in df:
-            for c, k in zip(df["product_code"], df["product_key"]):
+            for c, k in df[["product_code", "product_key"]].drop_duplicates().itertuples(index=False):
                 if c is not None and k is not None:
                     code_key.setdefault(str(c).strip(), k)
 

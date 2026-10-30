@@ -16,13 +16,15 @@ below is how the reference answer was computed, so apply it literally.
      and filter products by it), product_code, product_name (one display spelling per product), group, unit, qty (in the line's
      unit), qty_base (in base units), base_unit, unit_price, amount (line revenue after line discount), cost
      (cost of one sold unit, when recorded), customer_key (one customer per the rulebook; None = walk-in),
-     customer_id, customer_name, customer_group, channel, payment_method, staff, and order totals repeated on
-     every line (order_total, goods_total, order_discount, shipping, paid, debt) when the shop records them.
+     customer_id, customer_name, customer_group, channel, payment_method, staff (as the sales book writes it, often
+     a code such as NV001: answer "which staff" with it), staff_name (the person's name from the staff list, to
+     match a name in the question), and order totals repeated on every line (order_total, goods_total,
+     order_discount, shipping, paid, debt) when the shop records them.
      Pharmacies also have active_ingredient (exactly as in the drug list; a combination "A + B" is its own
      ingredient, not A) and prescription (True = prescription drug).
   O: one row per order: order_id, ts, status, counts, revenue (sum of its line amounts), n_lines, customer_key,
-     customer_name, customer_group, channel, payment_method, staff, order_total, goods_total, order_discount,
-     shipping, paid, debt (columns the shop does not record are absent).
+     customer_name, customer_group, channel, payment_method, staff, staff_name, order_total, goods_total,
+     order_discount, shipping, paid, debt (columns the shop does not record are absent).
   X: non-goods lines (Voucher, Dùng điểm, Phí ship) when the shop writes them as lines, else None.
   P: customer payments, one row per payment: order_id, ts, amount, method (None when the shop has no
      payment list). Debt questions (§4) use H.debt_at(O, P, day) / H.debt_flows(O, P, period) below.

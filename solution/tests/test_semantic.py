@@ -238,3 +238,31 @@ def test_build_reports_side_table_status():
     S = semantic.build(T, README)
     assert S["status"]["payments"] == "absent" and S["status"]["purchases"] == "absent"
     assert all(v in ("ok", "absent") for v in S["status"].values()), S["status"]
+
+
+def test_order_time_taken_from_the_creation_moment_column():
+    """A POS export writes the day in 'Thời gian' (the dated role) and the moment in 'Thời gian tạo' (no role):
+    the order time of day comes from the latter (shift questions need it). A birthday column is never used."""
+    df = pd.DataFrame({"Mã HĐ": ["A%d" % (i // 2) for i in range(24)], "Ngày": pd.to_datetime(["2025-01-02"] * 24),
+                       "TT": "Hoàn thành", "Khách": "Lan", "Hàng": ["Bia Tiger", "Bia 333"] * 12, "SL": 1,
+                       "ĐVT": "lon", "Tiền": 10})
+    df["Thời gian tạo"] = pd.to_datetime(["2025-01-02 08:15"] * 16 + ["2025-01-02 15:30"] * 8)
+    df["Sinh nhật"] = pd.to_datetime(["1990-05-05 09:00"] * 24)
+    S = semantic.build({"ban_hang.csv": df}, README)
+    assert S["lines"]["ts"].dt.hour.tolist() == [8] * 16 + [15] * 8
+    assert "tod" not in S["lines"] and "tod" not in S["orders"]
+    hours = S["orders"].set_index("order_id")["ts"].dt.hour
+    assert hours["A0"] == 8 and hours["A11"] == 15
+    df2 = df.drop(columns="Thời gian tạo")
+    assert (semantic.build({"ban_hang.csv": df2}, README)["lines"]["ts"].dt.hour == 0).all()
+
+
+def test_staff_name_joined_from_the_staff_list():
+    sales = pd.DataFrame({"Mã HĐ": ["A1", "A2"], "Ngày": pd.to_datetime(["2025-01-02"] * 2), "TT": "Hoàn thành",
+                          "Khách": "Lan", "Hàng": "Bia Tiger", "SL": 1, "ĐVT": "lon", "Tiền": 10,
+                          "Mã nhân viên": ["NV001", "NV002 "]})
+    staff = pd.DataFrame({"Mã nhân viên": ["NV001", "NV002"], "Tên nhân viên": ["Bùi Dũng Lan", "Lê An"]})
+    S = semantic.build({"ban_hang.csv": sales, "nhan_vien.csv": staff}, README)
+    assert S["lines"]["staff"].tolist() == ["NV001", "NV002"]  # the code stays: answers use it
+    assert S["lines"]["staff_name"].tolist() == ["Bùi Dũng Lan", "Lê An"]
+    assert S["orders"].set_index("order_id")["staff_name"].to_dict() == {"A1": "Bùi Dũng Lan", "A2": "Lê An"}

@@ -6,9 +6,10 @@ lines  one row per sold line, after the rulebook's file rules (§8): order-level
        of the order, identical lines of the same order counted once.
        columns: order_id, ts (order date and time), status, counts (order counts in revenue: not cancelled, not
        returned), product_code, product_name, group, unit, qty, qty_base, unit_price, amount (line amount after
-       line discount), cost, customer_id, customer_name, channel, payment_method, staff, line_no
+       line discount), cost, customer_id, customer_name, channel, payment_method, staff, staff_name, line_no
 orders one row per order: order_id, ts, status, counts, revenue (sum of line amounts), n_lines, customer_id,
-       customer_name, channel, payment_method, staff, order_total, goods_total, order_discount, shipping, paid, debt
+       customer_name, channel, payment_method, staff, staff_name, order_total, goods_total, order_discount, shipping,
+       paid, debt
 
 Statuses are 'done', 'cancelled', 'returned', 'shipping'. An order with any returned line, a returned quantity
 in a lot table or a return slip is 'returned' as a whole (§1).
@@ -89,6 +90,28 @@ def _frame(df, roles, wanted):
 _CODES = {"order_id", "product_code", "customer_id", "purchase_id", "payment_id", "supplier", "staff"}
 
 
+def _time_of_day(df, roles):
+    """Time of day for each row from a datetime column of the table that has no role, when the roled date /
+    datetime columns carry none (a POS export: "Thời gian" = the day, "Thời gian tạo" = the moment the order was
+    created). The column must fall on the same day as the roled date on nearly every row, so a birthday, an expiry
+    or a payment date is never taken. None when there is no such column."""
+    dated = [c for c, r in roles.items() if r in ("datetime", "date") and pd.api.types.is_datetime64_any_dtype(df[c])]
+    if not dated:
+        return None
+    base = df[dated[0]]
+    if base.notna().sum() == 0 or (base.dropna().dt.hour != 0).any():
+        return None  # the roled column has the time already
+    for c in df.columns:
+        if c in roles or not pd.api.types.is_datetime64_any_dtype(df[c]):
+            continue
+        both = df[c].notna() & base.notna()
+        if both.sum() < 10 or (df[c][both].dt.hour != 0).mean() < 0.3:
+            continue
+        if (df[c][both].dt.normalize() == base[both].dt.normalize()).mean() >= 0.95:
+            return df[c] - df[c].dt.normalize()
+    return None
+
+
 def _timestamp(f):
     ts = None
     for c in ("datetime", "date"):
@@ -96,6 +119,8 @@ def _timestamp(f):
             ts = f[c] if ts is None else ts.fillna(f[c])
     if ts is None:
         return pd.Series(pd.NaT, index=f.index)
+    if "tod" in f and ts.notna().any() and (ts.dropna().dt.hour == 0).all():  # see _time_of_day
+        ts = ts.dt.normalize() + f["tod"].fillna(pd.Timedelta(0))
     if "time" in f and ts.notna().any() and (ts.dt.hour == 0).all():
         t = f["time"]
         if pd.api.types.is_datetime64_any_dtype(t):
@@ -132,7 +157,10 @@ def build(T, readme):
             out["status"] = status
         return out
     f = _frame(T[ln], RL[ln], ["order_id"] + LINE_ROLES + ORDER_ROLES)
-    f = _fill_orders(f, ORDER_ROLES)
+    tod = _time_of_day(T[ln], RL[ln])
+    if tod is not None:
+        f["tod"] = tod
+    f = _fill_orders(f, ORDER_ROLES + ["tod"])
     if "order_id" in f:  # identical lines of the same order: export error, count once (§8); after the fill,
         rest = [c for c in T[ln].columns  # so continuation lines of different orders are not taken as copies
                 if not str(c).endswith("__raw") and c not in ("_sheet", "_file") and c not in RL[ln]]
@@ -140,12 +168,17 @@ def build(T, readme):
 
     on = _pick_orders(T, RL, ln)
     if on is not None and "order_id" in f:
-        o = _frame(T[on], RL[on], ["order_id"] + ORDER_ROLES).drop_duplicates("order_id")
+        o = _frame(T[on], RL[on], ["order_id"] + ORDER_ROLES)
+        tod = _time_of_day(T[on], RL[on])
+        if tod is not None:
+            o["tod"] = tod
+        o = o.drop_duplicates("order_id")
         o["order_id"] = o["order_id"].astype(str)
         f["order_id"] = f["order_id"].astype(str)
         f = f.drop(columns=[c for c in o.columns if c != "order_id" and c in f]).merge(o, on="order_id", how="left")
 
     f["ts"] = _timestamp(f)
+    f = f.drop(columns=["tod"], errors="ignore")
     st = f["status"].map(status_of) if "status" in f else pd.Series(None, index=f.index, dtype=object)
     if "note" in f:  # §8: a book without a status column writes the status in the note
         st = st.fillna(f["note"].map(lambda v: status_of(v) if status_of(v) in ("cancelled", "returned", "shipping")
@@ -173,6 +206,7 @@ def build(T, readme):
     f = _expand_abbr(T, RL, f)
     f = _split_toppings(f)
     f = _join_catalogs(T, RL, f, ln)
+    f = _join_staff(T, RL, f)
     if "base_unit" in f and "unit" in f:  # §10: a unit with no conversion row is the base unit (factor 1)
         own = f["base_unit"].isna() & (f["qty_base"] == f["qty"])
         f.loc[own, "base_unit"] = f.loc[own, "unit"]
@@ -696,6 +730,27 @@ def _join_catalogs(T, RL, f, ln):
     return f.rename(columns={"size": "size_label"})
 
 
+def _join_staff(T, RL, f):
+    """staff_name from a staff list (code -> name) when the sales book writes staff codes (NV001): the question
+    may name the person ("nhân viên Bùi Dũng Lan"). `staff` stays the code: it is what the book writes and what
+    answers use."""
+    if "staff" not in f or f["staff"].isna().all():
+        return f
+    for n, r in RL.items():
+        v = _role_cols(r)
+        if "staff" not in v or "order_id" in v or {"product_name", "product_code"} & set(v):
+            continue
+        name = v.get("staff_name") or v.get("name")
+        if not name or name == v["staff"]:
+            continue
+        t = T[n]
+        m = {str(k).strip(): x for k, x in zip(t[v["staff"]], t[name]) if isinstance(x, str) and x.strip()}
+        if m:
+            f["staff_name"] = f["staff"].map(lambda c: m.get(str(c).strip()) if c is not None else None)
+            return f
+    return f
+
+
 def _expand_abbr(T, RL, f):
     """Books that write goods by abbreviation ("CL 9D") with a lookup sheet (abbreviation -> full name, kind of
     goods): product_name becomes the full name, product_type the kind (new phone / used phone / accessory)."""
@@ -788,15 +843,20 @@ def _orders_only(T, RL):
     on = _pick_orders(T, RL, None)
     if on is None or "goods_total" not in RL[on].values():
         return {}
-    o = _frame(T[on], RL[on], ["order_id"] + ORDER_ROLES).drop_duplicates("order_id")
+    o = _frame(T[on], RL[on], ["order_id"] + ORDER_ROLES)
+    tod = _time_of_day(T[on], RL[on])
+    if tod is not None:
+        o["tod"] = tod
+    o = o.drop_duplicates("order_id")
     o["ts"] = _timestamp(o)
     o["status"] = (o["status"].map(status_of) if "status" in o else pd.Series(None, index=o.index)).fillna("done")
     o["counts"] = ~o["status"].isin(["cancelled", "returned"])
     o["revenue"] = o["goods_total"]
     o["customer_key"] = customer_key(o)
+    o = _join_staff(T, RL, o)
     keep = ["order_id", "ts", "status", "counts", "revenue"] + [c for c in o.columns if c in (
-        "customer_key", "customer_id", "customer_name", "customer_group", "channel", "payment_method", "staff", "order_total",
-        "goods_total", "order_discount", "shipping", "paid", "debt")]
+        "customer_key", "customer_id", "customer_name", "customer_group", "channel", "payment_method", "staff", "staff_name",
+        "order_total", "goods_total", "order_discount", "shipping", "paid", "debt")]
     return {"lines": None, "orders": o[keep].reset_index(drop=True)}
 
 
@@ -840,8 +900,8 @@ def _orders(lines):
     g = lines.groupby("order_id", sort=False)
     o = g.agg(ts=("ts", "first"), status=("status", "first"), counts=("counts", "first"),
               revenue=("amount", "sum"), n_lines=("amount", "size"))
-    for c in ["customer_key", "customer_id", "customer_name", "customer_group", "phone", "channel", "payment_method", "staff", "order_total", "goods_total",
-              "order_discount", "shipping", "paid", "debt"]:
+    for c in ["customer_key", "customer_id", "customer_name", "customer_group", "phone", "channel", "payment_method", "staff",
+              "staff_name", "order_total", "goods_total", "order_discount", "shipping", "paid", "debt"]:
         if c in lines:
             o[c] = g[c].first()
     return o.reset_index()

@@ -12,6 +12,7 @@ from .helpers import unaccent
 # (standard table, column, minimum characters, minimum words): short labels only where values are few ("sỉ")
 _COLS = [("lines", "product_name", 4, 1), ("lines", "group", 4, 1), ("orders", "channel", 2, 1),
          ("orders", "payment_method", 2, 1), ("orders", "customer_group", 2, 1), ("orders", "staff", 4, 1),
+         ("orders", "staff_name", 4, 2),
          ("purchases", "supplier", 4, 1), ("repairs", "mechanic", 4, 2), ("orders", "customer_name", 4, 2)]
 _SHORT = {"lines": "L", "orders": "O", "purchases": "N", "repairs": "R"}
 _MAX_VALUES = 20000

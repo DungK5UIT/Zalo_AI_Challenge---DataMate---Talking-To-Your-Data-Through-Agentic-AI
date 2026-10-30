@@ -197,9 +197,11 @@ _TOPICS = [
     (r"\bhuy\b",
      "Cancelled orders: O[(H.order_status(O.status) == 'cancelled') & H.in_period(O.ts, period)]. Their counts "
      "is False, so never combine a cancelled filter with O.counts (that always gives 0)."),
-    (r"\b(tra|thanh toan|tt)\s+(bang|qua)\b|\b(chuyen khoan|tien mat|vi dien tu|quet the|momo|zalopay|qr)\b",
+    (r"\b(tra|thanh toan|tt)\s+(bang|qua)\b|\b(chuyen khoan|tien mat|vi dien tu|quet the|momo|zalopay|qr|cod|xi o di|xi-o-di)\b",
      "Payment method: 'trả bằng / thanh toán bằng X' is how a sale was paid (O.payment_method, compare with "
-     "H.name_key or contains, any spelling), not a returned order; revenue = counted orders paid that way."),
+     "H.name_key or contains, any spelling), not a returned order; revenue = counted orders paid that way. "
+     "Chat spellings: 'xi ô đi' / 'xi-ô-đi' = COD (its own method, neither cash nor transfer), 'ck' = chuyển khoản "
+     "(transfer), 'tm' = tiền mặt (cash), 'ví' = ví điện tử (e-wallet)."),
     (r"\b(lan luot|lan nuot|lan luoc|moi ben|tung ben|moi kenh|tung kenh|tung thang)\b",
      "Several values asked: answer type list, one value per item in the order the question names them."),
     (r"\bthang (nao|mo)\b","Which month: answer type date 'YYYY-MM' (e.g. \"2025-05\"), not text."),

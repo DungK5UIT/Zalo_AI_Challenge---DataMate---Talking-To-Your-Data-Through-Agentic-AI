@@ -66,3 +66,9 @@ def test_due_date_voucher_and_respectively_hints():
     assert "Vouchers" in v and "X.counts" in v and "'voucher' alone" in v
     r = hints.hint_text("Th7/2025 dthu đơn trả bằng ví điện tử với đơn trả bằng tiền mặt lần nượt bnhiu?")
     assert "Several values asked: answer type list" in r
+
+
+def test_payment_method_chat_spellings_hint():
+    t = hints.hint_text("Th3/2026, dthu các đơn trả xi ô đi và các đơn trả ví điện tử lần lượt là bnhiu?")
+    assert "Payment method" in t and "'xi ô đi'" in t and "Several values asked" in t
+    assert "Payment method" in hints.hint_text("Tháng này đơn COD được bao nhiêu tiền?")

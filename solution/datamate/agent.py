@@ -273,7 +273,9 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
     select_routes: questions routed for one of these reasons (selector.ROUTES) are re-decided by the answer
     selector, which picks one of the executed answers or abstains. It needs every sample, so it turns early_stop off.
     lone: below min_votes, still answer when every valid sample agrees (the others failed or were gated, none
-    disagrees) and at least one in six samples gave it. It needs every sample, so it turns early_stop off.
+    disagrees) and at least one in three samples gave it (a single sample out of six is not enough: on public the
+    only such 27B decision picked the wrong product by a fuzzy match, and 3 of the student's 4 differed from the
+    27B; 2-vote lone answers were right). It needs every sample, so it turns early_stop off.
     new_rules: rulebook lines unknown in development, shown to the model under their own heading (rulebook.py).
     verify: a sample the gate rejects (or whose code still fails) gets a deterministic diagnosis of what its code
     touched and one repair round at temperature 0; the repaired result replaces the sample (verify.py).
@@ -319,7 +321,7 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
         counts = Counter(vote_key(c) for c in cands)
         best, n = counts.most_common(1)[0]
         log["votes"] = [n, samples]
-        if n >= min_votes or (lone and len(counts) == 1 and 6 * n >= samples):
+        if n >= min_votes or (lone and len(counts) == 1 and 3 * n >= samples):
             rec = next(c for c in cands if vote_key(c) == best)  # earliest sample, greedy first
     if select_routes:
         from . import selector  # selector imports this module

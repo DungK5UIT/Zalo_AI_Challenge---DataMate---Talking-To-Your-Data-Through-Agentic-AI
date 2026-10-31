@@ -29,6 +29,18 @@ def encode(tok, messages, max_len):
     return p + t, [-100] * len(p) + t
 
 
+def tail_loss(model, x, y):
+    """Cross-entropy on the trained span only. The prompt is ~90% of each example; full-vocab logits for it (fp32, 16k x 152k
+    = 9.7 GB) are what runs a 40 GB card out of memory, so the logits are computed just for the positions whose next
+    token is a target (label != -100). Same value as the model's own loss over those positions."""
+    base = model.get_base_model() if hasattr(model, "get_base_model") else model
+    h = base.model(input_ids=x).last_hidden_state
+    shift_y = y[:, 1:]
+    keep = shift_y != -100
+    logits = base.lm_head(h[:, :-1][keep]).float()
+    return torch.nn.functional.cross_entropy(logits, shift_y[keep])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", required=True)
@@ -42,6 +54,11 @@ def main():
     ap.add_argument("--max-len", type=int, default=28000)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--adapter-out", help="also keep the LoRA adapter here (small: what the Docker image ships)")
+    ap.add_argument("--quant", choices=["none", "4bit"], default="none",
+                    help="4bit: QLoRA (nf4 base, needs bitsandbytes) for GPUs under 80 GB; the adapter still merges "
+                         "into the bf16 base with scripts/merge_lora.py")
+    ap.add_argument("--loss", choices=["tail", "full"], default="tail",
+                    help="tail: logits only for the trained tokens (fits a 40 GB card); full: the model's own loss")
     args = ap.parse_args()
     random.seed(args.seed)
     torch.manual_seed(args.seed)
@@ -59,10 +76,21 @@ def main():
                 rows.append(enc)
     print(f"{len(rows)} training examples (excluded shops: {sorted(exclude)})", flush=True)
 
-    model = AutoModelForCausalLM.from_pretrained(args.model, torch_dtype=torch.bfloat16, device_map="cuda",
-                                                 attn_implementation="sdpa")
-    model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
-    model.enable_input_require_grads()
+    quant = None
+    if args.quant == "4bit":
+        # QLoRA: the 14B base in nf4 takes ~9 GB instead of 29.5 GB, so 16k-token examples fit a 40 GB card
+        from transformers import BitsAndBytesConfig
+        quant = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True,
+                                   bnb_4bit_compute_dtype=torch.bfloat16)
+    model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.bfloat16, device_map="cuda",
+                                                 attn_implementation="sdpa", quantization_config=quant)
+    if quant is not None:
+        from peft import prepare_model_for_kbit_training
+        model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True,
+                                                gradient_checkpointing_kwargs={"use_reentrant": False})
+    else:
+        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+        model.enable_input_require_grads()
     model = get_peft_model(model, LoraConfig(r=args.rank, lora_alpha=2 * args.rank, lora_dropout=0.0,
                                              target_modules=["q_proj", "k_proj", "v_proj", "o_proj",
                                                              "gate_proj", "up_proj", "down_proj"],
@@ -80,7 +108,7 @@ def main():
         ids, labels = rows[order.pop()]
         x = torch.tensor([ids], device="cuda")
         y = torch.tensor([labels], device="cuda")
-        loss = model(input_ids=x, labels=y).loss / args.accum
+        loss = (tail_loss(model, x, y) if args.loss == "tail" else model(input_ids=x, labels=y).loss) / args.accum
         loss.backward()
         run_loss += loss.item()
         seen += 1
@@ -96,6 +124,10 @@ def main():
     if args.adapter_out:
         model.save_pretrained(args.adapter_out)
         print(f"adapter -> {args.adapter_out}", flush=True)
+    if quant is not None:
+        # merging into a 4-bit base would quantise the result: the caller merges the adapter into the bf16 base
+        print("4-bit base: merge with scripts/merge_lora.py --base <bf16 model> --adapter <adapter-out>", flush=True)
+        return
     model = model.merge_and_unload()
     model.save_pretrained(args.out, safe_serialization=True)
     tok.save_pretrained(args.out)

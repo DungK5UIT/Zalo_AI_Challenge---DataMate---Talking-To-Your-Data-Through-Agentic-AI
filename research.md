@@ -713,3 +713,10 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
      bán 0 đồng). Cờ `--zero-unanimous`: giữ 0 khi ≥ min_votes mẫu cùng ra 0 và không mẫu nào ra khác (mặc định tắt).
   Hai câu "tm" = tiền mặt đã được hint 94ddd9c (sau h11) xử lý. Còn lại cần run mới để soi.
 - Đang chạy `pub28` (code 0794cea, 6@3 split lone caps zero-unanimous): bộ khó 426 rồi public 1000; dự kiến xong ≈ 14:30 UTC.
+- **pub28_hard** (12:02 UTC, 58′): **+0.988** (h11 +0.969: +0.019 ± 0.012; 9 hơn / 2 kém; control 1.000, không mất câu nào). Nhóm:
+  `gated zero/empty` +0.896 → **1.000** (cờ zero-unanimous: 4 câu 0 về đúng + 1), `weak majority` +0.636 → 1.000, `hạn dùng / lô`
+  +0.600 → 1.000 (xếp theo hạn), type:list +0.812 → 1.000. Còn 3 câu: "mặt hàng **ees**, bán ko dc món nào" (6/6 đếm hàng *bán được*
+  = 59; hint ế không bắt "bán ko dc món nào" đảo trật tự, "ees" không được hiểu), "**mấy phần** topping trân châu" (4/6 trả %
+  0,56 thay vì 164 phần; train 2/2 câu "mấy/bao nhiêu phần X" là số), "tinh moi loai" vẫn chia phiếu 2-2-… (hint mới chưa đủ).
+  → 61eae0a: telex ees/trawm/mawtj, hint "mấy phần X" = số phần, mẫu "bán ko dc món nào" (223 test). Public chỉ 2 câu đổi prompt
+  (phần trawm, bao nhiêu phần — v21 đã đúng dạng) → chạy lại nhắm sau public.

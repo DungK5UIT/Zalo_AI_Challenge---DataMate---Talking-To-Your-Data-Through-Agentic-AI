@@ -740,3 +740,12 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
   đúng→sai = −0.002; +0.004 = {2 lên, 0 xuống} hoặc {3 lên, 1 xuống}). Hai list hạn dùng xếp theo luật §9 gần như chắc là 2 câu lên.
 - 999 trả lời ⇒ ≈ 963 đúng / 36 sai (precision 0,964). Phần còn lại không nhìn thấy từ train: cần nhãn mới (M2 API) hoặc soi tay theo shop.
 - Từ đây ước độ trùng của học sinh tính theo **v28**.
+
+### Soi tay vòng ba trên public (31/10 tối, không nhãn) + thử M2
+- Quét chương trình cuối của 27B (pub28): 9 câu đọc bảng thô `T[...]` (giá trị tồn theo giá vốn danh mục ×3 shop, hoa hồng thợ ×5 dev_012,
+  khách thành viên mới) — đều đúng luật rulebook §5 / README; 6 câu chia đơn vị (tăng giá, % — đúng), 6 `str.contains` (phí ship / dùng
+  điểm — đúng hint), 1 dò tên mờ (q_9ee4a6de0ca1 đã abstain). Quét kiểu đáp án theo chữ hỏi (bảng/%/ngày/list/ai): 20 cờ, toàn báo động
+  giả ("tháng nào" = date YYYY-MM đúng quy ước). ⇒ **không còn lỗi hệ thống nhìn thấy được từ ngoài**; 36 câu sai còn lại cần nhãn.
+- M2 thử 10 câu public với deepseek/deepseek-v4-pro-0813: key OpenRouter có nhưng **tài khoản 0 credit** (402, đủ 649 token) → chờ user nạp.
+  Kế hoạch khi có tiền: thử 10 câu (1 mẫu) đo chi phí thật, rồi cả 1000 câu public 1 mẫu (ước $10–20, prompt ~10k token/câu), so với v28,
+  soi các câu khác nhau → sửa luật tổng quát → chạy lại nhắm bằng 27B.

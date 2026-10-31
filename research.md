@@ -695,3 +695,21 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
 ### Điểm LB 31/10 trưa: v26 **+0.883** (ước theo độ trùng +0.88 — khớp lần thứ ba)
 - Học sinh 14B: v25 +0.852 → v26 **+0.883** (+0.031 nhờ đợt soi ba; 991 trả lời ⇒ ≈ 937 đúng / 54 sai, precision 0,946). Cách 27B v21 (+0.923) còn 0.040,
   nằm trong 33 câu không trùng (24 khác + 9 abstain). Tiếp theo (theo user): đẩy 27B tham chiếu lên tối đa trước, 14B để sau.
+
+### Đợt 27B trên box vast.ai thứ hai (31/10 10:35 UTC →, A100-40GB, ssh9:23430) — mục tiêu: đẩy tham chiếu 27B lên tối đa
+- Dựng lại từ đầu 17′ (venv + pandas 2.3.2 ghim + tải Qwen3.8-27B-FP8 28 GB + upload code/data 292 MB).
+- **27B-FP8 chạy được context 32k trên 40 GB**: `--max-model-len 32768 --gpu-memory-utilization 0.90 --max-num-seqs 8
+  --max-num-batched-tokens 4096 --kv-cache-dtype fp8 --enforce-eager` (KV ≈ 130k token) ⇒ dev_006 không còn bị 400. Ở 0.97 engine chết
+  CUDA OOM sau ~1 phút tải thật (hai lần: bộ khó rồi public), predict.py ghi abstain cho mọi câu còn lại trong vài phút — mất 15′.
+- Soi 10 câu bộ khó 27B chưa đúng (h11, nhãn train) trước khi có run mới → 4 sửa generic (c058098, 04321a7, e647858, 0794cea; 222 test):
+  1. **Liệt kê hàng theo hạn dùng**: rulebook §9 xếp theo *hạn sớm nhất của mặt hàng*, 27B 5/6 mẫu `sort_values('product_key')`
+     (2 câu bộ khó sai; public có 1 câu dev_006 cùng dạng, v21 cũng xếp theo mã) → hint lô/hạn dùng ghi hẳn cách xếp.
+  2. **"tinh moi loai do uong"** không dấu = tính *mọi* loại (một số; train 3/3 là số), luật "Several values" đang coi là *mỗi* loại → list
+     → chia phiếu abstain. Luật: "tinh (ca|het|tat ca|toan bo)? moi loai" = mọi; "A va B moi loai bnhiu" vẫn là mỗi.
+  3. **Telex rơi thành chữ** ("tới heets hnay" = hết hôm nay): 27B đọc 'Heets' là tên sản phẩm (7/8 mẫu chết find_names) → `_CHAT` chuẩn hoá
+     + dòng "Chat typing: 'heets' = 'hết'" trong hint (cả cungf/nawm/quys/thangs; public có 2 câu "thangs").
+  4. **Cổng chặn 0**: 4 câu bộ khó đáp án thật là 0 ("mấy mặt hàng ế" = 0, tăng giá đổi 0,0 %) — 27B 6/6 ra 0 nhưng bị cổng bỏ (h10, h11:
+     0 đồng thuận đúng 4/4, chưa lần nào sai). Public chỉ 1 câu bị (q_9ee4a6de0ca1, abstain duy nhất của v21: kệ điện thoại tháng 1/2026
+     bán 0 đồng). Cờ `--zero-unanimous`: giữ 0 khi ≥ min_votes mẫu cùng ra 0 và không mẫu nào ra khác (mặc định tắt).
+  Hai câu "tm" = tiền mặt đã được hint 94ddd9c (sau h11) xử lý. Còn lại cần run mới để soi.
+- Đang chạy `pub28` (code 0794cea, 6@3 split lone caps zero-unanimous): bộ khó 426 rồi public 1000; dự kiến xong ≈ 14:30 UTC.

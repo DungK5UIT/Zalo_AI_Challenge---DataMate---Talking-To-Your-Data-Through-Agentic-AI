@@ -749,3 +749,23 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
 - M2 thử 10 câu public với deepseek/deepseek-v4-pro-0813: key OpenRouter có nhưng **tài khoản 0 credit** (402, đủ 649 token) → chờ user nạp.
   Kế hoạch khi có tiền: thử 10 câu (1 mẫu) đo chi phí thật, rồi cả 1000 câu public 1 mẫu (ước $10–20, prompt ~10k token/câu), so với v28,
   soi các câu khác nhau → sửa luật tổng quát → chạy lại nhắm bằng 27B.
+
+### M2 — kiểm toán public bằng DeepSeek V4 Pro (31/10 đêm, $2,60, `runs/api_ds4_pub`)
+- Thử 10 câu: $0,03 (prompt ~18k token/câu nhưng 97 % trúng cache). Chạy cả 1000 câu, 1 mẫu, min-votes 1 (`scripts/api_eval.py
+  --max-usd 25`): 991 lần gọi, **$2,598**, ~45 phút. So với v28 (`scripts/api_diff.py`): **trùng 963**, cùng unanswerable 19, **khác 14**,
+  API abstain 4. Đọc 14 câu khác (chương trình cả hai bên):
+  - DeepSeek sai / v28 đúng (9): bỏ cổng unanswerable (trả lại "vì gọi nhầm món", huỷ "vì giao trễ", kênh bán — dữ liệu không ghi lý do/kênh),
+    "nhập về trừ bán ra" chỉ tính bán, bỏ `~L.fee` khi tính tổng (hint tổng doanh thu gồm phí), đếm khách nợ không khớp H.debt_at,
+    đếm IMEI theo cột phone thay vì imeis, một câu đếm dòng thay vì cộng qty_base (q_32b653051a42, 58 vs 59 — chưa quyết được).
+  - DeepSeek đúng / v28 sai (2, đều là **bộ chọn can thiệp phiếu 4-2**): q_cf2c969d8471 thùng gạch (4 mẫu 39, bộ chọn chọn 2 mẫu chia 8
+    vì tin tên hàng), q_b621b30b4b22 "Th nay khách trả nợ" (4 mẫu this_month 1.368.009, bộ chọn chọn today 177.348 — đọc "th nay" = hôm nay
+    dù hint thời gian nói tháng này).
+  - Chưa rõ (3): hai câu % lệch 0,04 điểm, một câu tồn.
+- Thử đổi luật tuyến bộ chọn "phiếu 4-2 là quyết định" (`others*2 > lead`): đã viết + test, rồi **hoàn tác** vì bằng chứng hoà —
+  public có 3 câu 4-2 bị can thiệp: 2 sai ở trên nhưng q_42f82d1abde5 "số đơn ca chiều so ca sáng" bộ chọn ĐÚNG (4 mẫu tính doanh thu,
+  bộ chọn lấy 2 mẫu đếm đơn); bộ khó: 4-2 can thiệp đúng 3 / sai 2. Tổng 4 đúng / 4 sai ⇒ đổi luật không có lợi kỳ vọng.
+  Hai lần sai đều là bộ chọn **tự suy diễn ngược hint** (hệ số đơn vị từ tên hàng, "th nay"); dòng prompt 40df0df nhắm đúng lỗi này
+  nhưng pub28c chưa chạy lại với nó cho 2 câu này ⇒ việc tiếp khi có GPU: chạy lại 7 câu 4-2 của public (≈ 3 phút 27B) và đo.
+- Box vast.ai thứ hai hết hạn trước 16:05 UTC (23:05 VN), sớm hơn ước 16:33 — không kịp chạy lại. **v28 vẫn là tham chiếu 27B.**
+- Kết luận M2: kiểm toán bằng model lớn hơn tìm được 2 lỗi thật trên 1000 câu với $2,6 (chi phí thấp vì prefix cache), cả hai cùng
+  một cơ chế (bộ chọn ở phiếu 4-2). DeepSeek tự nó kém hơn 27B+luật (9 sai / 14 khác) nên không dùng làm "nhãn", chỉ dùng để khoanh câu.

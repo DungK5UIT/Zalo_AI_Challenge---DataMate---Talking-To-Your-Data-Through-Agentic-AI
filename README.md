@@ -84,7 +84,7 @@ Dữ liệu cuộc thi **không** nằm trong repo (xem `.gitignore`); đặt `t
 
 ## Tiến độ
 
-Cập nhật 30/10/2026 21:30 (chi tiết trong `research.md`, báo cáo đợt trong `work/REPORT_2026-10-30.md`).
+Cập nhật 31/10/2026 23:15 (chi tiết trong `research.md`, báo cáo đợt trong `work/REPORT_2026-10-30.md`).
 
 - [x] Phân tích đề, luật chấm, khác biệt train ↔ public test
 - [x] Loader + parser cho 44 shop train / public test; scorer theo luật chấm
@@ -111,4 +111,6 @@ Cập nhật 30/10/2026 21:30 (chi tiết trong `research.md`, báo cáo đợt 
       9 abstain, bộ khó +0.920 — LB **+0.883** (ước +0.88, khớp) — bản ≤15B tốt nhất tới nay
 - [x] 27B tham chiếu chạy lại toàn bộ ở context 32k trên vast.ai A100-40GB (31/10 chiều, 83d681d): 4 hint từ bộ khó + zero-unanimous
       + lone ≥ 2 ⇒ bộ khó **+0.998** (từ +0.969); public trùng v21 995/1000 → `v28_ref27b_32k` LB **+0.927** (v21 +0.923) — tham chiếu 27B mới
+- [x] M2: kiểm toán 1000 câu public bằng DeepSeek V4 Pro qua API ($2,60, `scripts/api_eval.py` + `scripts/api_diff.py`): khác v28 14 câu,
+      2 lỗi thật của 27B (cả hai do bộ chọn can thiệp phiếu 4-2 ngược hint); đổi luật tuyến thử rồi hoàn tác (bằng chứng 4 đúng / 4 sai)
 - [ ] Docker `predict.sh` với model ≤ 15B: đã viết, chưa build thử (laptop còn 7,5 GB đĩa — cần máy khác ~60 GB trống)

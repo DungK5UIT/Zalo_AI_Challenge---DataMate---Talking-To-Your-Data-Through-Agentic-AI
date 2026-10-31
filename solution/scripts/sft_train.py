@@ -108,7 +108,10 @@ def main():
         ids, labels = rows[order.pop()]
         x = torch.tensor([ids], device="cuda")
         y = torch.tensor([labels], device="cuda")
-        loss = (tail_loss(model, x, y) if args.loss == "tail" else model(input_ids=x, labels=y).loss) / args.accum
+        # bf16 autocast keeps q/k/v in bf16 so sdpa uses the flash kernel: the 4-bit path upcasts the norms to fp32 and the
+        # fp32 math kernel materialises the 16k x 16k attention matrix (36 GB)
+        with torch.autocast(device_type=x.device.type, dtype=torch.bfloat16, enabled=x.is_cuda):
+            loss = (tail_loss(model, x, y) if args.loss == "tail" else model(input_ids=x, labels=y).loss) / args.accum
         loss.backward()
         run_loss += loss.item()
         seen += 1

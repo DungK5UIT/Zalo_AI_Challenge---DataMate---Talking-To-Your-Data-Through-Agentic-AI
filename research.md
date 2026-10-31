@@ -789,3 +789,15 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
   và chỉ lộ 2 câu qua DeepSeek. Đòn bẩy lớn hơn cho điểm CUỐI (phải ≤ 15B) là khoảng cách học sinh ↔ 27B: 0.046 ≈ 23 câu nhìn thấy
   được bằng cách so chương trình hai bên (đã cho +0.03/đợt).
 
+### M2 lần hai — Qwen3.8-2.4T (01/11 00:40–01:20, $6,05, `runs/api_q24t_pub`) + thử luật "đúng hàm thời gian"
+- Endpoint từ chối tắt reasoning (400) → `api_eval.py --reasoning low --max-tokens 4000` (ccaab12). $0,007/câu; trần $6 dừng ở
+  **836 câu** (148 câu cuối, dev_012–014, abstain vì hết trần). So với v29: **trùng 829/830** câu trả lời, cùng unanswerable 21,
+  khác đúng **1 câu**: "Th nay khách trả nợ" = 1.368.009 (tháng này — trùng DeepSeek và hint); câu 27B abstain (Kệ điện thoại) 2.4T trả 300.000.
+- Kết luận quan trọng: model lớn gấp ~90 lần, cùng pipeline (bảng chuẩn + hint + luật) cho **cùng đáp án** với 27B ở 829/830 câu ⇒
+  ~35 câu sai còn lại của 27B trên public phần lớn KHÔNG phải do model yếu mà do **lớp deterministic / hint / cách hiểu luật** của tôi
+  (hoặc nằm trong 164 câu 2.4T chưa chạy). Soi tay theo README shop vẫn là đòn bẩy, nhưng ba vòng chưa thấy; cần góc nhìn khác
+  (so với cách chấm: làm tròn, kiểu, alias).
+- Thử luật tĩnh "chương trình phải gọi đúng hàm thời gian mà hint nêu" (bắt "th nay" → today): đo offline trên bộ khó có nhãn
+  (pub28_hard_all, 1139 mẫu): luật bắt 15 mẫu, **14 đúng / 1 sai** (các câu "đến hết ngày X" dùng H.up_to / H.day hợp lệ) ⇒ luật có hại,
+  **bỏ**. "Th nay" để nguyên (không ép tay).
+

@@ -69,6 +69,7 @@
 | **v23_s14e_student** (submissions/) — **hợp lệ ≤15B**, cùng adapter s14c | hard set 426: **+0.892** (v22 +0.854: +0.038 ± 0.017, 17 hơn / 9 kém, control không mất câu nào; 27B h11 +0.969: −0.077 ± 0.020) | chưa nộp | Code 58fe339, job dm-s14e (54′ G4). 978 trả lời / 22 abstain (revote 3); trùng v21 **925**/1000, khác 53; ước LB ≈ +0.80. So với v22: 74 câu đổi, 38 về đáp án 27B, 16 rời đi (đa số là chia phiếu bộ chọn 14B quyết khác + 1 hint sai của tôi: phí ship bị đổi dấu, sửa ở ce58cfe) |
 | **v24_s14g_student** (submissions/) — **hợp lệ ≤15B**, cùng adapter | hard set 426: **+0.892** (= v23, +0.000 ± 0.010, control +0.985; 27B −0.077 ± 0.021) | chưa nộp | v23 + đợt sửa hai (code 4dde4f9) chạy lại 64 câu public + 22 câu bộ khó (job dm-s14g, 17′ G4). 986 trả lời / 14 abstain; trùng v21 **948**/1000, khác 38; 30 câu đổi so v23: 25 về đáp án 27B, 2 rời (chia phiếu); ước LB ≈ +0.82 |
 | **v25_s14h_student** (submissions/) — **hợp lệ ≤15B, bản cuối** | hard set 426: **+0.918** (v24 +0.892: +0.026 ± 0.011, 6 hơn / 0 kém, control 1.000; 27B −0.052 ± 0.018) | **+0.852** (≈ 919 đúng / 67 sai, precision 93%; v14 +0.669; ước +0.853 — khớp) | v24 + hint tồn kho một số / giao hàng (code 65c1b14) chạy lại 11 câu public + 49 câu bộ khó (job dm-s14h, 29′ G4). 986 trả lời / 14 abstain; trùng v21 **949**/1000 (1 câu đổi so v24, về đáp án 27B); ước LB ≈ +0.82 |
+| **v26_s14i_student** (submissions/) — **hợp lệ ≤15B, bản cuối** | hard set 426 (chạy lại toàn bộ): **+0.920** (v25 +0.918: +0.002 ± 0.012, 5 hơn / 5 kém, control 1.000; 27B −0.049 ± 0.018) | chưa nộp | v25 + đợt soi ba (R.counts, QualifierMissing / FeeLines / MonthOnly, hint cùng tháng năm trước + voucher, pct(ratio), _zero numpy) chạy lại **toàn bộ** public trên vast.ai A100 (code 06b7571, 36′ public + 19′ bộ khó). 991 trả lời / 9 abstain; trùng v21 **967**/1000 (21 về 27B, 2 rời); ước LB ≈ **+0.88** |
 | **v16_ref27b_stock** (submissions/) — **ĐÃ NỘP, tham chiếu >15B** | hard set 426: **+0.939** (h0 +0.840) | **+0.802** (ước +0.80–0.83; +0.005 vs v15) | Chạy lại toàn bộ public (2 shard, 27B, 6@3 + select split + lone + `--caps`, code 2287bce): 990 trả lời / 10 abstain; trùng v15 961/1000, khác 37 (13 số→số, 5 abstain→số, 4 số→abstain, 1 số→unanswerable do luật năng lực: dev_004 không ghi lý do huỷ). Gồm lớp tồn kho K/U, qty_base nhập theo U, luật năng lực, giờ trong ngày, tên NV, hạng khách |
 | **v15_ref27b_fixes** (submissions/) — **ĐÃ NỘP, tham chiếu >15B** | — | **+0.797** (+0.016 vs ref_q38_27b) | = ref_q38_27b, chỉ thay 16 câu thuộc 5 sửa đọc dữ liệu (size_label, base_unit §10, tên Bắc/Nam, model_line §6, luật unanswerable) ⇒ +16 điểm trên 16 câu: mọi câu đổi đều đúng. Xác nhận hướng "tìm lỗi đọc dữ liệu im lặng" |
 | **v14_s14_distilled** (submissions/) — **ĐÃ NỘP, hợp lệ ≤15B** | holdout 10 shop **+0.904** (14B gốc +0.838) | **+0.669** (≈ 787 đúng / 119 sai, precision 87%) | Qwen3-14B LoRA chưng cất từ 27B (1749 code đúng trên train). 906 trả lời. Ước trước khi nộp +0.67 ± 0.03 (theo độ trùng với q38) ⇒ phép ước khớp. Bản ≤15B tốt nhất hiện tại |
@@ -661,3 +662,19 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
 - Bộ chọn split-vote của 14B trên public (so 27B): 35 câu rẽ nhánh, 7 câu đổi so đa số: 3 về đúng 27B / 3 rời / 1 không đổi ⇒ ±0,
   khớp đo trên bộ khó → giữ nguyên.
 - Hint diff: 16 câu public / 11 train đổi prompt (voucher/ship dev_013 + câu "cùng kỳ" chỉ đổi nhãn cụm từ). 218 test.
+
+### v26_s14i_student — chạy lại toàn bộ public + bộ khó trên vast.ai A100 (31/10 07:20 UTC, code 06b7571)
+- Hai lỗi môi trường trước khi có kết quả: (1) venv kéo **pandas 3.1** → cột tiền ở dạng text, 1160 TypeError, doanh thu gấp 2–3 lần
+  vì dedup hỏng → ghim `pandas==2.3.2 numpy==2.2.6` (Dockerfile cũng ghim, 62bebc1); (2) `_zero` trong executor so số numpy với `[]`
+  → numpy ≥ 2.2 ném ValueError → mọi đáp án float abstain → sửa (e7ba664, có test). Mất ~25′ máy.
+- Check `QualifierMissing` bắt nhầm nhóm 'trà' (name_key 'tra' = "trả nợ") ở 10 câu dev_003 + 3 câu bộ khó → giá trị một từ ngắn
+  (< 4 chữ) không tính (06b7571); chạy lại đúng các câu đó, 10/10 public phục hồi (9 trùng 27B). Các lần bắn còn lại đều đúng:
+  Số 4 / Số 2 / Size L (size_label), Air Blade / SH Mode (R.model), FeeLines ×4 (dev_008 "mặt hàng trong ≥ N đơn"), MonthOnly
+  (khách đăng ký th5/26) — tất cả về đáp án 27B.
+- Public: run thô 929 trùng / 30 abstain; ghép với run cũ (revote, run mới trước) = **v26**: trùng v21 **967**/1000, 9 abstain;
+  21 câu về 27B (sữa bột số 4/2, Air Blade, voucher, dùng điểm, máy mới, thu máy cũ, dầu láp, bảo hành %, khách trung thành,
+  mặt hàng ≥ N đơn ×3, cháy hàng, cùng tháng năm trước, Tết 17 ngày (dev_006)…), 2 rời (Tết 17 ngày dev_003 mẫu lẻ; "bỏ phụ kiện"
+  5/6 ra 100 %). Ước LB theo độ trùng ≈ **+0.88** (v25: ước +0.853, thật +0.852).
+- Bộ khó chạy lại toàn bộ: **+0.920** (v25 +0.918; 10 câu đổi, đều nhiễu chia phiếu 3–3; control 1.000). 27B −0.049 ± 0.018.
+- `submissions/v26_s14i_student.jsonl` + `_description.txt` + `_short.txt` — **bản ≤15B cuối của đợt này**.
+- Đang chạy tiếp trên cùng máy: 27B FP8 (Qwen3.8-27B-FP8) toàn bộ public với code 06b7571 → ứng viên v27 tham chiếu.

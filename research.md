@@ -689,3 +689,5 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
 - Kết luận: code mới không đổi đáp án 27B ở 887 câu chạy được; **giữ v21 làm tham chiếu**, không nộp v27 (2 câu khác nhau không
   kiểm chứng được mà không dùng LB để dò). 103 câu đầu trùng 100 %.
 - Bài học máy 40 GB: 27B-FP8 cần ≥ 32k context cho shop schema dài → cần 80 GB (hoặc 2 GPU) để chạy lại toàn bộ 27B.
+- Kiểm tra lại hint voucher đã sửa chữ bằng học sinh (s14j_pub, 7 câu dev_013 mà prompt đổi, vast.ai 10:21 UTC): 7/7 ra **đúng y v26
+  và v21** (6/6 phiếu) ⇒ v26 giữ nguyên, hint mới không làm học sinh lệch.

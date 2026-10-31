@@ -233,7 +233,7 @@ def test_same_month_last_year_hint():
 def test_voucher_hint_gives_the_row_filters():
     from datamate import hints
     t = hints.hint_text("Tháng 12/2025 vâu chơ giảm cho khách tổng bao nhiêu?")
-    assert "X.product_name == 'Voucher'" in t and "str.contains('điểm')" in t and "'<n>'" in t
+    assert "X.product_name == 'Voucher'] alone" in t and "str.contains('điểm')" in t and "'<n>'" in t
 
 
 def test_repairs_table_has_counts(tmp_path):

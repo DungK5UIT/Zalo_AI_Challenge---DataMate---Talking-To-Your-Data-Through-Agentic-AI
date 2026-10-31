@@ -249,9 +249,11 @@ _TOPICS = [
      'size, even if its name holds a number; a share of a size or brand is over the units of ALL diaper '
      'products of the period. Without that column, sizes are in the name: "(M)" / "(L)" (regex=False).'),
     (r"voucher|vau cho|dung diem|diem thanh vien|tru diem|phi ship|phi giao|tien ship",
-     "Vouchers / points / shipping fees: rows of X: vouchers = X[X.product_name == 'Voucher'], points = "
-     "X[X.product_name.str.contains('điểm')] (the rows read 'Dùng 1200 điểm' with the real number: never type "
-     "'<n>'), shipping = X[X.product_name.str.contains('ship')]; never sum X without one of these filters; "
+     "Vouchers / points / shipping fees are three DIFFERENT kinds of X rows; a question that names one kind sums "
+     "ONLY that kind: 'voucher / vâu chơ' = X[X.product_name == 'Voucher'] alone; 'dùng điểm / trừ điểm' = "
+     "X[X.product_name.str.contains('điểm')] alone (the rows read 'Dùng 1200 điểm' with the real number: never type "
+     "'<n>'); 'phí ship' = X[X.product_name.str.contains('ship')] alone; add kinds only when the question names "
+     "them all or asks for every discount; never sum X without one of these filters; "
      "answered as POSITIVE money: total = X.loc[m, 'amount'].abs().sum() (voucher and point amounts are stored "
      "negative, shipping fees positive; never negate blindly), by the invoice date, only invoices whose order "
      "counts (X.counts). "

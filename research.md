@@ -678,3 +678,14 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
 - Bộ khó chạy lại toàn bộ: **+0.920** (v25 +0.918; 10 câu đổi, đều nhiễu chia phiếu 3–3; control 1.000). 27B −0.049 ± 0.018.
 - `submissions/v26_s14i_student.jsonl` + `_description.txt` + `_short.txt` — **bản ≤15B cuối của đợt này**.
 - Đang chạy tiếp trên cùng máy: 27B FP8 (Qwen3.8-27B-FP8) toàn bộ public với code 06b7571 → ứng viên v27 tham chiếu.
+
+### 27B trên vast.ai (pub27i, 07:34–09:30 UTC, code 06b7571) — không thay v21
+- A100-40GB chỉ chứa 27B-FP8 với context 20.480 token (KV fp8, eager, 8 yêu cầu song song, ~7 câu/phút): **109 câu dev_006**
+  (schema nhà thuốc dài) bị 400 vì prompt vượt context → abstain; ghép với các run cũ của v21 (`scripts/revote.py pub27i pub21_t
+  pub21_s pub21_r pub20_0 pub20_1`) = `submissions/v27_ref27b_vast.jsonl`: trùng v21 **997**/1000, 1 abstain, chỉ **2 câu đổi**,
+  cả hai do hint mới của tôi: (1) dev_013 "vâu chơ" 5,88 tr → 7,16 tr (6/6 cộng cả dòng 'Dùng điểm' vì hint liệt kê
+  "vouchers = …, points = …") — **hồi quy**, sửa lại chữ hint: mỗi loại tính riêng, chỉ cộng khi đề nêu cả hai; (2) dev_014
+  "trung bình mỗi đơn khách phải trả" 4.353.551 (revenue) → 4.259.801 (order_total, hint "Order-level money", = v26).
+- Kết luận: code mới không đổi đáp án 27B ở 887 câu chạy được; **giữ v21 làm tham chiếu**, không nộp v27 (2 câu khác nhau không
+  kiểm chứng được mà không dùng LB để dò). 103 câu đầu trùng 100 %.
+- Bài học máy 40 GB: 27B-FP8 cần ≥ 32k context cho shop schema dài → cần 80 GB (hoặc 2 GPU) để chạy lại toàn bộ 27B.

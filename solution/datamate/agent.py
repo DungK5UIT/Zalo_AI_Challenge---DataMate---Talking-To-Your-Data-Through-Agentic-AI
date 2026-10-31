@@ -205,6 +205,7 @@ def _attempt(llm, msgs, biz, calendar_path, as_of, temperature, seed, max_repair
 # gate reasons worth a verify round: a computation that found nothing. An "unanswerable verdict" is not one:
 # on the 27B hard set, repairing those turned right abstentions into wrong answers (U-missed -0.30, 30/10)
 VERIFY_REASONS = {"zero answer", "empty list", "zero list", "empty table", "share outside 0-100"}
+ZERO_REASONS = {"zero answer", "empty list", "zero list", "empty table"}
 
 
 def _verify_round(llm, msgs, q, biz, calendar_path, rec, why, last, seed):
@@ -263,7 +264,7 @@ def messages(q, biz, rulebook, new_rules="", use_card=False, plan=False):
 
 def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_votes=1, temperature=0.7,
            early_stop=False, select_routes=(), lone=False, new_rules="", verify=False, use_caps=False,
-           use_card=False, plan=False):
+           use_card=False, plan=False, zero_unanimous=False):
     """Return (submission_record, log_dict). `biz` has pickle path, readme and profile text.
 
     Sample 0 is greedy, the others are seeded samples at `temperature`. The most common answer wins; it is
@@ -279,6 +280,8 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
     use_caps: unanswerable when the question needs something the shop's data card says it does not record.
     use_card: the data card (what the shop records, compact table profile) is shown in the prompt.
     plan: the code must start with comment lines fixing level / period / filters / unit / answer type (E1.4).
+    zero_unanimous: a gated zero / empty answer is kept when at least min_votes samples gave that same zero and
+    no sample gave anything else (instead of abstaining).
     """
     early_stop = early_stop and not select_routes and not lone
     t0 = time.time()
@@ -291,7 +294,7 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
                      "final": rec, "elapsed_s": round(time.time() - t0, 2)}
     msgs = messages(q, biz, rulebook, new_rules, use_card, plan)
     log = {"id": q["id"], "business_id": q["business_id"], "question": q["question"], "attempts": []}
-    cands = []
+    cands, zeros = [], []
     for k in range(samples):
         rec, logs = _attempt(llm, msgs, biz, calendar_path, q["as_of_date"], 0.0 if k == 0 else temperature, k,
                              max_repairs, q["question"])
@@ -305,6 +308,8 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
             cands.append(rec)
         elif rec is not None:
             log.setdefault("gated", []).append(why)
+            if why in ZERO_REASONS:
+                zeros.append(rec)
         if early_stop and decided(cands, samples - k - 1, min_votes):
             log["stopped_after"] = k + 1
             break
@@ -332,6 +337,13 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
     n_un = log.get("gated", []).count("unanswerable verdict")
     if n_un >= min_votes and n_un >= (log.get("votes") or [0])[0]:
         rec = {"type": "unanswerable", "reason": f"{n_un} of {samples} samples found the data does not answer it"}
+    # a zero / empty result is gated because it is almost always a computation that found nothing; but when every
+    # valid sample found the same nothing and none found anything, it is the answer (27B on the labelled hard set:
+    # 4 of 4 such questions right, "mấy mặt hàng ế" = 0, price change 0.0 %; one such abstain on public)
+    if zero_unanimous and rec is None and not cands and n_un < min_votes and len(zeros) >= min_votes \
+            and len({vote_key(z) for z in zeros}) == 1:
+        rec = zeros[0]
+        log["zero_unanimous"] = len(zeros)
     rec = {"id": q["id"], **(rec or {"type": "abstain"})}
     log.update(final=rec, elapsed_s=round(time.time() - t0, 2))
     return rec, log

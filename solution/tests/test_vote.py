@@ -229,3 +229,19 @@ def test_extract_code_without_a_fence_when_it_sets_answer():
     assert agent.extract_code(bare) == bare
     assert agent.extract_code("```python\n" + bare) == bare  # fence never closed
     assert agent.extract_code("The data does not record this.") == ""
+
+
+def test_zero_unanimous_keeps_a_zero_every_valid_sample_agrees_on(monkeypatch):
+    zeros = {0: num(0), 1: num(0), 2: num(0)}
+    rec, log = _run(zeros, monkeypatch, min_votes=3)
+    assert rec == {"id": "q1", "type": "abstain"}  # default: the gate abstains
+    rec, log = _run(zeros, monkeypatch, min_votes=3, zero_unanimous=True)
+    assert rec == {"id": "q1", "type": "number", "answer": 0} and log["zero_unanimous"] == 3
+    # one sample that found something, or too few zeros, keeps the old behaviour
+    rec, _ = _run({0: num(0), 1: num(0), 2: num(7)}, monkeypatch, min_votes=3, zero_unanimous=True)
+    assert rec == {"id": "q1", "type": "abstain"}
+    rec, _ = _run({0: num(0), 1: num(0), 2: "None"}, monkeypatch, min_votes=3, zero_unanimous=True)  # third sample failed
+    assert rec == {"id": "q1", "type": "abstain"}
+    # zeros of two shapes (0 and an empty list) do not agree
+    rec, _ = _run({0: num(0), 1: repr({"type": "list", "answer": []}), 2: num(0)}, monkeypatch, min_votes=2, zero_unanimous=True)
+    assert rec == {"id": "q1", "type": "abstain"}

@@ -96,6 +96,8 @@ def main():
                     help="answer selector on split votes only, or also on votes that abstain (turns --early-stop off)")
     ap.add_argument("--lone", action="store_true",
                     help="below --min-votes, answer when all valid samples agree (turns --early-stop off)")
+    ap.add_argument("--zero-unanimous", action="store_true",
+                    help="keep a gated zero / empty answer when >= --min-votes samples gave it and none gave anything else")
     ap.add_argument("--verify", action="store_true",
                     help="E1.1: a gated or failing sample gets a data diagnosis and one repair round (verify.py)")
     ap.add_argument("--caps", action="store_true",
@@ -163,7 +165,8 @@ def main():
                                         samples=args.samples, min_votes=args.min_votes,
                                         early_stop=args.early_stop, select_routes=SELECT_ROUTES[args.select],
                                         lone=args.lone, new_rules=new_rules, verify=args.verify,
-                                        use_caps=args.caps, use_card=args.card, plan=args.plan)
+                                        use_caps=args.caps, use_card=args.card, plan=args.plan,
+                                        zero_unanimous=args.zero_unanimous)
         except Exception as e:  # one broken question (LLM timeout, bad data) must not stop the other answers
             rec = {"id": q["id"], "type": "abstain"}
             log = {"id": q["id"], "final": rec, "error": f"{type(e).__name__}: {e}", "elapsed_s": None}

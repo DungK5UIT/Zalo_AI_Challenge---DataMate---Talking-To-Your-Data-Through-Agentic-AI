@@ -84,7 +84,7 @@ Dữ liệu cuộc thi **không** nằm trong repo (xem `.gitignore`); đặt `t
 
 ## Tiến độ
 
-Cập nhật 01/11/2026 00:25 (chi tiết trong `research.md`, báo cáo đợt trong `work/REPORT_2026-10-30.md`).
+Cập nhật 01/11/2026 01:45 (chi tiết trong `research.md`, báo cáo đợt trong `work/REPORT_2026-10-30.md`).
 
 - [x] Phân tích đề, luật chấm, khác biệt train ↔ public test
 - [x] Loader + parser cho 44 shop train / public test; scorer theo luật chấm
@@ -115,4 +115,6 @@ Cập nhật 01/11/2026 00:25 (chi tiết trong `research.md`, báo cáo đợt 
       2 lỗi thật của 27B (cả hai do bộ chọn can thiệp phiếu 4-2 ngược hint); đổi luật tuyến thử rồi hoàn tác (bằng chứng 4 đúng / 4 sai)
 - [x] Box vast.ai thứ ba (31/10 đêm): chạy lại các câu bộ chọn tuyến + 6 câu 'số đơn ca chiều/ca sáng' với prompt bộ chọn và hint
       mới ⇒ `v29_ref27b_sel` trùng v28 998/1000, sửa 1 câu (thùng gạch) — LB **+0.929** (ước +0.929); bộ khó không đổi (+0.998)
+- [x] Học sinh 14B chạy lại với code mới trên vast.ai (01/11): `v30_s14k_student` trùng v29 967/1000 (= v26 với tham chiếu của nó)
+      ⇒ ước ≈ +0.88, không hơn v26; khoảng cách còn lại là năng lực model → cần chưng cất lại (đang sinh trace 27B code mới trên train)
 - [ ] Docker `predict.sh` với model ≤ 15B: đã viết, chưa build thử (laptop còn 7,5 GB đĩa — cần máy khác ~60 GB trống)

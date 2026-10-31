@@ -801,3 +801,15 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
   (pub28_hard_all, 1139 mẫu): luật bắt 15 mẫu, **14 đúng / 1 sai** (các câu "đến hết ngày X" dùng H.up_to / H.day hợp lệ) ⇒ luật có hại,
   **bỏ**. "Th nay" để nguyên (không ép tay).
 
+### Học sinh 14B với code mới (s14j + s14k, 01/11 00:30–01:40) → v30 ≈ v26
+- s14j (public 1000, 40′): 975 trả lời / 25 abstain, trùng v29 **957** (v26 trùng 27B 967). Soi 25 abstain + 18 khác: lỗi học sinh
+  phần lớn **lặp lại các họ đã biết**: đọc file thô (DanhSachTho.xlsx, pos.sqlite) thay bảng chuẩn, `& |` không ngoặc (PrecedenceError
+  3–5 mẫu/câu ở dev_013/014), IndexError khi dò tên rỗng, công thức map mã hàng trong hint hạn dùng không chạy được với học sinh
+  (P không có product_code; L.set_index trùng khoá), "17 ngày trước Tết" lấy 17 ngày TRONG Tết, bỏ qua hint lãi gộp (coi là trả góp).
+- Sửa generic 2 hint (ffa26ca), chạy lại 43 câu lệch (s14k, 8′): 9 câu về trùng 27B (6 từ abstain), 16 vẫn abstain, 14 vẫn khác.
+  **v30 = s14k đè s14j**: 985 trả lời / 15 abstain, trùng v29 **967**/1000, trùng v26 974 ⇒ ước LB ≈ **+0.88** (= v26). Không hơn v26.
+- Kết luận: khoảng cách học sinh ↔ 27B (~0.046) là **năng lực model** (không theo hint, crash ở thao tác cơ bản), không phải lớp luật.
+  Adapter s14c học từ trace 27B t38 (code cũ, prompt cũ, 1749 ví dụ). Đòn bẩy còn lại cho bản ≤15B: **chưng cất lại** với prompt hiện
+  tại + trace 27B code mới. Box còn ~3,5 h: dùng để 27B viết trace train với code mới (`t29_train`, ~36 câu/shop × 30 shop ≈ 1000 câu,
+  không trùng bộ khó) làm dữ liệu cho SFT ở box kế tiếp (sft ≈ 3,3 h A100 + đo 1 h).
+

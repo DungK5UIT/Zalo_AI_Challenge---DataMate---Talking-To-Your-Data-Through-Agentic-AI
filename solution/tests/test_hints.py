@@ -170,3 +170,13 @@ def test_order_count_comparison_stays_a_count():
     assert "NUMBER of counted orders" in t
     assert "NUMBER of counted orders" not in hints.hint_text("so don bi huy trong thang 5 nam 2025 la bao nhieu")
 
+
+
+
+def test_expiry_list_code_map_and_days_before_tet():
+    t = hints.hint_text("Kể giúp các sp còn lô tồn hết hạn trong 90 ngày tới.")
+    assert "L.drop_duplicates('product_key').set_index('product_key').product_code" in t
+    t = hints.hint_text("Dịp Tết âm lịch 2026 so với 17 ngày trước Tết, dthu cao hay thấp hơn mấy %?")
+    assert "tet[0] - pd.Timedelta(days=N)" in t and "H.tet(lunar_year, CAL)" in t
+    assert "tet[0] - pd.Timedelta" not in hints.hint_text("Dịp Tết 2026 bán được bao nhiêu tiền?")
+

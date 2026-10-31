@@ -365,8 +365,13 @@ _TOPICS = [
      "with expiry in a window) is ordered by each product's EARLIEST qualifying expiry, soonest first, ties by "
      "product_code (never by product_key alone): "
      "g = lots.groupby('product_key').agg(name=('product_name', 'first'), exp=('expiry', 'min')); "
-     "g['code'] = g.index.map(P.set_index('product_key').product_code) when P has codes; "
+     "codes = L.drop_duplicates('product_key').set_index('product_key').product_code (L always has product_code; "
+     "P may not, and L.set_index without drop_duplicates fails on repeated keys); g['code'] = g.index.map(codes); "
      "g.sort_values(['exp', 'code']).name.tolist()."),
+    (r"\b\d+ ngay (ngay |lien )?truoc (dip )?tet\b|\btruoc (dip )?tet \d+ ngay\b",
+     "'N ngày (ngay) trước Tết' = the N days ending the day before Tết starts: tet = H.tet(year, CAL); "
+     "before = (tet[0] - pd.Timedelta(days=N), tet[0]) (half-open, works with H.in_period) - NOT H.before(tet) "
+     "(that has Tết's own length) and NOT H.next_n_days(N, tet[0]) (that is inside Tết)."),
     (r"\bdoi gia|\btang gia|\blen gia",
      "Price-increase effect: D = the day of the increase (first time it reached that price, per PR). Compare "
      "qty_base of the product in H.next_n_days(N, D) with H.before(that period) (N days right before D), both "

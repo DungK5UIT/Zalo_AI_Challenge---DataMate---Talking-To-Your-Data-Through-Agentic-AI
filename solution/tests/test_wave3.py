@@ -284,3 +284,13 @@ def test_executor_month_only_qualifier_and_fee_checks(tmp_path):
         ans, _, err = run('n = L[L.counts & ~L.fee].groupby("product_key")["order_id"].nunique()\n'
                           'ANSWER = {"type": "number", "answer": int((n >= 1).sum())}', "Có mấy mặt hàng có mặt trong ít nhất 1 đơn?")
         assert err == "" and ans["answer"] == 2
+
+
+def test_executor_accepts_numpy_float_answers(tmp_path):
+    from datamate import executor
+    from tests.test_verify import _shop
+    biz, cal = _shop(tmp_path)
+    code = ('a = L.loc[L.counts, "amount"].sum(); b = L["amount"].sum()\n'
+            'ANSWER = {"type": "percent", "answer": H.pct_change(a, b)}')  # numpy float64: numpy >= 2.2 raises on `v == []`
+    ans, _, err = executor.run(code, biz["pickle"], cal, "2025-07-01", semantic_path=biz["semantic"])
+    assert err == "" and ans["type"] == "percent" and ans["answer"] < 0

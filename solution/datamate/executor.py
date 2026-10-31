@@ -136,8 +136,13 @@ except KeyError:
     sys.exit(1)
 def _zero(a):  # the answers the gate would reject anyway (0, [], no rows)
     v = a.get("answer") if isinstance(a, dict) else None
-    return (isinstance(v, (int, float)) and not isinstance(v, bool) and v == 0) or v == [] or (
-        isinstance(v, dict) and not v.get("rows"))
+    if isinstance(v, (list, tuple, np.ndarray)):  # never `v == []`: a numpy number compares to an empty array
+        return len(v) == 0
+    if isinstance(v, (bool, np.bool_)):
+        return False
+    if isinstance(v, (int, float, np.integer, np.floating)):
+        return float(v) == 0
+    return isinstance(v, dict) and not v.get("rows")
 _NAME_COLS = {"product_name", "customer_name", "supplier", "staff_name", "staff", "model", "channel", "payment_method",
               "group", "mechanic", "plate", "product_code", "brand", "size_label", "product_type", "customer_group",
               "jobs", "unit", "base_unit", "active_ingredient", "status", "method"}

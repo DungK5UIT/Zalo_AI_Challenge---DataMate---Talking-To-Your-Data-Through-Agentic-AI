@@ -68,3 +68,11 @@ def test_select_invalid_reply_falls_back_to_vote_and_decodes_greedily():
     rec, log = selector.select(llm, [], atts, "doanh thu", 6, 3)
     assert rec == N1 and log["fallback"]
     assert llm.calls[0][1]["temperature"] == 0.0
+
+
+def test_prompt_states_the_rules_the_selector_broke_before():
+    t = selector.prompt([(N1, 3, "x = 1", ""), (N2, 3, "x = 2", "")], 6)
+    assert "(3 of 6 attempts)" in t and "x = 1" in t and "x = 2" in t
+    assert "hints" in t and "authoritative" in t and "never a misparse" in t  # the period comes from the time hints
+    assert "never from a product's name" in t  # data facts come from program output or the profile
+    assert t.rstrip().endswith("CHOICE: <letter or ABSTAIN>")

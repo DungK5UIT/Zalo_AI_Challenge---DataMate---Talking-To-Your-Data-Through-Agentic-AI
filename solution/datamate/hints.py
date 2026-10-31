@@ -349,7 +349,12 @@ _TOPICS = [
      "Lots / expiry: use the LOT table (one row per lot: expiry, remaining = received - sold + returned, "
      "cost_base). Nearest-expiry lot = among lots with remaining > 0 and expiry >= today, the earliest expiry. "
      "Expiring in the next N days = lots with remaining > 0 and expiry from today to the end of today + N; their "
-     "cost = remaining x cost_base."),
+     "cost = remaining x cost_base. A LIST of products by expiry (which products expire in a window / are in stock "
+     "with expiry in a window) is ordered by each product's EARLIEST qualifying expiry, soonest first, ties by "
+     "product_code (never by product_key alone): "
+     "g = lots.groupby('product_key').agg(name=('product_name', 'first'), exp=('expiry', 'min')); "
+     "g['code'] = g.index.map(P.set_index('product_key').product_code) when P has codes; "
+     "g.sort_values(['exp', 'code']).name.tolist()."),
     (r"\bdoi gia|\btang gia|\blen gia",
      "Price-increase effect: D = the day of the increase (first time it reached that price, per PR). Compare "
      "qty_base of the product in H.next_n_days(N, D) with H.before(that period) (N days right before D), both "

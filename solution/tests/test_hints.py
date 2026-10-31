@@ -88,6 +88,10 @@ def test_profit_and_lot_recipes():
     assert "Profit" in _topics("Lợi nhuận gộp 2/2026 được bnhiu?")
     assert "Lots / expiry" in _topics("Lô Oresol 245 DHG hộp 20 gói gần hết hạn nhất, hsd là ngày mấy z?")
     assert "Lots / expiry" not in _topics("có mấy đơn bán chịu ghi ngày phải trả muộn hơn hôm nay (hạn đúng hôm nay không tính)")
+    # a list of products by expiry is ordered by the earliest expiry (rulebook §9), not by product key
+    from datamate import hints
+    t = hints.hint_text("hàng nào hết hạn trong 120 ngày tới mà hiện vẫn còn tồn kho")
+    assert "EARLIEST qualifying expiry" in t and "sort_values(['exp', 'code'])" in t
     assert "Profit" not in _topics("khách trả lại hàng bao nhiêu đơn")
 
 

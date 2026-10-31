@@ -28,8 +28,11 @@ _CHAT = [
     (r"\bcungf\b", "cung"),
     (r"\bnawm\b", "nam"),  # telex typed into plain text: "nawm" = năm, "quys" = quý, "qui" = quí
     (r"\bquys?\b|\bqui\b", "quy"),
+    (r"\bheets\b", "het"),  # "tới heets hnay" = tới hết hôm nay (the 27B read it as a product 'Heets')
 ]
 _CHAT = [(re.compile(p), r) for p, r in _CHAT]
+# telex keystrokes left as plain letters: told to the model, which otherwise reads them as names
+_TELEX = {"heets": "hết", "cungf": "cùng", "nawm": "năm", "quys": "quý", "thangs": "tháng"}
 _MONTH_WORDS = {"mot": 1, "hai": 2, "ba": 3, "tu": 4, "nam": 5, "bay": 7, "tam": 8, "chin": 9,
                 "muoi mot": 11, "muoi hai": 12, "muoi": 10}
 # not "3 tháng từ th12/2025" (three months from), "2 tháng nay"
@@ -414,6 +417,10 @@ def hint_text(question):
                    "by hand):\n" + "\n".join(f'- "{p}" -> {e}' for p, e in h))
     if _TH_MONTH.search(unaccent(question.lower())):
         out.append(_TH_MONTH_NOTE)
+    words = set(re.findall(r"[a-z]+", unaccent(question.lower())))
+    telex = [(w, v) for w, v in _TELEX.items() if w in words]
+    if telex:
+        out.append("Chat typing (telex keys left as letters, not names): " + ", ".join(f"'{w}' = '{v}'" for w, v in telex))
     t = topic_hints(question)
     if t:
         out.append("How to compute this kind of question:\n" + "\n".join(f"- {x}" for x in t))

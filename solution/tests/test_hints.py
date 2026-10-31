@@ -144,3 +144,10 @@ def test_unaccented_tinh_moi_loai_means_all_of_them():
     assert any(t.startswith("Several values") for t in hints.topic_hints(
         "thang 10/2025, dthu cac don tra bang chuyen khoan va cac don tra bang tm moi loai bnhiu"))
     assert not any(t.startswith("Several values") for t in hints.topic_hints("tính mọi loại đồ uống, tháng này bán mấy ly size M?"))
+
+
+def test_telex_keys_left_as_letters_are_explained():
+    from datamate import hints
+    t = hints.hint_text("doanh thu từ đầu năm tới heets hnay là bao nhiêu nhỉ")
+    assert "'heets' = 'hết'" in t and "H.year_to_date(AS_OF)" in t
+    assert "Chat typing" not in hints.hint_text("doanh thu từ đầu năm tới hết hôm nay là bao nhiêu")

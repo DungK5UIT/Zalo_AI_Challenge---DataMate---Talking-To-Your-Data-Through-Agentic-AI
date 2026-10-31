@@ -84,7 +84,7 @@ Dữ liệu cuộc thi **không** nằm trong repo (xem `.gitignore`); đặt `t
 
 ## Tiến độ
 
-Cập nhật 31/10/2026 23:15 (chi tiết trong `research.md`, báo cáo đợt trong `work/REPORT_2026-10-30.md`).
+Cập nhật 01/11/2026 00:25 (chi tiết trong `research.md`, báo cáo đợt trong `work/REPORT_2026-10-30.md`).
 
 - [x] Phân tích đề, luật chấm, khác biệt train ↔ public test
 - [x] Loader + parser cho 44 shop train / public test; scorer theo luật chấm
@@ -113,4 +113,6 @@ Cập nhật 31/10/2026 23:15 (chi tiết trong `research.md`, báo cáo đợt 
       + lone ≥ 2 ⇒ bộ khó **+0.998** (từ +0.969); public trùng v21 995/1000 → `v28_ref27b_32k` LB **+0.927** (v21 +0.923) — tham chiếu 27B mới
 - [x] M2: kiểm toán 1000 câu public bằng DeepSeek V4 Pro qua API ($2,60, `scripts/api_eval.py` + `scripts/api_diff.py`): khác v28 14 câu,
       2 lỗi thật của 27B (cả hai do bộ chọn can thiệp phiếu 4-2 ngược hint); đổi luật tuyến thử rồi hoàn tác (bằng chứng 4 đúng / 4 sai)
+- [x] Box vast.ai thứ ba (31/10 đêm): chạy lại các câu bộ chọn tuyến + 6 câu 'số đơn ca chiều/ca sáng' với prompt bộ chọn và hint
+      mới ⇒ `v29_ref27b_sel` trùng v28 998/1000, sửa 1 câu (thùng gạch) — ước **+0.929**; bộ khó không đổi (+0.998)
 - [ ] Docker `predict.sh` với model ≤ 15B: đã viết, chưa build thử (laptop còn 7,5 GB đĩa — cần máy khác ~60 GB trống)

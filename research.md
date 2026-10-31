@@ -769,3 +769,17 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
 - Box vast.ai thứ hai hết hạn trước 16:05 UTC (23:05 VN), sớm hơn ước 16:33 — không kịp chạy lại. **v28 vẫn là tham chiếu 27B.**
 - Kết luận M2: kiểm toán bằng model lớn hơn tìm được 2 lỗi thật trên 1000 câu với $2,6 (chi phí thấp vì prefix cache), cả hai cùng
   một cơ chế (bộ chọn ở phiếu 4-2). DeepSeek tự nó kém hơn 27B+luật (9 sai / 14 khác) nên không dùng làm "nhãn", chỉ dùng để khoanh câu.
+
+### Box vast.ai thứ ba (31/10 23:18 → ) — v29 27B, rồi học sinh 14B
+- A100-PCIE-40GB mới (ssh2:36134). Dựng lại từ đầu 22′ (pip 4′, tải 27B 17′ — chậm lúc đầu vì upload adapter 491 MB cùng lúc).
+- **pub29** (11 câu public bộ chọn từng tuyến, prompt 40df0df): thùng gạch **6/6 = 39** (v28 chọn 4 — lỗi thật đã sửa generic);
+  "Th nay khách trả nợ" vẫn 177.348 (3-3, bộ chọn chọn hôm nay, nói hint "thang nay → this_month" là parse nhầm).
+  ⇒ prompt bộ chọn thêm: hint thời gian không bao giờ là thứ để sửa (5d457a4). **pub29b** (11 câu public + 11 câu bộ khó tuyến):
+  "Th nay" vẫn hôm nay (bộ chọn lặp y nguyên lý lẽ); bộ khó 11/11 = 11/11 (không hồi quy, không lợi). Giữ prompt.
+- Nhiễu giữa run: q_42f82d1abde5 "so don ca chieu cao hay thap hon ca sang %" pub28c 4 revenue/2 count → bộ chọn chọn count;
+  pub29 4 count; pub29b **5 revenue** (không tuyến → sai). Train có 117 câu "số đơn", public 6 câu cùng mẫu, 5 câu kia 6/6 đếm đơn.
+  ⇒ hint generic: "số đơn" trong câu so sánh / % vẫn là SỐ đơn (7e1c2cb). **pub29c** (6 câu mẫu đó): 6/6 đếm đơn cả 6 câu.
+- `submissions/v29_ref27b_sel.jsonl` = newest-wins pub29c > pub29b > pub29 > pub28c > pub28 (+ lone offline): 999 trả lời / 1 abstain,
+  **trùng v28 998/1000**, đổi đúng 1 câu (thùng gạch 4 → 39). Ước LB **+0.929**. Bài học: đòn bẩy API ($2,6) sửa được 1 câu chắc,
+  1 câu không sửa được bằng prompt (model tin "th nay" = hôm nay cả khi sinh lẫn khi chọn).
+- Sau đó box chạy học sinh 14B (Qwen3-14B + LoRA s14c gộp) với code 7e1c2cb: public + bộ khó → v30 (ước ≈ v26 +0.883 + vài câu).

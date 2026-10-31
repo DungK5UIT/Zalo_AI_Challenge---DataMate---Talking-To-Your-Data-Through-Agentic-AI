@@ -109,4 +109,6 @@ Cập nhật 30/10/2026 21:30 (chi tiết trong `research.md`, báo cáo đợt 
 - [x] Đợt soi ba (31/10, máy vast.ai A100 thay Colab): R.counts, check QualifierMissing / FeeLines / MonthOnly, hint cùng tháng
       năm trước + voucher, sửa `_zero` numpy, ghim pandas 2.3.2 ⇒ **v26_s14i_student** chạy lại toàn bộ public: trùng 27B **967**/1000,
       9 abstain, bộ khó +0.920 — LB **+0.883** (ước +0.88, khớp) — bản ≤15B tốt nhất tới nay
+- [x] 27B tham chiếu chạy lại toàn bộ ở context 32k trên vast.ai A100-40GB (31/10 chiều, 83d681d): 4 hint từ bộ khó + zero-unanimous
+      + lone ≥ 2 ⇒ bộ khó **+0.998** (từ +0.969); public trùng v21 995/1000 → `v28_ref27b_32k` (ước ≈ v21 ± 0.003, chưa nộp)
 - [ ] Docker `predict.sh` với model ≤ 15B: đã viết, chưa build thử (laptop còn 7,5 GB đĩa — cần máy khác ~60 GB trống)

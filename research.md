@@ -783,3 +783,9 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
   **trùng v28 998/1000**, đổi đúng 1 câu (thùng gạch 4 → 39). Ước LB **+0.929**. Bài học: đòn bẩy API ($2,6) sửa được 1 câu chắc,
   1 câu không sửa được bằng prompt (model tin "th nay" = hôm nay cả khi sinh lẫn khi chọn).
 - Sau đó box chạy học sinh 14B (Qwen3-14B + LoRA s14c gộp) với code 7e1c2cb: public + bộ khó → v30 (ước ≈ v26 +0.883 + vài câu).
+
+### Điểm LB 01/11 ~01:00: v29 **+0.929** (ước +0.929 — khớp; v28 +0.927, v21 +0.923)
+- 999 trả lời ⇒ ≈ 964 đúng / 35 sai. Ba bản 27B liên tiếp chỉ nhích +0.002 mỗi lần: 35 câu sai còn lại không thấy từ train (+0.998)
+  và chỉ lộ 2 câu qua DeepSeek. Đòn bẩy lớn hơn cho điểm CUỐI (phải ≤ 15B) là khoảng cách học sinh ↔ 27B: 0.046 ≈ 23 câu nhìn thấy
+  được bằng cách so chương trình hai bên (đã cho +0.03/đợt).
+

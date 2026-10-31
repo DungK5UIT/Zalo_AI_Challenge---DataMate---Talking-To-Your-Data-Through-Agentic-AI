@@ -85,6 +85,46 @@ if not job.get("no_precedence_check"):
                          "`a & b | c` as `(a & b) | c`, so every row of c is added to the mask. Put the | alternative in "
                          "parentheses, or use .isin([...]) for one column.\n")
         sys.exit(1)
+_code_nc = "\n".join(re.sub(r"(['\"]).*?\1", "", l).split("#")[0] for l in job["code"].splitlines())  # no strings / comments
+if not job.get("no_month_check") and re.search(r"\.dt\.month\s*(==|\.isin)", _code_nc) and ".dt.year" not in _code_nc:
+    sys.stderr.write("MonthOnly: filtering by .dt.month without .dt.year takes that month of EVERY year. Filter the "
+                     "date column with H.in_period(<col>, H.month(<year>, <month>)) (or H.quarter / H.year).\n")
+    sys.exit(1)
+_QUAL_COLS = ("size_label", "model", "product_type", "group", "channel", "payment_method", "supplier", "brand")
+def _missing_qualifier(code, question):
+    """(frame, col, value) when the question names a value of a categorical column the program never looks at
+    ("sữa bột số 4" without size_label, "xe Air Blade" without R.model): the student drops such qualifiers."""
+    qk = " " + (H.name_key(question) or "") + " "
+    if not qk.strip():
+        return None
+    lits = [H.name_key(m.group(2)) or "" for m in re.finditer(r"(['\"])(.+?)\1", code)]
+    for frame in ("L", "O", "X", "N", "R", "W"):
+        df = g.get(frame)
+        if not isinstance(df, pd.DataFrame):
+            continue
+        for col in _QUAL_COLS:
+            if col not in df or col in code or col.split("_")[-1] in code:
+                continue
+            for v in pd.unique(df[col].dropna().astype(str)):
+                k = H.name_key(v) or ""
+                if len(k) < 3 or k.isdigit() or len(k.split()) > 4 or " " + k + " " not in qk:
+                    continue
+                if any(k in l for l in lits):
+                    continue
+                return frame, col, v
+    return None
+if not job.get("no_qualifier_check"):
+    hit = _missing_qualifier(job["code"], job.get("question") or "")
+    if hit:
+        sys.stderr.write(f"QualifierMissing: the question names {hit[2]!r}, a value of {hit[0]}.{hit[1]}, but the program "
+                         f"never filters on {hit[0]}.{hit[1]}. Add `& ({hit[0]}.{hit[1]} == {hit[2]!r})` to the mask (keep "
+                         f"the other filters), unless the question clearly means all values of that column.\n")
+        sys.exit(1)
+if not job.get("no_fee_check") and isinstance(g.get("L"), pd.DataFrame) and "fee" in g["L"] and bool(g["L"]["fee"].any()) \
+        and "fee" not in _code_nc and re.search(r"groupby\(\s*\[?\s*['\"]product_(?:key|name)|product_(?:key|name)\.nunique\(", job["code"]):
+    sys.stderr.write(f"FeeLines: L holds {int(g['L']['fee'].sum())} fee lines (service / shipping fees): they are part of "
+                     "revenue but NOT products. Rank or count products on L[~L.fee] (keep L.counts and the period).\n")
+    sys.exit(1)
 try:
     exec(compile(job["code"], "<agent>", "exec"), g)
 except KeyError:
@@ -150,10 +190,11 @@ print("''' + MARK + r'''" + json.dumps(g.get("ANSWER"), default=conv, ensure_asc
 '''
 
 
-def run(code, pickle_path, calendar_path, as_of, timeout=120, semantic_path=None):
-    """Return (answer_or_None, stdout_text, error_text). `semantic_path`: pickle of semantic.build() (L / O / X)."""
+def run(code, pickle_path, calendar_path, as_of, timeout=120, semantic_path=None, question=None):
+    """Return (answer_or_None, stdout_text, error_text). `semantic_path`: pickle of semantic.build() (L / O / X);
+    `question`: its text, for the checks that compare the program with the words of the question."""
     job = json.dumps({"pickle": pickle_path, "calendar": calendar_path, "as_of": as_of, "code": code,
-                      "semantic": semantic_path})
+                      "semantic": semantic_path, "question": question or ""})
     env = dict(os.environ, PYTHONIOENCODING="utf-8")
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     try:

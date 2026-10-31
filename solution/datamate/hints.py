@@ -103,7 +103,7 @@ def time_hints(question):
         py, pm = (y, mo - 1) if mo > 1 else (y - 1, 12)
         for m in re.finditer(r"\b(?:thang|th)\s+(?:truoc|roi|lien truoc|ngay truoc)(?:\s+do)?\b", u):
             add(m, f"H.month({py}, {pm})  (the month before {mo}/{y})")
-        for m in re.finditer(r"\bcung ky (?:nam|nam truoc|nam ngoai|nam roi)\b", u):
+        for m in re.finditer(r"\b(?:cung ky|cung thang)\s*(?:cua\s+)?(?:nam truoc|nam ngoai|nam roi|nam kia|nam)\b", u):
             add(m, f"H.month({y - 1}, {mo})  (same month one year earlier)")
     simple = [
         (r"\b(tu dau nam|dau nam (toi|den|cho den|toi het|den het) (nay|hnay|hom nay|bua nay|gio|bay gio)|tu 1/1 nam nay)\b",
@@ -249,7 +249,9 @@ _TOPICS = [
      'size, even if its name holds a number; a share of a size or brand is over the units of ALL diaper '
      'products of the period. Without that column, sizes are in the name: "(M)" / "(L)" (regex=False).'),
     (r"voucher|vau cho|dung diem|diem thanh vien|tru diem|phi ship|phi giao|tien ship",
-     "Vouchers / points / shipping fees: rows of X (product_name 'Voucher', 'Dùng <n> điểm', 'Phí ship'), "
+     "Vouchers / points / shipping fees: rows of X: vouchers = X[X.product_name == 'Voucher'], points = "
+     "X[X.product_name.str.contains('điểm')] (the rows read 'Dùng 1200 điểm' with the real number: never type "
+     "'<n>'), shipping = X[X.product_name.str.contains('ship')]; never sum X without one of these filters; "
      "answered as POSITIVE money: total = X.loc[m, 'amount'].abs().sum() (voucher and point amounts are stored "
      "negative, shipping fees positive; never negate blindly), by the invoice date, only invoices whose order "
      "counts (X.counts). "

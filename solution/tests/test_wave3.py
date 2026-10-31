@@ -215,3 +215,72 @@ def test_executor_precedence_and_key_answer(tmp_path):
             'ANSWER = {"type": "string", "answer": top.iloc[0]["n"]}')
     ans, _, err = run(name)
     assert err == "" and ans["answer"] == "Lan"
+
+
+def test_pct_with_one_argument_is_a_ratio_in_percent():
+    from datamate import helpers as H
+    assert H.pct(0.3636) == 36.36 and H.pct(4, 11) == 36.36
+
+
+def test_same_month_last_year_hint():
+    from datamate import hints
+    t = str(hints.time_hints("Thang 2/26 so voi cung thang nam truoc, doanh thu thay doi bao nhieu %?"))
+    assert "H.month(2025, 2)" in t and "H.month(2026, 2)" in t
+    t = str(hints.time_hints("Tháng 3/2026 so với cùng kỳ năm ngoái tăng mấy %?"))
+    assert "H.month(2025, 3)" in t
+
+
+def test_voucher_hint_gives_the_row_filters():
+    from datamate import hints
+    t = hints.hint_text("Tháng 12/2025 vâu chơ giảm cho khách tổng bao nhiêu?")
+    assert "X.product_name == 'Voucher'" in t and "str.contains('điểm')" in t and "'<n>'" in t
+
+
+def test_repairs_table_has_counts(tmp_path):
+    import pandas as pd
+    from datamate import semantic
+    T = {"SoSuaXe.xlsx": pd.DataFrame({"Ngày": pd.to_datetime(["2026-03-02", "2026-03-03"]),
+                                       "Xe": ["Air Blade 59X1-12345", "Vision 59X2-23456"],
+                                       "Làm gì": ["vá ruột", "thay nhớt"], "Thợ": ["Đạt", "Phúc"],
+                                       "Tiền": [50000, 120000], "Ghi chú": ["", ""]})}
+    readme = ("# Tiệm sửa xe\n\n## Cột trong `SoSuaXe.xlsx`\n- **Ngày**: ngày sửa\n- **Xe**: dòng xe và biển số\n"
+              "- **Làm gì**: các việc đã làm trên xe\n- **Thợ**: thợ sửa\n- **Tiền**: số tiền của phiếu\n- **Ghi chú**: ghi chú\n")
+    R = semantic.build(T, readme).get("repairs")
+    assert R is not None and R["counts"].tolist() == [True, True] and R["model"].tolist() == ["Air Blade", "Vision"]
+
+
+def test_executor_month_only_qualifier_and_fee_checks(tmp_path):
+    import pandas as pd, pickle
+    from datamate import executor, semantic
+    from tests.test_semantic import README, _T
+    T = _T([["A", "2025-05-01", "Xong", "An", "Sữa X số 4", 1, "lon", 10],
+            ["B", "2026-05-02", "Xong", "An", "Sữa X số 2", 2, "lon", 20],
+            ["C", "2026-05-03", "Xong", "An", "Phí ship", 1, "lần", 15]])
+    T["hang_hoa.csv"] = pd.DataFrame({"Tên hàng hóa": ["Sữa X số 4", "Sữa X số 2"], "Nhóm hàng": ["sữa bột", "sữa bột"],
+                                      "Size": ["Số 4", "Số 2"]})
+    S = semantic.build(T, README)
+    pkl, spk, cal = tmp_path / "t.pkl", tmp_path / "s.pkl", tmp_path / "cal.csv"
+    pkl.write_bytes(pickle.dumps(T)); spk.write_bytes(pickle.dumps(S))
+    pd.DataFrame({"date": ["2025-01-01"]}).to_csv(cal, index=False)
+    def run(code, question=""):
+        return executor.run(code, str(pkl), str(cal), "2026-07-01", semantic_path=str(spk), question=question)
+    q = "Tháng 5/2026 bán được mấy lon sữa bột số 4?"
+    ans, _, err = run('m = L.counts & (L.ts.dt.month == 5) & (L.group == "sữa bột") & (L.size_label == "Số 4")\n'
+                      'ANSWER = {"type": "number", "answer": int(L.loc[m, "qty_base"].sum())}', q)
+    assert ans is None and "MonthOnly" in err
+    ans, _, err = run('m = L.counts & H.in_period(L.ts, H.month(2026, 5)) & (L.group == "sữa bột")\n'
+                      'ANSWER = {"type": "number", "answer": int(L.loc[m, "qty_base"].sum())}', q)
+    assert ans is None and "QualifierMissing" in err and "'Số 4'" in err and "L.size_label" in err
+    ok = ('m = L.counts & H.in_period(L.ts, H.month(2026, 5)) & (L.group == "sữa bột") & (L.size_label == "Số 4")\n'
+          'ANSWER = {"type": "number", "answer": int(L.loc[m, "qty_base"].sum())}')
+    ans, _, err = run(ok, q)
+    assert err == "" and ans["answer"] == 0  # the Số 4 line is in 2025: the program is right, the data says 0
+    ans, _, err = run(ok.replace('(L.size_label == "Số 4")', 'L.product_name.str.contains("số 4")'), q)
+    assert err == ""  # the literal carries the qualifier: no complaint
+    if bool(S["lines"]["fee"].any()):
+        ans, _, err = run('n = L[L.counts].groupby("product_key")["order_id"].nunique()\n'
+                          'ANSWER = {"type": "number", "answer": int((n >= 1).sum())}', "Có mấy mặt hàng có mặt trong ít nhất 1 đơn?")
+        assert ans is None and "FeeLines" in err
+        ans, _, err = run('n = L[L.counts & ~L.fee].groupby("product_key")["order_id"].nunique()\n'
+                          'ANSWER = {"type": "number", "answer": int((n >= 1).sum())}', "Có mấy mặt hàng có mặt trong ít nhất 1 đơn?")
+        assert err == "" and ans["answer"] == 2

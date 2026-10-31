@@ -68,7 +68,8 @@ below is how the reference answer was computed, so apply it literally.
      as if it were today's stock when purchases or sales happened after today.
   R: repair shops (vehicle repair book): one row per slip = one vehicle visit: ts, model (one name per model:
      case and abbreviations merged), plate, jobs (all jobs of the slip, as written), mechanic (full name),
-     amount (whole slip), warranty (True = free warranty return visit), paid (amount > 0). Revenue = amount of
+     amount (whole slip), warranty (True = free warranty return visit), paid (amount > 0), counts (always True:
+     no slip is cancelled). Revenue = amount of
      the slips; slip / visit counts include warranty slips; "xe" counted by distinct plate. None elsewhere.
      Slips that did a job: H.job_mask(R, "vá") (rulebook words: 'ruột' alone = new tube not a patch, 'nhớt'
      alone = engine oil, warranty slips excluded) - never match R.jobs by substring yourself.

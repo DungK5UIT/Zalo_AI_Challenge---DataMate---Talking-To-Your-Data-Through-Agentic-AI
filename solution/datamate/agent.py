@@ -180,14 +180,14 @@ def vote_key(rec):
     return json.dumps([t, v], ensure_ascii=False, sort_keys=True)
 
 
-def _attempt(llm, msgs, biz, calendar_path, as_of, temperature, seed, max_repairs):
+def _attempt(llm, msgs, biz, calendar_path, as_of, temperature, seed, max_repairs, question=""):
     """One sample: generate code, run it, repair on error. Returns (normalised record or None, attempt logs)."""
     msgs, logs = list(msgs), []
     for _ in range(max_repairs + 1):
         reply = llm.chat(msgs, temperature=temperature, seed=seed)
         code = extract_code(reply)
         ans, out, err = executor.run(code, biz["pickle"], calendar_path, as_of,
-                                     semantic_path=biz.get("semantic")) if code else (
+                                     semantic_path=biz.get("semantic"), question=question) if code else (
             None, "", "no ```python block in reply")
         norm = normalise(ans) if not err else None
         if not err and norm is None:
@@ -216,7 +216,7 @@ def _verify_round(llm, msgs, q, biz, calendar_path, rec, why, last, seed):
     reply = V.repair(llm, msgs, last["code"], last.get("answer"), reason, diag, seed)
     code = extract_code(reply)
     ans, out, err = executor.run(code, biz["pickle"], calendar_path, q["as_of_date"],
-                                 semantic_path=biz.get("semantic")) if code else (None, "", "no code in reply")
+                                 semantic_path=biz.get("semantic"), question=q["question"]) if code else (None, "", "no code in reply")
     norm = month_answer(normalise(ans), q["question"]) if not err else None
     vlog = {"seed": seed, "verify": reason, "diagnosis": diag[-3000:], "code": code, "stdout": out[-1000:],
             "error": (err or "")[-3000:], "answer": ans}
@@ -294,7 +294,7 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
     cands = []
     for k in range(samples):
         rec, logs = _attempt(llm, msgs, biz, calendar_path, q["as_of_date"], 0.0 if k == 0 else temperature, k,
-                             max_repairs)
+                             max_repairs, q["question"])
         rec = month_answer(rec, q["question"])
         why = suspicious(rec, q["question"]) if rec is not None else None
         if verify and (rec is None or why in VERIFY_REASONS) and logs[-1]["code"]:

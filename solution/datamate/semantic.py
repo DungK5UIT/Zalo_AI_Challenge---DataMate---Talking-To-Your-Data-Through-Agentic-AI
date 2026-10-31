@@ -636,7 +636,8 @@ def _repairs(T, RL):
         note = f["note"].map(lambda x: H.unaccent(str(x)).lower() if isinstance(x, str) else "") if "note" in f else ""
         f["warranty"] = note.str.contains("bao hanh") if "note" in f else f["amount"].eq(0)
         f["paid"] = f["amount"].fillna(0) > 0
-        keep = ["ts", "model", "plate", "jobs", "mechanic", "amount", "warranty", "paid", "note"]
+        f["counts"] = True  # every slip counts (the book keeps no cancelled slips); models write R.counts like L.counts
+        keep = ["ts", "model", "plate", "jobs", "mechanic", "amount", "warranty", "paid", "counts", "note"]
         return f[[c for c in keep if c in f]].sort_values("ts").reset_index(drop=True)
     return None
 

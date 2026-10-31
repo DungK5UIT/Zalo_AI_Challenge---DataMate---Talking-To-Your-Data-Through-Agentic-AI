@@ -201,7 +201,8 @@ def pct_change(new, old):
     return round((new - old) / old * 100, 2)
 
 
-def pct(part, whole):
+def pct(part, whole=1):
+    """part / whole as a percentage, 2 decimals; pct(ratio) alone = ratio * 100."""
     return round(part / whole * 100, 2)
 
 

@@ -107,7 +107,8 @@ def _missing_qualifier(code, question):
                 continue
             for v in pd.unique(df[col].dropna().astype(str)):
                 k = H.name_key(v) or ""
-                if len(k) < 3 or k.isdigit() or len(k.split()) > 4 or " " + k + " " not in qk:
+                # one short word unaccents into everyday words ('trà' -> 'tra' = 'trả nợ'): two words or >= 4 letters
+                if (len(k) < 4 and " " not in k) or k.isdigit() or len(k.split()) > 4 or " " + k + " " not in qk:
                     continue
                 if any(k in l for l in lits):
                     continue

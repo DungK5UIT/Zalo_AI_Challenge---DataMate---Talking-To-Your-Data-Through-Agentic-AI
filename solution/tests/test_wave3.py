@@ -255,9 +255,10 @@ def test_executor_month_only_qualifier_and_fee_checks(tmp_path):
     from tests.test_semantic import README, _T
     T = _T([["A", "2025-05-01", "Xong", "An", "Sữa X số 4", 1, "lon", 10],
             ["B", "2026-05-02", "Xong", "An", "Sữa X số 2", 2, "lon", 20],
-            ["C", "2026-05-03", "Xong", "An", "Phí ship", 1, "lần", 15]])
-    T["hang_hoa.csv"] = pd.DataFrame({"Tên hàng hóa": ["Sữa X số 4", "Sữa X số 2"], "Nhóm hàng": ["sữa bột", "sữa bột"],
-                                      "Size": ["Số 4", "Số 2"]})
+            ["C", "2026-05-03", "Xong", "An", "Phí ship", 1, "lần", 15],
+            ["D", "2026-05-03", "Xong", "An", "Trà đào", 1, "ly", 15]])
+    T["hang_hoa.csv"] = pd.DataFrame({"Tên hàng hóa": ["Sữa X số 4", "Sữa X số 2", "Trà đào"],
+                                      "Nhóm hàng": ["sữa bột", "sữa bột", "trà"], "Size": ["Số 4", "Số 2", None]})
     S = semantic.build(T, README)
     pkl, spk, cal = tmp_path / "t.pkl", tmp_path / "s.pkl", tmp_path / "cal.csv"
     pkl.write_bytes(pickle.dumps(T)); spk.write_bytes(pickle.dumps(S))
@@ -277,13 +278,16 @@ def test_executor_month_only_qualifier_and_fee_checks(tmp_path):
     assert err == "" and ans["answer"] == 0  # the Số 4 line is in 2025: the program is right, the data says 0
     ans, _, err = run(ok.replace('(L.size_label == "Số 4")', 'L.product_name.str.contains("số 4")'), q)
     assert err == ""  # the literal carries the qualifier: no complaint
+    ans, _, err = run('ANSWER = {"type": "number", "answer": int(L.loc[L.counts, "qty_base"].sum())}',
+                      "Tháng này khách trả nợ cho quán được bao nhiêu tiền?")  # 'trà' (group) unaccents to 'tra' = trả: no complaint
+    assert err == "" and ans["answer"] == 5
     if bool(S["lines"]["fee"].any()):
         ans, _, err = run('n = L[L.counts].groupby("product_key")["order_id"].nunique()\n'
                           'ANSWER = {"type": "number", "answer": int((n >= 1).sum())}', "Có mấy mặt hàng có mặt trong ít nhất 1 đơn?")
         assert ans is None and "FeeLines" in err
         ans, _, err = run('n = L[L.counts & ~L.fee].groupby("product_key")["order_id"].nunique()\n'
                           'ANSWER = {"type": "number", "answer": int((n >= 1).sum())}', "Có mấy mặt hàng có mặt trong ít nhất 1 đơn?")
-        assert err == "" and ans["answer"] == 2
+        assert err == "" and ans["answer"] == 3
 
 
 def test_executor_accepts_numpy_float_answers(tmp_path):

@@ -75,6 +75,9 @@ def prompt(grps, n_samples):
         "the measure asked (revenue, quantity, number of orders, share), the unit, and the answer type and format. "
         "The time hints of the question prompt (the H call given for each time phrase) are authoritative: a program "
         "whose period differs from them is wrong. "
+        "Facts about the data (a product's base unit, a conversion factor, which values a column holds) come only "
+        "from what a program printed or from the shop profile, never from a product's name or your assumption: a "
+        "conversion no program verified is a reason to prefer the program without it. "
         "If no answer is clearly right, or the data cannot answer the question, choose ABSTAIN: a wrong answer "
         "costs a point, abstaining costs nothing.\n\n"
         "Compare them in at most 150 words, then end with one line exactly like:\nCHOICE: <letter or ABSTAIN>")

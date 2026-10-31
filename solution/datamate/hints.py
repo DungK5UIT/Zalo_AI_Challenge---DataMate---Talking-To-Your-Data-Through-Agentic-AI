@@ -29,10 +29,13 @@ _CHAT = [
     (r"\bnawm\b", "nam"),  # telex typed into plain text: "nawm" = năm, "quys" = quý, "qui" = quí
     (r"\bquys?\b|\bqui\b", "quy"),
     (r"\bheets\b", "het"),  # "tới heets hnay" = tới hết hôm nay (the 27B read it as a product 'Heets')
+    (r"\bees\b", "e"),  # "mặt hàng ees" = ế (unsold)
+    (r"\btrawm\b", "tram"),  # "phần trawm" = phần trăm
 ]
 _CHAT = [(re.compile(p), r) for p, r in _CHAT]
 # telex keystrokes left as plain letters: told to the model, which otherwise reads them as names
-_TELEX = {"heets": "hết", "cungf": "cùng", "nawm": "năm", "quys": "quý", "thangs": "tháng"}
+_TELEX = {"heets": "hết", "ees": "ế (unsold)", "trawm": "trăm", "cungf": "cùng", "nawm": "năm", "quys": "quý",
+          "thangs": "tháng", "mawtj": "mặt"}
 _MONTH_WORDS = {"mot": 1, "hai": 2, "ba": 3, "tu": 4, "nam": 5, "bay": 7, "tam": 8, "chin": 9,
                 "muoi mot": 11, "muoi hai": 12, "muoi": 10}
 # not "3 tháng từ th12/2025" (three months from), "2 tháng nay"
@@ -307,9 +310,12 @@ _TOPICS = [
      r"cay|cuon|goi|vien|kg|tui|bao|vi|bo)\b.{0,40}(tien|dong|gia|bao nhieu|bnhiu|nhieu)",
      "Average per unit sold ('trung bình 1 máy / mỗi cái ... bao nhiêu tiền'): total line amount of the counted "
      "lines / total quantity sold (qty), never per line or per order - one line can hold several units."),
+    (r"\b(may|bao nhieu|bn|bnhiu|nhieu) phan\b(?! tram)",
+     "'mấy phần / bao nhiêu phần X' asks how many PORTIONS of X were sold (sum of qty_base of X, whose unit is "
+     "'phần'): type number. A share is asked only with 'phần trăm' / '%' (type percent)."),
     (r"\b(mat |mon |san pham |sp )?(hang |mon )?(bi )?e( han)?\b(?! oi)|\bban cham\b|"
      r"\b(khong|ko|k|hong) (ai )?(ban|mua)( duoc| dc| ra)?( duoc| dc)? (cai|lan|mon|san pham|chiec|bich|lon) nao\b|"
-     r"\bkhong ban ra duoc\b|\bkhong (ban|mua) (duoc|dc)\b",
+     r"\bkhong ban ra duoc\b|\bkhong (ban|mua) (duoc|dc)\b|\bban (khong|ko|k|hong) (duoc|dc) (cai|mon|san pham|chiec) nao\b",
      "Unsold items ('ế', 'không bán được cái nào', 'không ai mua'): H.unsold(L, period, U) = products of the "
      "catalog (U; all products ever sold when U is None) with no counted sale in the period - never only the "
      "products sold before the period; the answer is len(H.unsold(...)) or its product_name list."),

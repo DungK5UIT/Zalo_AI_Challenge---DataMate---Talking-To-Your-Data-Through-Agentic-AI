@@ -151,3 +151,13 @@ def test_telex_keys_left_as_letters_are_explained():
     t = hints.hint_text("doanh thu từ đầu năm tới heets hnay là bao nhiêu nhỉ")
     assert "'heets' = 'hết'" in t and "H.year_to_date(AS_OF)" in t
     assert "Chat typing" not in hints.hint_text("doanh thu từ đầu năm tới hết hôm nay là bao nhiêu")
+
+
+def test_portions_unsold_and_more_telex():
+    from datamate import hints
+    t = hints.hint_text("check gium trong thang 8 nam 2025 cua hang ban duoc may phan topping tran chau den")
+    assert "how many PORTIONS" in t
+    assert "PORTIONS" not in hints.hint_text("Tiền bán 6/2026 so tháng liền trước thay đổi mấy phần trawm?")
+    t = hints.hint_text("giai đoạn từ 25/06/2026 đến heets 01/07/2026 có tổng cộng mấy mặt hàng ees, bán ko dc món nào hả")
+    assert "Unsold items" in t and "'ees' = 'ế (unsold)'" in t and "'heets' = 'hết'" in t
+    assert "Unsold items" in hints.hint_text("tuần rồi món nào bán không được cái nào?")

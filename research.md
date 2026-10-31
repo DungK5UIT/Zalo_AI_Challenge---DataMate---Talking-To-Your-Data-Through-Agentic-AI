@@ -638,3 +638,26 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
   cách ước theo độ trùng với bản tham chiếu đúng tới ±0.001 (lần trước v14: ước +0.67, thật +0.669). Dùng tiếp để chọn bản không cần LB.
 - Chênh 27B − 14B = 0.071 nằm trọn trong 52 câu không trùng (38 khác + 14 abstain): ≈ 42 câu 27B đúng mà 14B sai/abstain.
   Colab còn 4,12 đơn vị (một job nhắm ≤ 60 câu ≈ 3–3,5 đơn vị — đủ đúng một lần, không có đường lùi).
+
+### Đợt soi thứ ba: 51 câu v25 ≠ v21 (31/10 sáng, code 1721eb2) — máy vast.ai A100-40GB thay Colab
+- User cấp máy vast.ai (A100 40 GB, 100 GB đĩa, phiên 6 giờ). Dựng: venv + vLLM, tải Qwen3-14B, upload adapter s14c + code + data
+  (780 MB), gộp LoRA trên CPU 2 phút (14.768.307.200 tham số). Chạy `run_s14i.sh`: public 1000 + bộ khó 426, 6@3 split lone caps.
+- Soi 51 câu lệch (38 khác + 14 abstain; LB nói ≈ 42 câu trong đó 27B đúng), chương trình hai bên, không dùng đáp án. Họ lỗi 14B:
+  - `R.counts` (R không có cột này) → 8 câu dev_012 abstain / mất mẫu. **Sửa**: R có `counts` (luôn True), ghi vào mô tả bảng.
+  - Bỏ rơi điều kiện đề nêu (giá trị của cột phân loại): "sữa bột **số 4**" không lọc size_label (405 vs 44), "xe **Air Blade**"
+    không lọc R.model (368 vs 61), "**vâu chơ**" cộng cả X (11,4 tr vs 5,88 tr), "máy mới" gộp cả máy cũ. **Sửa**: executor kiểm tra
+    tĩnh `QualifierMissing` (giá trị cột size_label/model/product_type/group/channel/payment_method/supplier/brand có trong câu hỏi mà
+    chương trình không đụng cột đó và không có literal chứa nó) → lỗi + hướng dẫn, đi đường sửa lỗi; cờ `no_qualifier_check`.
+  - Đếm "mặt hàng" tính cả dòng phí (3 câu dev_008 lệch 1; "bao nhiêu ly" dev_003 6616 vs 5868). **Sửa**: `FeeLines` — L có dòng phí
+    và chương trình groupby / nunique theo product mà không có `fee` → lỗi hướng dẫn `~L.fee`; cờ `no_fee_check`.
+  - `.dt.month == 5` không năm (khách đăng ký mới th5/26: 43 vs 15). **Sửa**: `MonthOnly`; cờ `no_month_check`.
+  - "cùng tháng năm trước" không khớp hint cùng kỳ (−94% vs −20%) → regex nhận `cung thang nam truoc/ngoai/roi`.
+  - `H.pct(rate)` thiếu đối số (3 mẫu chết) → `whole=1` mặc định. Hint voucher/điểm ghi hẳn filter code (`== 'Voucher'`,
+    `str.contains('điểm')`, không gõ '<n>').
+  - Lỗi còn lại là ngữ nghĩa riêng (Tết 17 ngày trước, nhập trừ bán, hoa hồng thợ bảng, xe ≥ 2 lần = phiếu có thu tiền…) — không
+    có luật generic an toàn.
+- Nhiều câu lệch nằm ở run s14e_pub (code 58fe339, trước KeyAnswer / PrecedenceError) chưa được chạy lại (khách trung thành
+  "giangphuonghung", Zalo OA PrecedenceError) ⇒ chạy lại **toàn bộ** public trên vast.ai thay vì nhắm.
+- Bộ chọn split-vote của 14B trên public (so 27B): 35 câu rẽ nhánh, 7 câu đổi so đa số: 3 về đúng 27B / 3 rời / 1 không đổi ⇒ ±0,
+  khớp đo trên bộ khó → giữ nguyên.
+- Hint diff: 16 câu public / 11 train đổi prompt (voucher/ship dev_013 + câu "cùng kỳ" chỉ đổi nhãn cụm từ). 218 test.

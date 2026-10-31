@@ -6,7 +6,7 @@
 
 Rules (work/PROMPT_CLAUDE_CODE.md §2b): the key comes only from DATAMATE_API_KEY (never printed, logged or
 written); the endpoint from DATAMATE_API_URL (default https://openrouter.ai/api/v1); the model from
-DATAMATE_API_MODEL or --model. Thinking is turned off (reasoning.enabled false), max_tokens <= 1500, provider
+DATAMATE_API_MODEL or --model. Thinking is turned off (reasoning.enabled false; --reasoning low for endpoints that refuse that), max_tokens <= 1500, provider
 sorted by price, at most 8 concurrent requests, 429 / 5xx retried with 1-2-4-8 s back-off (4 tries). Before the
 run GET /key reports usage and limit (OpenRouter). Every call appends token counts and the cost the endpoint
 reports (usage.cost) to <out>/cost.jsonl; the run stops answering once --max-usd is reached (the remaining
@@ -65,11 +65,12 @@ class Budget:
 class ApiLLM(agent.LLM):
     """agent.LLM for a paid endpoint: no vLLM-only parameters, thinking off, usage accounting, retries."""
 
-    def __init__(self, url, key, model, budget, timeout=180, max_tokens=1500):
+    def __init__(self, url, key, model, budget, timeout=180, max_tokens=1500, reasoning="off"):
         super().__init__(base_url=url, model=model, timeout=timeout)
         from openai import OpenAI
         self.client = OpenAI(base_url=url, api_key=key, timeout=timeout, max_retries=0)
-        self.budget, self.max_tokens = budget, min(max_tokens, 1500)
+        self.reasoning = reasoning  # "off", or an OpenRouter effort level for endpoints that cannot disable it
+        self.budget, self.max_tokens = budget, (min(max_tokens, 1500) if reasoning == "off" else max_tokens)
         self.openrouter = "openrouter" in url
         self.sem = threading.Semaphore(8)
 
@@ -78,7 +79,8 @@ class ApiLLM(agent.LLM):
             raise RuntimeError("cost cap reached")
         extra = {}
         if self.openrouter:
-            extra = {"reasoning": {"enabled": False}, "provider": {"sort": "price"}, "usage": {"include": True}}
+            reasoning = {"enabled": False} if self.reasoning == "off" else {"effort": self.reasoning}
+            extra = {"reasoning": reasoning, "provider": {"sort": "price"}, "usage": {"include": True}}
         delay = 1
         for attempt in range(4):
             t0 = time.time()
@@ -107,6 +109,9 @@ def main():
     ap.add_argument("--model", default=os.environ.get("DATAMATE_API_MODEL", ""))
     ap.add_argument("--max-usd", type=float, default=2.0)
     ap.add_argument("--max-tokens", type=int, default=1500)
+    ap.add_argument("--reasoning", default="off", choices=("off", "low", "medium", "high"),
+                    help="OpenRouter reasoning effort for endpoints where it cannot be disabled (reasoning tokens are "
+                         "billed; raise --max-tokens with it)")
     ap.add_argument("--min-balance", type=float, default=0.0,
                     help="stop before starting when limit_remaining is below this (OpenRouter)")
     ap.add_argument("rest", nargs="*", help="predict.py arguments (default: --samples 1 --min-votes 1 --workers 8)")
@@ -126,7 +131,7 @@ def main():
     with open(os.path.join(args.out, "api_run.json"), "w", encoding="utf-8") as f:
         json.dump({"endpoint": url, "model": args.model, "max_usd": args.max_usd, "key_status": st,
                    "args": args.rest, "started": time.strftime("%Y-%m-%d %H:%M:%S")}, f, indent=1)
-    agent.LLM = lambda *a, **k: ApiLLM(url, key, args.model, budget, max_tokens=args.max_tokens)  # predict uses it
+    agent.LLM = lambda *a, **k: ApiLLM(url, key, args.model, budget, max_tokens=args.max_tokens, reasoning=args.reasoning)  # predict uses it
     import predict
     rest = args.rest or ["--samples", "1", "--min-votes", "1", "--workers", "8"]
     sys.argv = ["predict.py", "--split", args.split, "--out", args.out] + rest

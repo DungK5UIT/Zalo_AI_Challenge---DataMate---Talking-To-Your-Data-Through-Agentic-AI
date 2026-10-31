@@ -326,6 +326,9 @@ _TOPICS = [
     (r"thang sau (luon |deu )?(cao|nhieu|lon) hon thang truoc|tang (lien tuc|dan|deu)|thang nao cung tang",
      "Month-over-month inside 'từ A đến B': compare each consecutive pair of months within A..B only (the month "
      "before A is not involved); 'luôn cao hơn' = strictly higher at every step."),
+    (r"\b(so|sl|so luong) (don|dh|don hang)\b.{0,60}(%|phan tram|cao hon|thap hon|nhieu hon|it hon|hon|tang|giam|so voi|gap)",
+     "'số đơn' in a comparison or % question is still the NUMBER of counted orders (len of the O rows that count in "
+     "each period / shift / group), never their revenue: compare the two counts."),
     (r"cao diem|khung gio|gio nao", "Peak hour: the whole hour (h:00 to before h+1:00) of the order time with "
      "the most counted orders; answer the starting hour h as type number."),
     (r"(nha cung cap|ncc) (chinh|uy tin|dang tin cay|tin cay)", "Main supplier: the most non-cancelled purchase slips (distinct "

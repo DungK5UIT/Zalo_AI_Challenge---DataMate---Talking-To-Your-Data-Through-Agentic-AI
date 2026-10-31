@@ -161,3 +161,12 @@ def test_portions_unsold_and_more_telex():
     t = hints.hint_text("giai đoạn từ 25/06/2026 đến heets 01/07/2026 có tổng cộng mấy mặt hàng ees, bán ko dc món nào hả")
     assert "Unsold items" in t and "'ees' = 'ế (unsold)'" in t and "'heets' = 'hết'" in t
     assert "Unsold items" in hints.hint_text("tuần rồi món nào bán không được cái nào?")
+
+
+def test_order_count_comparison_stays_a_count():
+    t = hints.hint_text("Th1/2026 so don ca chieu cao hay thap hon ca sang bao nhieu %?")
+    assert "NUMBER of counted orders" in t
+    t = hints.hint_text("số đơn tháng 3 nhiều hơn tháng 2 bao nhiêu?")
+    assert "NUMBER of counted orders" in t
+    assert "NUMBER of counted orders" not in hints.hint_text("so don bi huy trong thang 5 nam 2025 la bao nhieu")
+

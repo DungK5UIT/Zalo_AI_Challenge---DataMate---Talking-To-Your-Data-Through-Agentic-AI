@@ -815,3 +815,15 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
 - Bộ khó học sinh code mới (s14j_hard, có nhãn): **+0.932** so s14i (v26) +0.920, Δ +0.012 ± 0.010 (bộ khó +0.027, control 199/200)
   ⇒ v30 ít nhất không kém v26; public ước ≈ +0.88–0.885.
 
+### Box vast.ai thứ tư (01/11 01:45 → 07:15 VN, ssh5:36520, A100-SXM4-40GB) — chưng cất lại học sinh: mạng hỏng + 40 GB không đủ
+- Mạng box hỏng: pip đọc pypi timeout (65′ không cài được gì), files.pythonhosted bị bóp còn 17 KB/s, upload laptop→box 30–60 KB/s và
+  proxy ssh reset mỗi ~30′ (tar 313 MB đứt 2 lần → chia mảnh 15 MB + scp thử lại, 13 mảnh mất 75′). Lối thoát: HF 8–17 MB/s (tải
+  Qwen3-14B 60′), mirror **pypi.tuna.tsinghua.edu.cn** 12 MB/s (pip 8′). ⇒ Bài học: 5′ đầu mỗi box đo curl HF + wheel pypi + scp 15 MB
+  hai chiều; dưới 20 MB/s / 300 KB/s thì đổi box ngay (ghi memory).
+- Dữ liệu SFT với prompt hiện tại (t38_0/t38_1 + 3 run bộ khó code mới, 1 ví dụ/câu): 377 ví dụ giữ (từ 2.1k có), p50 41k ký tự
+  (~13k token), max 60k. Train bf16 + LoRA r32 ở max-len 28000 → **OOM** ở loss (logits fp32 28k×152k = 7,5 GB trên 37 GB đã dùng);
+  max-len 16000 (272 ví dụ) vẫn OOM ⇒ s14c trước đây train được vì Colab cấp A100 **80 GB**; card 40 GB không tải 14B bf16 + ví dụ 13k token.
+- Sửa generic trong `scripts/sft_train.py` (2f7d395, fb30dd7, test CPU `test_sft_train.py`): `--loss tail` (mặc định; logits chỉ cho
+  đoạn code được train — giá trị bằng loss gốc, test bằng Qwen3 tí hon), `--quant 4bit` (QLoRA nf4, base 9 GB; adapter gộp vào base bf16
+  bằng merge_lora.py), autocast bf16 quanh forward (QLoRA đẩy norm lên fp32 → sdpa rơi về kernel math, ma trận attention 16k×16k = 36 GB OOM).
+  Với ba sửa đó 4-bit + 16k token chạy được trên 40 GB (38 GB dùng, GPU 100%) — s14l: 272 ví dụ, 1 epoch, bắt đầu 22:45 UTC.

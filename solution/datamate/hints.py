@@ -371,6 +371,9 @@ def topic_hints(question):
     u = _normalise(question)
     # "mọi loại / mọi kênh" (ALL of them, one total) unaccents like "mỗi loại" (EACH, a list): hide it from that rule
     u_each = _normalise(re.sub(r"(?i)\bmọi\b", "moij", question))
+    # unaccented chat: "tinh moi loai do uong" = tính MỌI loại (all of them, one total; 3 of 3 train references
+    # are numbers), while "A va B moi loai bnhiu" = MỖI loại (one value each, a list)
+    u_each = re.sub(r"\btinh (ca |het |tat ca |toan bo )?moi loai\b", "tinh moij loai", u_each)
     out = [t for p, t in _TOPICS if p.search(u_each if t.startswith("Several values") else u)]
     if any(t.startswith("Price-increase") for t in out):  # its "ngày D" is the change day, not a price question
         out = [t for t in out if not t.startswith("Price on day")]

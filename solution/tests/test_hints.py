@@ -135,3 +135,12 @@ def test_telex_typos_in_time_phrases():
     assert _exprs("so don quys 3/2025 la nhieu") == ["H.quarter(2025, 3)"]
     assert _exprs("qui 2 nam 2025") == ["H.quarter(2025, 2)"]
     assert _exprs("loi gop thang 9 nawm 2025") == ["H.month(2025, 9)"]
+
+
+def test_unaccented_tinh_moi_loai_means_all_of_them():
+    from datamate import hints
+    assert not any(t.startswith("Several values") for t in hints.topic_hints(
+        "check gium trong thang 1/2025, so ly size M ban dc la bao nhieu, tinh moi loai do uong"))
+    assert any(t.startswith("Several values") for t in hints.topic_hints(
+        "thang 10/2025, dthu cac don tra bang chuyen khoan va cac don tra bang tm moi loai bnhiu"))
+    assert not any(t.startswith("Several values") for t in hints.topic_hints("tính mọi loại đồ uống, tháng này bán mấy ly size M?"))

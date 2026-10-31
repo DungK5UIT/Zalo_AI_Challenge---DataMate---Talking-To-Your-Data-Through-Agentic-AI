@@ -812,4 +812,6 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
   Adapter s14c học từ trace 27B t38 (code cũ, prompt cũ, 1749 ví dụ). Đòn bẩy còn lại cho bản ≤15B: **chưng cất lại** với prompt hiện
   tại + trace 27B code mới. Box còn ~3,5 h: dùng để 27B viết trace train với code mới (`t29_train`, ~36 câu/shop × 30 shop ≈ 1000 câu,
   không trùng bộ khó) làm dữ liệu cho SFT ở box kế tiếp (sft ≈ 3,3 h A100 + đo 1 h).
+- Bộ khó học sinh code mới (s14j_hard, có nhãn): **+0.932** so s14i (v26) +0.920, Δ +0.012 ± 0.010 (bộ khó +0.027, control 199/200)
+  ⇒ v30 ít nhất không kém v26; public ước ≈ +0.88–0.885.
 

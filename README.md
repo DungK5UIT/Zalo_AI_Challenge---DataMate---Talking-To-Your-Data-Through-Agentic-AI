@@ -96,14 +96,14 @@ Cập nhật 30/10/2026 21:30 (chi tiết trong `research.md`, báo cáo đợt 
       chính tả chat (xi ô đi = COD, vâu chơ = voucher, lần nượt = lần lượt)
 - [x] Agent sinh pandas + sandbox + sửa 1 lần; 6 mẫu @ 3 phiếu; selector khi phiếu chia (tin hint thời gian); capability rule;
       khoá phiếu bảng bỏ tên cột + `scripts/revote.py`
-- [x] Bản tham chiếu 27B (Qwen3.8-27B-FP8, Colab): train PA 0.9917; bộ khó +0.969; public LB v16 +0.802 → v17 **+0.895**
+- [x] Bản tham chiếu 27B (Qwen3.8-27B-FP8, Colab): train PA 0.9917; bộ khó +0.969; public LB v16 +0.802 → v17 +0.895 → v21 **+0.923**
 - [x] Rà README/bảng thô từng shop public ⇒ sửa generic + unit test (đòn bẩy chính, +0.093 LB); soi mọi câu đổi giữa hai bản bằng bảng chuẩn
-- [ ] v21_ref27b_hints (code 619f4d0): 10 câu khác v19b, đều đã soi bảng — **chờ nộp / LB**
+- [x] v21_ref27b_hints (code 619f4d0): 10 câu khác v19b, đều đã soi bảng — LB **+0.923** (≈ 961 đúng / 38 sai)
 - [x] Học sinh 14B s14c (adapter LoRA, 14,77B tham số) + code mới = **v22_s14d_student** (≤15B hợp lệ): bộ khó +0.854 (code cũ +0.704;
       27B +0.969), trùng 27B 902/1000 câu public — chờ LB
 - [x] Soi chương trình 14B ≠ 27B ⇒ 12 lỗi hệ thống sửa generic (executor: literal không khớp, `&`/`|` thiếu ngoặc, đáp án là mã;
       `H.stock_all`, `find_names` trên mã; hint NCC, tiền hàng, lãi gộp, giá trị tồn, dãy tháng, phí ship, tại quầy, tiền cấp đơn,
       giao hàng; "mọi" ≠ "mỗi") = **v23_s14e_student**: bộ khó **+0.892**, trùng 27B **925**/1000; **v24_s14g_student** = v23 + đợt
       sửa hai chạy lại 64 câu: trùng 27B **948**/1000, 14 abstain, bộ khó +0.892; **v25_s14h_student** (+ hint tồn kho "còn mấy hộp"
-      = một số, giao hàng): bộ khó **+0.918** (27B +0.969), trùng 27B **949**/1000 — bản ≤15B cuối, chờ LB. Colab còn 4 đơn vị
+      = một số, giao hàng): bộ khó **+0.918** (27B +0.969), trùng 27B **949**/1000 — LB **+0.852** (v14 +0.669; ước theo độ trùng +0.853 — khớp). Colab còn 4 đơn vị
 - [ ] Docker `predict.sh` với model ≤ 15B: đã viết, chưa build thử (laptop còn 7,5 GB đĩa — cần máy khác ~60 GB trống)

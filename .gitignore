@@ -32,3 +32,4 @@ venv/
 .idea/
 .claude/
 solution/BUILD_INFO.json
+backup/

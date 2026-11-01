@@ -1037,3 +1037,6 @@ có công cụ — rồi so hai nhóm 3 mẫu bằng bảng phiếu. Mọi cờ 
   bộ khó **−0.0141 ± 0.0124** (sửa 3, hỏng 8; control 0). Cổng V3: FAIL cả hai. Từng mẫu planner trên holdout rất tốt (đúng 0,73 /
   sai 0,09 so với 0,62 / 0,23) nhưng trên bộ khó KHÔNG hơn (0,54 / 0,24 so với 0,56 / 0,21): 6 mẫu cùng khung = sai tương quan,
   đúng→sai 4 câu mỗi bộ đều là khung đọc sai (đơn vị, kiểu trả lời, lọc kê đơn). **Planner cho học sinh: dừng.**
+- **Kết quả dm-h3 phần harness 6 mẫu (H5), holdout**: **−0.0085 ± 0.0045** (15 câu đổi: sửa đúng 3, hỏng 10 = 6 đúng→abstain + 4 đúng→sai).
+  Từng mẫu harness-6: đúng 0,68 / sai 0,20 — không hơn mẫu thường (0,62 / 0,21) bao nhiêu; 384 lượt: 71 % là "code → nop" 2 lượt,
+  vẫn 0 lần `xem`/`doc_luat`, 72 lượt không đọc được lệnh. Cổng V3: FAIL. **Harness cho học sinh: dừng** (chờ h6_hard chỉ để đủ bảng).

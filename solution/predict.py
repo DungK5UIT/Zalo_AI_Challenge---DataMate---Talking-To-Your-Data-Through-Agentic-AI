@@ -17,7 +17,7 @@ import threading
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
-from datamate import agent, manifest
+from datamate import agent, fulllog, manifest
 from datamate import card, entities, rulebook as rb, selector, semantic, unrecorded
 from datamate.loader import load_cached, profile
 
@@ -106,6 +106,9 @@ def main():
     ap.add_argument("--card", action="store_true", help="E1.2: show the shop's data card in the prompt")
     ap.add_argument("--plan", action="store_true",
                     help="E1.4: the code starts with comment lines fixing level / period / filters / unit / type")
+    ap.add_argument("--full-log", action="store_true",
+                    help="also write <out>/logs/full/<id>.json.gz: every LLM call with its complete prompt and reply, "
+                         "every program run with its complete output (fulllog.py)")
     args = ap.parse_args()
 
     questions = _read_jsonl(os.path.join(args.split, "questions.jsonl"))
@@ -158,6 +161,7 @@ def main():
 
     def work(q):
         hit = rb.touches(q["question"], rule_diff["added"]) if abstain_on_diff else None
+        trace = fulllog.Trace(q["id"]) if args.full_log else None
         try:
             if hit:
                 rec = {"id": q["id"], "type": "abstain"}
@@ -169,10 +173,15 @@ def main():
                                         early_stop=args.early_stop, select_routes=SELECT_ROUTES[args.select],
                                         lone=args.lone, new_rules=new_rules, verify=args.verify,
                                         use_caps=args.caps, use_card=args.card, plan=args.plan,
-                                        zero_unanimous=args.zero_unanimous)
+                                        zero_unanimous=args.zero_unanimous, trace=trace)
         except Exception as e:  # one broken question (LLM timeout, bad data) must not stop the other answers
             rec = {"id": q["id"], "type": "abstain"}
             log = {"id": q["id"], "final": rec, "error": f"{type(e).__name__}: {e}", "elapsed_s": None}
+        if trace is not None:
+            try:
+                fulllog.write(args.out, trace)
+            except OSError as e:  # a full log that cannot be written must not cost the answer
+                print(f"[full-log] {q['id']}: {type(e).__name__}: {e}", flush=True)
         with open(os.path.join(args.out, "logs", q["id"] + ".json"), "w", encoding="utf-8") as f:
             json.dump(log, f, ensure_ascii=False, indent=1, default=str)
         with lock:

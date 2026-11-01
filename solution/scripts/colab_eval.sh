@@ -33,7 +33,7 @@ for MODEL in "$@"; do
   if [ "${THINK:-0}" = "1" ]; then export DATAMATE_MAX_TOKENS=8000; else export DATAMATE_NO_THINK=1; fi
   OUT=runs/${TAG}_${SHORT}
   [ "$TRAIN" = "1" ] && (cd solution && python predict.py --split ../train/train --out ../$OUT --cache /tmp/dm_cache --per-biz "$PER_BIZ" \
-      --seed "${EVAL_SEED:-7}" --samples "$SAMPLES" --workers "$WORKERS" \
+      --seed "${EVAL_SEED:-7}" --samples "$SAMPLES" --workers "$WORKERS" --full-log \
       && python -m datamate.score ../train/train/answers.jsonl ../$OUT/submission.jsonl --only-submitted \
       --questions ../train/train/questions.jsonl | tee ../$OUT/score.txt \
       && python scripts/vote_sweep.py ../train/train/answers.jsonl ../$OUT | tee ../$OUT/vote_sweep.txt)

@@ -23,7 +23,7 @@ export DATAMATE_LLM_URL=http://localhost:8000/v1 DATAMATE_MODEL="$MODEL"
 cd solution
 if [ -n "${GEN_SPLIT:-}" ]; then
   python predict.py --split "$GEN_SPLIT" --out "$GEN_OUT" --cache /tmp/dm_cache --samples "${SAMPLES:-6}" --workers 16 \
-      ${GEN_ARGS:-} ${SHARD:+--shard $SHARD} || echo "[e2] generation exit $?"
+      --full-log ${GEN_ARGS:-} ${SHARD:+--shard $SHARD} || echo "[e2] generation exit $?"
 fi
 for spec in ${SELECT:-}; do
   IFS='|' read -r split runs samples mv out ctx <<< "$spec"

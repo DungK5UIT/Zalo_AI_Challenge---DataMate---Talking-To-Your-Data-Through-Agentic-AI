@@ -79,6 +79,9 @@ class ApiLLM(agent.LLM):
                 "max_tokens": self.max_tokens}
 
     def chat(self, messages, max_tokens=None, temperature=0.0, seed=0):
+        return self.chat_meta(messages, max_tokens, temperature, seed)[0]
+
+    def chat_meta(self, messages, max_tokens=None, temperature=0.0, seed=0):
         if self.budget.stopped:
             raise RuntimeError("cost cap reached")
         extra = {}
@@ -95,7 +98,8 @@ class ApiLLM(agent.LLM):
                         max_tokens=min(max_tokens or self.max_tokens, self.max_tokens), extra_body=extra or None)
                 usage = r.usage.model_dump() if getattr(r, "usage", None) else {}
                 self.budget.add(self.model, usage, time.time() - t0)
-                return r.choices[0].message.content or ""
+                return (r.choices[0].message.content or "",
+                        agent.response_meta(r, min(max_tokens or self.max_tokens, self.max_tokens)))
             except Exception as e:  # noqa: BLE001
                 status = getattr(e, "status_code", None)
                 retry = status in (429, 500, 502, 503, 504) or status is None
@@ -138,6 +142,8 @@ def main():
     agent.LLM = lambda *a, **k: ApiLLM(url, key, args.model, budget, max_tokens=args.max_tokens, reasoning=args.reasoning)  # predict uses it
     import predict
     rest = args.rest or ["--samples", "1", "--min-votes", "1", "--workers", "8"]
+    if "--full-log" not in rest:  # the full prompts and replies of a paid run are its only record
+        rest = rest + ["--full-log"]
     sys.argv = ["predict.py", "--split", args.split, "--out", args.out] + rest
     try:
         predict.main()

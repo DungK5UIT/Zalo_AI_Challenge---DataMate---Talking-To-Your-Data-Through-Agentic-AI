@@ -8,7 +8,7 @@ from collections import Counter
 
 from openai import OpenAI
 
-from . import entities, executor, hints, prompt, unrecorded, verify as V
+from . import entities, executor, fulllog, hints, prompt, unrecorded, verify as V
 from .helpers import unaccent
 from .score import norm_str
 
@@ -54,19 +54,31 @@ class LLM:
                              api_key=os.environ.get("DATAMATE_LLM_KEY", "none"), timeout=timeout)
 
     def chat(self, messages, max_tokens=None, temperature=0.0, seed=0):
+        return self.chat_meta(messages, max_tokens, temperature, seed)[0]
+
+    def chat_meta(self, messages, max_tokens=None, temperature=0.0, seed=0):
+        """(reply, metadata): the metadata (finish_reason, usage, model, the max_tokens sent) goes to the full log."""
         # Qwen3 thinks before answering unless DATAMATE_NO_THINK is set; thinking needs a larger token budget.
         extra = {"chat_template_kwargs": {"enable_thinking": False}} if os.environ.get("DATAMATE_NO_THINK") else None
         budget = int(os.environ.get("DATAMATE_MAX_TOKENS", "1500"))
         max_tokens = (max_tokens or budget) if extra else max(max_tokens or 0, budget)  # reasoning comes first
         r = self.client.chat.completions.create(model=self.model, messages=messages, temperature=temperature,
                                                 seed=seed, max_tokens=max_tokens, extra_body=extra)
-        return r.choices[0].message.content or ""
+        return r.choices[0].message.content or "", response_meta(r, max_tokens)
 
     def describe(self):
         """For the run manifest: endpoint, model name, what the server serves (/v1/models)."""
         return {"endpoint": str(self.client.base_url), "model": self.model,
                 "served": [m.id for m in self.client.models.list().data],
                 "no_think": bool(os.environ.get("DATAMATE_NO_THINK"))}
+
+
+def response_meta(r, max_tokens_sent):
+    """finish_reason, usage and model of a chat completion, for the full log."""
+    choice = r.choices[0] if getattr(r, "choices", None) else None
+    usage = r.usage.model_dump() if getattr(r, "usage", None) else None
+    return {"max_tokens_sent": max_tokens_sent, "finish_reason": getattr(choice, "finish_reason", None),
+            "usage": usage, "model": getattr(r, "model", None)}
 
 
 def extract_code(text):
@@ -186,7 +198,7 @@ def vote_key(rec):
     return json.dumps([t, v], ensure_ascii=False, sort_keys=True)
 
 
-def _attempt(llm, msgs, biz, calendar_path, as_of, temperature, seed, max_repairs, question=""):
+def _attempt(llm, msgs, biz, calendar_path, as_of, temperature, seed, max_repairs, question="", trace=None):
     """One sample: generate code, run it, repair on error. Returns (normalised record or None, attempt logs)."""
     msgs, logs = list(msgs), []
     for _ in range(max_repairs + 1):
@@ -198,7 +210,10 @@ def _attempt(llm, msgs, biz, calendar_path, as_of, temperature, seed, max_repair
         norm = normalise(ans) if not err else None
         if not err and norm is None:
             err = f"ANSWER invalid for its type: {ans!r}"[:500]
-        logs.append({"seed": seed, "code": code, "stdout": out[-1000:], "error": err[-3000:], "answer": ans})
+        logs.append({"seed": seed, "code": code, "stdout": out[-1000:], "error": err[-3000:], "answer": ans,
+                     "prompt_sha256": fulllog.prompt_sha256(msgs)})
+        if trace is not None:
+            trace.exec("sample" if len(logs) == 1 else "repair", seed, code, out, err, ans)
         if not code:  # what the model wrote instead (cut off at max_tokens? prose only?)
             logs[-1]["reply"] = reply[:600] + (" …(cut)… " + reply[-600:] if len(reply) > 1200 else "")
         if norm is not None:
@@ -214,7 +229,7 @@ VERIFY_REASONS = {"zero answer", "empty list", "zero list", "empty table", "shar
 ZERO_REASONS = {"zero answer", "empty list", "zero list", "empty table"}
 
 
-def _verify_round(llm, msgs, q, biz, calendar_path, rec, why, last, seed):
+def _verify_round(llm, msgs, q, biz, calendar_path, rec, why, last, seed, trace=None):
     """E1.1: diagnose what the rejected sample's code touched, ask once for corrected code at temperature 0, run
     it. Returns (record, gate reason, attempt log); the record is the repaired one when it is valid and passes
     the gate, else the original (the old sample stays, nothing is added)."""
@@ -227,6 +242,9 @@ def _verify_round(llm, msgs, q, biz, calendar_path, rec, why, last, seed):
     norm = month_answer(normalise(ans), q["question"]) if not err else None
     vlog = {"seed": seed, "verify": reason, "diagnosis": diag[-3000:], "code": code, "stdout": out[-1000:],
             "error": (err or "")[-3000:], "answer": ans}
+    if trace is not None:
+        trace.exec("diagnosis", seed, last["code"], diag, "", None)
+        trace.exec("verify", seed, code, out, err or "", ans)
     if norm is None:
         vlog["kept"] = "original"
         return rec, why, vlog
@@ -270,7 +288,7 @@ def messages(q, biz, rulebook, new_rules="", use_card=False, plan=False):
 
 def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_votes=1, temperature=0.7,
            early_stop=False, select_routes=(), lone=False, new_rules="", verify=False, use_caps=False,
-           use_card=False, plan=False, zero_unanimous=False):
+           use_card=False, plan=False, zero_unanimous=False, trace=None):
     """Return (submission_record, log_dict). `biz` has pickle path, readme and profile text.
 
     Sample 0 is greedy, the others are seeded samples at `temperature`. The most common answer wins; it is
@@ -290,8 +308,11 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
     plan: the code must start with comment lines fixing level / period / filters / unit / answer type (E1.4).
     zero_unanimous: a gated zero / empty answer is kept when at least min_votes samples gave that same zero and
     no sample gave anything else (instead of abstaining).
+    trace: a fulllog.Trace that records every LLM call (full prompt and reply) and program run (full output).
     """
     early_stop = early_stop and not select_routes and not lone
+    if trace is not None:
+        llm = fulllog.Tracing(llm, trace)
     t0 = time.time()
     why = unrecorded.missing(q["question"], biz["recorded"]) if "recorded" in biz else None
     why = why or (unrecorded.out_of_range(q["question"], q["as_of_date"], biz["ranges"]) if "ranges" in biz else None)
@@ -304,12 +325,16 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
     log = {"id": q["id"], "business_id": q["business_id"], "question": q["question"], "attempts": []}
     cands, zeros = [], []
     for k in range(samples):
+        if trace is not None:
+            trace.stage = f"sample {k}"
         rec, logs = _attempt(llm, msgs, biz, calendar_path, q["as_of_date"], 0.0 if k == 0 else temperature, k,
-                             max_repairs, q["question"])
+                             max_repairs, q["question"], trace)
         rec = month_answer(rec, q["question"])
         why = suspicious(rec, q["question"]) if rec is not None else None
         if verify and (rec is None or why in VERIFY_REASONS) and logs[-1]["code"]:
-            rec, why, vlog = _verify_round(llm, msgs, q, biz, calendar_path, rec, why, logs[-1], k)
+            if trace is not None:
+                trace.stage = f"verify {k}"
+            rec, why, vlog = _verify_round(llm, msgs, q, biz, calendar_path, rec, why, logs[-1], k, trace)
             logs.append(vlog)
         log["attempts"] += logs
         if rec is not None and not why:
@@ -331,6 +356,8 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
             rec = next(c for c in cands if vote_key(c) == best)  # earliest sample, greedy first
     if select_routes:
         from . import selector  # selector imports this module
+        if trace is not None:
+            trace.stage = "select"
         try:
             sel, slog = selector.select(llm, msgs, log["attempts"], q["question"], samples, min_votes,
                                         routes=select_routes)

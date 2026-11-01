@@ -25,6 +25,19 @@ def test_the_longest_name_wins_and_short_products_are_ignored():
     assert entities.hint_text("doanh thu tháng 9", v) == ""
 
 
+def test_a_product_called_by_another_word_is_suggested_from_the_shared_words():
+    L = pd.DataFrame({"product_name": ["Giá đỡ điện thoại để bàn", "Dây đeo điện thoại", "Ốp lưng silicon iPhone"]})
+    v = entities.vocab({"lines": L})
+    q = "Tháng 1/2026 tiệm bán Kệ điện thoại để bàn được bao nhiêu tiền?"
+    assert entities.find(q, v) == []
+    assert entities.near(q, v) == [("Giá đỡ điện thoại để bàn", "dien thoai de ban")]  # 2 shared words are not enough
+    t = entities.hint_text(q, v)
+    assert "L.product_name == 'Giá đỡ điện thoại để bàn'" in t and "Dây đeo" not in t
+    # an exact product name in the question: no guessing
+    assert "share a run" not in entities.hint_text("Dây đeo điện thoại bán được bao nhiêu cái?", v)
+    assert entities.hint_text("ốp lưng iphone bán mấy cái", v) == ""  # only 2 words shared
+
+
 def test_a_customer_written_with_a_phone_is_found_by_name():
     O = pd.DataFrame({"customer_name": ["Ông Hiếu Anh - 0907 123 456", "Lê Na"]})
     v = entities.vocab({"orders": O})

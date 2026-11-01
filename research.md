@@ -969,3 +969,28 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
   ⇒ ước **+0.897 ± 0.004** — **NÊN NỘP** (bản ≤15B).
 - Còn lại 12 câu khác 27B + 7 abstain: đều là năng lực (bỏ qua hint lợi ròng/voucher/đứt hàng, đọc 'lai gop' thành trả góp, list 2 kênh
   trả 1 số, 'Th nay' nhập nhằng, 'vá ruột', bảo hành/máy bán, tiền bán máy) — hết đòn bẩy luật; chờ s14o.
+
+## Phiên A — nhánh v3-A (02/11 00:40 → ; kế hoạch `work/PROMPT_KE_HOACH_V3.md`, `work/PROMPT_DEM_NAY_A.md`)
+Mục tiêu: câu KHÓ (mẫu 0–2 bất đồng / lỗi / bị cổng / từ nhập nhằng / bảng thô) đi nhánh riêng — planner viết lại đề, hoặc harness
+có công cụ — rồi so hai nhóm 3 mẫu bằng bảng phiếu. Mọi cờ mặc định TẮT; không logic theo id; không chỉnh theo public.
+- **T3 `scripts/ab.py`** (84cbdd7): so ghép cặp hai run, σ bootstrap theo shop, cổng chung V3 (Δ ≥ +0.01 bộ chính, bộ kia ≥ −0.003,
+  control đúng→sai = 0, precision unanswerable không giảm, thời gian ≤ 1,5×). s14m vs s14c holdout +0.058 ± 0.009, bộ khó +0.019 ± 0.014.
+- **P1 `datamate/plangate.py` + `scripts/gate_report.py`** (76e4c3a): cổng sau mẫu 0–2, không nhãn. Đo offline trên log s14m:
+  holdout kích hoạt **64/1182 (5,4 %)**, bắt 2/3 câu sai/abstain cuối; bộ khó 40/426 (9,4 %), recall 0,58; public 13 %. Phần còn lại
+  là sai đồng thuận 6/6 — planner không cứu được theo thiết kế 3+3.
+- **P2 `datamate/planner.py`** (542077f): 1 lời gọi greedy cùng model, cùng prefix prompt, thay "Write the Python code" bằng yêu cầu
+  "Câu hỏi rõ nghĩa" + khung JSON (answerable, period H.*, filters, metric, agg, group_by, unit, answer_type, order/top_k, ambiguities).
+  JSON hỏng → đi đường cũ. Prompt mẫu 3–5 = prompt gốc + mục "Diễn giải câu hỏi (hints/rulebook thắng khi mâu thuẫn)".
+- **P3 bảng hai nhóm** (`agent.two_group_vote`): hai nhóm đều 3/3 và trùng → trả lời; chỉ một nhóm 3/3 → lấy nhóm đó; hai nhóm 3/3
+  khác nhau → abstain (chờ trọng tài IR); còn lại → gộp 6 phiếu như cũ (kể cả selector). Biến thể "pool" chỉ khác ở ca xung đột
+  (gộp 6 phiếu hoà 3-3 → nhóm A thắng) nên tính lại offline bằng `mix_runs.py --vote pool`.
+- **P4** `predict.py --mix-from <run>` tái dùng mẫu 0–2 từ log run cũ (chỉ planner + 3 mẫu mới tốn GPU) và `scripts/mix_runs.py`
+  ghép run nền + run lại một phần thành run đủ để `ab.py` so trên cả bộ (7c8fde5).
+- **H1–H3 `datamate/harness.py`** (8ef2658): vòng tác tử ≤ 6 lượt, mỗi lượt đúng một lệnh: ```python = `chay` (namespace bền: các cell
+  thành công chạy lại im lặng trước cell mới), `xem(bảng, cột, loc, n)` (dòng mẫu / distinct / value_counts), `doc_luat(chủ đề)`
+  (dòng rulebook + README chứa từ đó), `nop(đáp án)` (OK / CẢNH BÁO: cổng deterministic từ chối — phải nop lại y hệt để xác nhận /
+  LỖI). Hết lượt hoặc hết ngân sách ký tự mà chưa nop → không đáp án. `--hard-branch planner|harness|both` (both = harness nhận thêm
+  khung planner). 274 test xanh.
+- **Job `dm-p1`** (01:08 VN, A100 vì G4 hết chỗ; `_stage_p1` = code 7c8fde5 + adapter s14m + log s14m_ho/s14m_hard): planner trên
+  64 câu holdout + 40 câu bộ khó bị cổng, mẫu 0–2 tái dùng. **Job `dm-h1`** (01:15 VN, `_stage_h1` = code 8ef2658): harness và both
+  trên cùng 104 câu. Đánh giá: `mix_runs.py` → `ab.py` so với s14m_ho / s14m_hard (control = hardset_v1_ids.json:control_ids).

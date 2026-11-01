@@ -36,6 +36,8 @@ _CHAT = [(re.compile(p), r) for p, r in _CHAT]
 # telex keystrokes left as plain letters: told to the model, which otherwise reads them as names
 _TELEX = {"heets": "hết", "ees": "ế (unsold)", "trawm": "trăm", "cungf": "cùng", "nawm": "năm", "quys": "quý",
           "thangs": "tháng", "mawtj": "mặt"}
+# misspellings that only exist with their accents (unaccented they collide with real words: "tền" -> "ten" = tên)
+_MISSPELT = {"tền": "tiền (money)", "tèn": "tiền (money)"}
 _MONTH_WORDS = {"mot": 1, "hai": 2, "ba": 3, "tu": 4, "nam": 5, "bay": 7, "tam": 8, "chin": 9,
                 "muoi mot": 11, "muoi hai": 12, "muoi": 10}
 # not "3 tháng từ th12/2025" (three months from), "2 tháng nay"
@@ -300,6 +302,20 @@ _TOPICS = [
      "'nhập trừ bán' / 'số nhập trừ số bán' / 'chênh lệch nhập trừ bán' of a product in a period = purchases of "
      "the period (N, not cancelled, qty_base) MINUS counted sales of the period (L.counts, qty_base), in base units "
      "(or the unit asked, via H.unit_factor) - one number, negative when more was sold than bought; not the sales alone."),
+    (r"\b(hon|nhieu|it|kem|thua) hay (kem|it|hon|nhieu|thua)\b.{0,40}(%|phan tram|bao nhieu|bnhiu|bn|may)|"
+     r"\b(hon|kem|thua) (nhau )?(bao nhieu|bnhiu|bn|may) (%|phan tram)",
+     "'A hơn hay kém B bao nhiêu %' / 'A hơn B mấy %' = the change of A relative to B: H.pct_change(A, B) = "
+     "(A - B) / B × 100, signed (negative when A < B) - never A's share of A + B and never A / B × 100."),
+    (r"(\bncc\b|nha cung cap|\bnha cc\b).{0,40}(nhieu tien|nhieu nhat|cao nhat|lon nhat|it nhat|thap nhat)|"
+     r"(tien nhap|nhap hang|nhap).{0,30}(ncc|nha cung cap) nao",
+     "Spend per supplier = sum of N.amount (the line cost) over the not-cancelled lines of the period, grouped by "
+     "supplier; N.purchase_total is the WHOLE SLIP total repeated on every line of the slip - never sum it over lines "
+     "(take it once per purchase_id if used at all). Ties: the supplier name."),
+    (r"(tu |\b)2 lan tro len|\bxe quen\b|khach quen|(vo|toi|den|ghe) (sua )?(nhieu|tu 2) lan",
+     "Regular vehicles / repeat visits (rulebook): a vehicle is its plate; count only PAID slips (R.paid) - a warranty "
+     "slip is not a visit; 'xe vô sửa từ 2 lần trở lên' in a period = plates with >= 2 paid slips dated in the period. "
+     "A span of months ('th9 đến hết th11') is ONE half-open period (first month start, last month end), e.g. "
+     "(H.month(2025, 9)[0], H.month(2025, 11)[1]) - do not pd.concat periods."),
     (r"\bca (sang|chieu)\b",
      "Shift: H.shift_mask(O.ts, 'morning') = 06:00-13:59, 'afternoon' = 14:00-21:59, by order time; revenue of "
      "a shift = counted orders of the period in that shift."),
@@ -449,6 +465,8 @@ def hint_text(question):
         out.append(_TH_MONTH_NOTE)
     words = set(re.findall(r"[a-z]+", unaccent(question.lower())))
     telex = [(w, v) for w, v in _TELEX.items() if w in words]
+    raw = set(re.findall(r"\w+", question.lower()))
+    telex += [(w, v) for w, v in _MISSPELT.items() if w in raw]
     if telex:
         out.append("Chat typing (telex keys left as letters, not names): " + ", ".join(f"'{w}' = '{v}'" for w, v in telex))
     t = topic_hints(question)

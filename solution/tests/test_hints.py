@@ -201,6 +201,31 @@ def test_unit_count_hint_accepts_the_nheiu_misspelling():
     assert "Counting in a unit word" in hints.hint_text("thang nay ban dc bnhieu chai?")
 
 
+def test_more_or_less_by_percent_is_a_relative_change():
+    t = hints.hint_text("Tuan truoc so don ca chieu hon hay kem ca sang bnhiu %?")
+    assert "H.pct_change(A, B)" in t
+    assert "H.pct_change(A, B)" in hints.hint_text("Trong tháng 5/2025, doanh thu ca chiều hơn hay kém ca sáng bao nhiêu phần trăm v")
+    assert "H.pct_change(A, B)" not in hints.hint_text("Th4/2026 máy mới chiếm mấy % tiền bán máy?")
+
+
+def test_supplier_spend_sums_line_amounts_not_the_slip_total():
+    assert "never sum it over lines" in hints.hint_text("Thang nay nhap cua ncc nao nhieu tien nhat z?")
+    assert "never sum it over lines" in hints.hint_text("thang 9/2025 tien nhap hang tu nha cung cap nao cao nhat")
+    assert "never sum it over lines" not in hints.hint_text("Tháng 3/2026 nhập hàng hết bao nhiêu tiền?")
+
+
+def test_repeat_vehicles_count_paid_slips_over_one_period():
+    t = hints.hint_text("Th9/2025 đến hết th11/2025 tiệm có bnhiu xe khách quen, tức xe vô sửa từ 2 lần trở lên z?")
+    assert "PAID slips" in t and "do not pd.concat" in t
+    assert "PAID slips" in hints.hint_text("Tháng 10 năm 2025 có mấy chiếc xe vô sửa từ 2 lần trở lênn?")
+    assert "PAID slips" not in hints.hint_text("Tháng 10/2025 có bao nhiêu lượt xe vô sửa?")
+
+
+def test_tien_misspelt_with_the_wrong_accent_is_named():
+    assert "'tền' = 'tiền (money)'" in hints.hint_text("Tuần trước bán được bao nhiêu tền ha?")
+    assert "tền" not in hints.hint_text("Tuần trước bán được bao nhiêu tiền ha?")
+
+
 def test_expiry_list_code_map_and_days_before_tet():
     t = hints.hint_text("Kể giúp các sp còn lô tồn hết hạn trong 90 ngày tới.")
     assert "L.drop_duplicates('product_key').set_index('product_key').product_code" in t

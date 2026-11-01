@@ -329,8 +329,8 @@ _TOPICS = [
     (r"\b(so|sl|so luong) (don|dh|don hang)\b.{0,60}(%|phan tram|cao hon|thap hon|nhieu hon|it hon|hon|tang|giam|so voi|gap)",
      "'số đơn' in a comparison or % question is still the NUMBER of counted orders (len of the O rows that count in "
      "each period / shift / group), never their revenue: compare the two counts."),
-    (r"^(?!.*huy).*(chiem.{0,30}(%|phan tram)[^?]{0,25}(tong|so|tong so) don|"
-     r"(%|phan tram|ti le|ty le)[^?]{0,25}(tren |trong )?(tong|tong so) don)",
+    (r"^(?!.*\bhuy\b).*(\bchiem\b.{0,30}(%|phan tram)[^?]{0,25}\b(tong|so|tong so) don\b|"
+     r"\b(%|phan tram|ti le|ty le)\b[^?]{0,25}\b(tren |trong )?(tong|tong so) don\b)",
      "Share of orders ('chiếm ... % tổng đơn', '% trên tổng số đơn'): numerator and denominator are both COUNTED "
      "orders (O.counts: not cancelled, not returned - the rulebook's 'số đơn'); only the cancellation rate "
      "('tỉ lệ huỷ') is taken over every order placed."),

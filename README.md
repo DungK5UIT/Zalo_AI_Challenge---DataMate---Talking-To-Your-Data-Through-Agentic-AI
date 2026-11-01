@@ -84,7 +84,7 @@ Dữ liệu cuộc thi **không** nằm trong repo (xem `.gitignore`); đặt `t
 
 ## Tiến độ
 
-Cập nhật 02/11/2026 00:05 (chi tiết trong `research.md`, báo cáo đợt trong `work/REPORT_2026-10-30.md`).
+Cập nhật 02/11/2026 01:10 (chi tiết trong `research.md`, báo cáo đợt trong `work/REPORT_2026-10-30.md`).
 
 - [x] Phân tích đề, luật chấm, khác biệt train ↔ public test
 - [x] Loader + parser cho 44 shop train / public test; scorer theo luật chấm
@@ -132,5 +132,7 @@ Cập nhật 02/11/2026 00:05 (chi tiết trong `research.md`, báo cáo đợt 
 - [x] Soi chương trình học sinh ≠ 27B trên public ⇒ 3 luật generic nữa (hoa hồng thợ × tỉ lệ, 'nhập trừ bán', chính tả 'nheiu'); job Colab
       chạy lại 11 câu public + 3 câu bộ khó với học sinh s14m ⇒ **v33_s14m_student** trùng 27B 977/1000 (v32 971), ước +0.893
 - [x] LB 01/11 đêm: v32_ref27b_hints **+0.932**, v32_s14m_student **+0.888** (cả hai khớp ước tính)
+- [x] Luật đợt 2 từ soi lệch (hơn/kém % = pct_change, NCC = tổng dòng, xe ≥2 lần = phiếu thu tiền, 'tền'), kiểm trên nhãn train (53/53, 6/6):
+      chạy lại 33 câu public + 8 bộ khó ⇒ **v34_s14m_student** trùng 27B **981**/1000 (v32 971 = +0.888), 8/8 bộ khó vẫn đúng, ước +0.897 — **NÊN NỘP**
 - [ ] Chưng cất s14o qua đêm (2 chương trình/câu, job `dm-s14o` trên G4, kết quả sáng 02/11)
 - [ ] Docker `predict.sh` với model ≤ 15B: đã viết, chưa build thử (laptop còn 7,5 GB đĩa — cần máy khác ~60 GB trống)

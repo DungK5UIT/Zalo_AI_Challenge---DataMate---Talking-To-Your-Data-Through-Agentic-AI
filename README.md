@@ -84,7 +84,7 @@ Dữ liệu cuộc thi **không** nằm trong repo (xem `.gitignore`); đặt `t
 
 ## Tiến độ
 
-Cập nhật 01/11/2026 07:00 (chi tiết trong `research.md`, báo cáo đợt trong `work/REPORT_2026-10-30.md`).
+Cập nhật 01/11/2026 14:00 (chi tiết trong `research.md`, báo cáo đợt trong `work/REPORT_2026-10-30.md`).
 
 - [x] Phân tích đề, luật chấm, khác biệt train ↔ public test
 - [x] Loader + parser cho 44 shop train / public test; scorer theo luật chấm
@@ -119,4 +119,6 @@ Cập nhật 01/11/2026 07:00 (chi tiết trong `research.md`, báo cáo đợt 
       ⇒ ước ≈ +0.88, không hơn v26; khoảng cách còn lại là năng lực model → cần chưng cất lại (đang sinh trace 27B code mới trên train)
 - [x] Box vast.ai thứ tư (01/11 sáng): mạng hỏng (pypi/ssh), nhưng `sft_train.py` thêm loss trên đoạn code + QLoRA 4-bit + autocast
       ⇒ 14B train được trên 40 GB (16k token, 12,7 s/ví dụ); adapter s14l (272 ví dụ prompt hiện tại) đã về `runs/sft_s14l`
+- [x] Box vast.ai thứ năm (01/11 sáng): 27B chạy lại toàn bộ public với code 139850d ⇒ trùng v29 998/1000 (2 câu khác đều không
+      đổi điểm), bộ khó **+1.000** ⇒ tham chiếu bão hoà ở +0.929; box viết tiếp trace train 27B cho lần chưng cất sau
 - [ ] Docker `predict.sh` với model ≤ 15B: đã viết, chưa build thử (laptop còn 7,5 GB đĩa — cần máy khác ~60 GB trống)

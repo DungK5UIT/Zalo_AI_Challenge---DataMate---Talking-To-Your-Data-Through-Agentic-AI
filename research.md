@@ -833,3 +833,17 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
   `runs/sft_s14l/adapter` (bf16) làm mốc. Kết luận: chưng cất lại cần ĐỦ dữ liệu (≥ 1700 ví dụ, cả ví dụ dài 16–28k) ⇒ box 80 GB bf16 28k
   (~6,8 s/ví dụ, 4 h) hoặc 40 GB `--quant 4bit --max-len 28000` (~20 s/ví dụ ⇒ 2 box). 272 ví dụ ngắn + 4-bit là bước lùi so với s14c.
 - Mạng box: tải về laptop ~500 KB/s (adapter 190 MB nén: 6′) trong khi gửi lên chỉ 30–60 KB/s — kéo kết quả về được, đẩy dữ liệu lên là nút thắt.
+
+### Box vast.ai thứ năm (01/11 09:00 → ~15:00 VN, ssh1:35894, A100-PCIE-40GB) — pub31: tham chiếu 27B với code 139850d
+- Mạng: HF 43 MB/s, pypi 119 MB/s; ssh proxy 1 luồng 30 KB/s nhưng **5 luồng scp song song** đẩy 184 MB trong 1′ (md5 từng mảnh:
+  1 mảnh bị cụt). Dựng xong 10′ (27B tải < 1′, có cache ở host). Server bật trước khi upload xong.
+- **pub31** (1000 câu public, 4,5 h, 8 workers): **trùng v29 998/1000**. Hai câu khác: q_20b7bbf203c7 (bảng hoa hồng) chỉ đổi tên cột
+  `Thợ/Hoa hồng` → `tho/hoa_hong`, giá trị y hệt — `_table_eq` so theo tên rồi theo vị trí nên chấm như nhau; q_569dcd86abb4 ("trung bình
+  mỗi thứ Tư sửa mấy lượt xe", v29 13.5 từ 6/6 mẫu) lần này 3/6 mẫu ra 0.0 vì `d in daily_counts.index` so Timestamp với `date` (gate
+  'zero answer' loại), còn 2 phiếu 13.5 / 1 phiếu 10.8 ⇒ lead < 3 ⇒ abstain. Nhiễu lấy mẫu, không phải hồi quy code; luật ghép
+  "run mới nhất có trả lời thắng" giữ 13.5.
+- **Bộ khó 426 câu (pub31_hard): +1.000** (pub28_hard_all +0.998; 1 câu abstain → đúng, control 200/200). 3 hint mới (ffa26ca) không
+  đổi câu nào của 27B trên public (10 câu hạn dùng, 3 câu "17 ngày trước Tết" đã đúng từ trước, 6 câu "số đơn" vẫn đếm đơn).
+- Kết luận: tham chiếu 27B **bão hoà ở +0.929** với lớp luật hiện tại — chạy lại không sinh thay đổi; muốn tăng cần tín hiệu mới
+  (kiểm toán 164 câu dev_012–014 bằng 2.4T ≈ $1,1, hoặc soi tay). Không có v31 (sẽ trùng v29). Giờ còn lại: 27B viết trace train code
+  mới `t31_train` (36 câu/shop, seed 31, không trùng bộ khó) cho lần chưng cất sau.

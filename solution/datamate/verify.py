@@ -13,6 +13,7 @@ import json
 import re
 
 from . import entities, hints
+from . import ir as IR
 from .helpers import unaccent
 
 _SHIFT = re.compile(r"\bca (sang|chieu|toi|dem|ngay)\b|\bbuoi (sang|chieu|toi)\b|\bgio\b|\bkhung gio\b|cao diem")
@@ -173,3 +174,103 @@ def repair(llm, msgs, code, result, reason, diag, seed):
     convo = list(msgs) + [{"role": "assistant", "content": f"```python\n{code}\n```"},
                           {"role": "user", "content": repair_prompt(code, result, reason, diag)}]
     return llm.chat(convo, temperature=0.0, seed=seed)
+
+
+# --- V2: checks of a program's IR against what the question asks (flag --ir-check) ---------------------------------
+# One table, one row per error family: (name, question pattern on the normalised question, check on the IR that
+# returns True when the program does what the pattern requires). A sample whose program fails a check is a
+# violation: its vote is weighed down (never removed) and the reason logged. Rules were kept or dropped by their
+# precision against the train labels (scripts/ir_check_eval.py; a rule that flags right samples > 20 % is dropped).
+_COUNT_AGGS = {"len", "nunique", "count", "size", "value_counts", "count_true"}
+_RANK_AGGS = {"idxmax", "idxmin", "nlargest", "nsmallest", "max", "min"}
+_UNITS = (r"kg|ly|phan|lon|chai|thung|hop|vien|goi|tui|bao|kien|lit|cai|chiec|bo|cay|cuon|suat|combo|vi|tuyp|"
+          r"ket|loc|bich|cuon|mieng|cap|doi|tam|bao|can|binh|lo|ong")
+_PACKS = r"thung|hop|ket|loc|kien|bao|vi|bich|loc"
+_ASK = r"(?:bao nhieu|bao nheiu|bnhieu|bnhiu|bn|may|tong cong|tong so|so)"
+_NOT_ASK = r"(?! (?:nhieu|nhiu|nheiu|tram))"  # "tổng cộng bao nhiêu", "bao nhiêu phần trăm" name no unit
+_ENDPOINTS = {"today", "day", "up_to"}  # "đến hết hôm nay" closes a period another hint opens
+
+
+_COUNT_Q = re.compile(r"\b(?:bao nhieu|bao nheiu|bnhieu|bnhiu|bn|may|so|tong so) (?:don|dh|hoa don|khach|luot|lan"
+                      r"|phieu|xe(?! \d)|mat hang|san pham|ngay|nguoi)\b")  # "mấy xe 4m3" is a unit
+
+
+def _number(r):
+    """The program answers with a number (a count or an amount; not a share, a name or a list)."""
+    return r["answer_type"] == ["number"]
+
+
+def _has_count(r):
+    return any(a[0] in _COUNT_AGGS for a in r["aggs"]) or "unsold" in r["helpers"]
+
+
+def _has_sum(r):
+    return any(a[0] in ("sum", "mean", "median") for a in r["aggs"]) or bool(set(r["helpers"]) & IR.MONEY_HELPERS)
+
+
+def _has_qty(r):
+    return bool(r["unit"]["qty"] or r["unit"]["convert"] or r["unit"]["unit_filters"]) or \
+        bool({"stock_at", "stock_all", "split_units", "unit_factor"} & set(r["helpers"])) or \
+        any(a[2] in ("stock", "remaining") for a in r["aggs"])
+
+
+def _has_neg(r):
+    return any(f[4] for f in r["filters"]) or any(f[2] == "isna" for f in r["filters"]) or "unsold" in r["helpers"]
+
+
+def _has_rank(r):
+    return bool(r["sort"]) or any(a[0] in _RANK_AGGS for a in r["aggs"])
+
+
+def _hinted_helpers(question):
+    """H period helpers the time hints of the question name ({'this_month'} for 'tháng này')."""
+    hs = {h for _, e in hints.time_hints(question) for h in re.findall(r"\bH\.(\w+)\(", e.split("  (")[0])}
+    return hs - _ENDPOINTS if hs - _ENDPOINTS else hs
+
+
+IR_RULES = [
+    ("negation", re.compile(r"\b(?:khong (?:tinh|ke|mua|ban|co don|phat sinh|quay lai)|ngoai tru|tru (?:di )?(?:cac|nhung"
+                            r"|don|hang|mon)|chua (?:tung )?(?:mua|ban|quay|thanh toan|tra))\b"),
+     _has_neg, "the question excludes something but no filter of the program is negated"),
+    ("unit count", re.compile(rf"\b{_ASK} (?:{_UNITS})\b{_NOT_ASK}"), _has_qty,
+     "the question counts goods in a unit but the program reads no quantity, conversion or unit"),
+    ("pack unit", re.compile(rf"\b{_ASK} (?:{_PACKS})\b{_NOT_ASK}"),
+     lambda r: not _number(r) or r["unit"]["convert"] or bool(r["unit"]["unit_filters"])
+     or "qty_base" not in r["unit"]["qty"],
+     "the question counts packs but the program sums base units without a conversion or a unit filter"),
+    ("count", _COUNT_Q, lambda r: not _number(r) or _has_count(r),
+     "the question counts orders / customers / items but the program counts nothing"),
+    ("money", re.compile(r"\b(?:bao nhieu tien|bnhieu tien|bn tien|doanh thu|dthu|doanh so|tien hang|chi tieu|loi nhuan"
+                         r"|tien von|tien no|con no)\b"),
+     _has_sum, "the question asks an amount of money but the program sums nothing"),
+    ("period", None, None, "the program does not use the H period helper the time hint names"),
+    # "ít nhất 3 đơn" is a threshold, not a rank
+    ("rank", re.compile(r"\b(?:xep hang|top \d+|nhieu nhat|nhiu nhat|cao nhat|it nhat(?! (?:\d|mot|hai|ba|bon|nam))"
+                        r"|thap nhat|lon nhat|nho nhat|chay nhat|dan dau)\b"), _has_rank,
+     "the question asks for the top / most but the program neither sorts nor picks a maximum"),
+]
+# the money words name the measure only when the question does not count something else ("mấy đơn có doanh thu ≥ X")
+# and the answer is an amount (not "khách chi tiêu nhiều nhất" = a name)
+_MONEY_ONLY_IF = (lambda u, r: _number(r) and not _COUNT_Q.search(u))
+
+
+def ir_check(question, ir_rec, rules=None):
+    """[(rule name, reason)] of the checks the program's IR (datamate.ir.extract) fails for `question`.
+
+    rules: names of the rules to apply (default all). A program without an IR is never flagged here."""
+    if not ir_rec.get("ok"):
+        return []
+    u = hints._normalise(question)
+    out = []
+    for name, pat, ok, why in IR_RULES:
+        if rules is not None and name not in rules:
+            continue
+        if name == "period":
+            missing = _hinted_helpers(question) - IR.period_helpers(ir_rec)
+            if missing:
+                out.append((name, f"{why}: H.{', H.'.join(sorted(missing))}"))
+        elif name == "money" and not _MONEY_ONLY_IF(u, ir_rec):
+            continue
+        elif pat.search(u) and not ok(ir_rec):
+            out.append((name, why))
+    return out

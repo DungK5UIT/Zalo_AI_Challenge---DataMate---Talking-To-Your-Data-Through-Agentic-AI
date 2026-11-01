@@ -45,6 +45,7 @@ class _Reader(ast.NodeVisitor):
         self.consts = {}  # local name -> literal value
         self.exprs = {}  # local name -> source of its value (for period substitution)
         self.shadowed = set()  # table names the program rebinds (N = 30)
+        self.masks = set()  # local names holding a boolean mask (m = L.counts & ...)
         self.tables, self.raw, self.periods, self.filters, self.aggs = [], [], [], [], []
         self.group_by, self.sort, self.head, self.types, self.helpers = [], [], [], [], []
         self.qty_cols, self.unit_vals = set(), []
@@ -173,6 +174,10 @@ class _Reader(ast.NodeVisitor):
         if isinstance(tg, ast.Name):
             if tg.id == "ANSWER":
                 self._answer(value)
+            if _is_mask_expr(value):
+                self.masks.add(tg.id)
+            else:
+                self.masks.discard(tg.id)
             t = self.root(value)
             if tg.id in TABLES and t != tg.id:
                 self.shadowed.add(tg.id)
@@ -359,9 +364,9 @@ class _Reader(ast.NodeVisitor):
                 if f.attr == "in_period" or f.attr in MASK_HELPERS:
                     self._mask(node)
                     return
-            elif f.attr == "sum" and isinstance(f.value, (ast.Compare, ast.BinOp, ast.UnaryOp)) and                     not isinstance(getattr(f.value, "op", None), (ast.Add, ast.Sub, ast.Mult, ast.Div)):
+            elif f.attr == "sum" and (_is_mask_expr(f.value) or isinstance(f.value, ast.Name) and f.value.id in self.masks):
                 t = self.root(f.value.left if isinstance(f.value, ast.Compare) else f.value)
-                self.aggs.append(("count_true", t, None))  # (daily >= x).sum(): a count of rows
+                self.aggs.append(("count_true", t, None))  # (daily >= x).sum(), m.sum(): a count of rows
                 self._mask(f.value)
                 return
             elif f.attr in REDUCERS:
@@ -389,6 +394,13 @@ class _Reader(ast.NodeVisitor):
             if f.id == "sorted":
                 rev = next((k.value for k in node.keywords if k.arg == "reverse"), None)
                 self.sort.append((None, not (isinstance(rev, ast.Constant) and rev.value)))
+            else:  # max(revenues, key=revenues.get): a pick of the largest / smallest
+                self.aggs.append((f.id, self.root(node.args[0]), None))
+        if isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and f.value.id == "np"                 and f.attr in ("argmax", "argmin", "max", "min") and node.args:
+            self.aggs.append(({"argmax": "idxmax", "argmin": "idxmin"}.get(f.attr, f.attr), self.root(node.args[0]), None))
+        if isinstance(f, ast.Attribute) and f.attr == "sort" and not node.args:  # list.sort(reverse=True)
+            rev = next((k.value for k in node.keywords if k.arg == "reverse"), None)
+            self.sort.append((None, not (isinstance(rev, ast.Constant) and rev.value)))
         self.generic_visit(node)
 
     def _cols_of(self, node):
@@ -400,6 +412,17 @@ class _Reader(ast.NodeVisitor):
         if c:
             return [c[1]]
         return [_src(node)[:60]]
+
+
+def _is_mask_expr(node):
+    """A comparison, a & / | / ~ of masks, or an H mask helper call."""
+    if isinstance(node, ast.Compare):
+        return True
+    if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.BitAnd, ast.BitOr)):
+        return True
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Invert):
+        return True
+    return isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and         isinstance(node.func.value, ast.Name) and node.func.value.id == "H" and         (node.func.attr == "in_period" or node.func.attr in MASK_HELPERS)
 
 
 def extract(code):

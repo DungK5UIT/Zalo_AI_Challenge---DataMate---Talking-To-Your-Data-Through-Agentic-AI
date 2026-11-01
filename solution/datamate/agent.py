@@ -388,7 +388,7 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
                         pmsgs, plog = planner.plan(llm, msgs)
                     except Exception as e:  # server error: the remaining samples use the ordinary prompt
                         pmsgs, plog = None, {"error": f"{type(e).__name__}: {e}"}
-                hard = use_harness or pmsgs is not None
+                hard = use_harness or pmsgs is not None or branch_only  # H5: an unparsed plan still re-samples
                 log["plan"] = {"reasons": reasons, "branch": hard_branch if hard else "none", **plog}
             else:
                 log["plan"] = {"reasons": []}

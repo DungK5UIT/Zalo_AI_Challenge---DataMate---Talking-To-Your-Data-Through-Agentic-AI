@@ -128,3 +128,10 @@ def test_branch_samples_decide_alone(monkeypatch):
     llm = FakeLLM({k: num(5) for k in range(6)})
     rec, log = _run(llm, monkeypatch, branch_samples=4)
     assert rec["answer"] == 5 and log["votes"] == [3, 6] and len(log["attempts"]) == 3 and "branch_only" not in log
+
+
+def test_branch_samples_with_an_unparsed_plan_still_resample(monkeypatch):
+    llm = FakeLLM({0: num(5), 1: num(7), 2: num(5), 3: num(9), 4: num(9), 5: num(9), 6: num(9)}, plan_reply="no json")
+    rec, log = _run(llm, monkeypatch, branch_samples=4)
+    assert log["plan"]["parsed"] is False and log["branch_only"] == 4 and log["votes"] == [4, 4]
+    assert rec["answer"] == 9 and [a.get("planner") for a in log["attempts"]] == [None] * 7

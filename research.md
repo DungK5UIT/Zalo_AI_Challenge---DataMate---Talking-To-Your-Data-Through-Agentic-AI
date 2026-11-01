@@ -1006,3 +1006,12 @@ có công cụ — rồi so hai nhóm 3 mẫu bằng bảng phiếu. Mọi cờ 
   control đúng→sai 0; thời gian +5–9 %. **Cổng V3: FAIL.**
   Vì sao: ba mẫu nhóm planner cùng đọc MỘT khung ⇒ chúng tương quan, "3/3 đồng thuận" rẻ hơn ba mẫu độc lập; khi khung đọc sai
   (đơn vị, kiểu trả lời) cả nhóm sai cùng nhau và thắng nhóm A đang chia phiếu. Khung đúng thì mẫu gốc thường cũng đã đúng ≥ 2/3.
+- **Kết quả dm-h1 phần holdout** (01:15 → 02:05 VN, A100; harness trên 64 câu bị cổng, mẫu 0–2 cũng bị sinh lại vì lỗi runs/):
+  học sinh KHÔNG theo giao thức công cụ: 138 lượt harness, 803 lệnh `chay`, 0 `xem`/`doc_luat`, chỉ 2 lượt kết thúc bằng `nop`
+  hợp lệ. Kiểu mẫu: lượt 1 viết code đặt ANSWER (đúng), lượt 2 viết `nop({...})` TRONG khối ```python → NameError, lượt 3 đặt lại
+  ANSWER, lặp đến hết 6 lượt ⇒ 136/138 không đáp án ⇒ 15 câu đúng→abstain, holdout âm nặng. Dừng máy (phần hard/both vô nghĩa).
+  Sửa (f7bb1f3): khối ```python chỉ chứa một lệnh công cụ = lệnh đó; hết lượt chưa nop → ANSWER của cell thành công cuối được nộp
+  ngầm qua cùng kiểm tra nop (`implicit_nop`, CẢNH BÁO không xác nhận = không đáp án). Học sinh được chưng cất để viết MỘT chương
+  trình — harness với nó thực chất là "code + xem kết quả + sửa", không phải tác tử dùng công cụ; 27B mới có thể dùng xem/doc_luat (H4).
+- **Job `dm-h2`** (02:12 VN, `_stage_h2` = code f7bb1f3, log nền ở `work/prior/` để `--mix-from` thấy): harness (h2_*) và planner (p2_*)
+  trên cùng 104 câu bị cổng, mẫu 0–2 tái dùng thật — thước sạch cho cả hai nhánh.

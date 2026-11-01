@@ -827,3 +827,9 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
   đoạn code được train — giá trị bằng loss gốc, test bằng Qwen3 tí hon), `--quant 4bit` (QLoRA nf4, base 9 GB; adapter gộp vào base bf16
   bằng merge_lora.py), autocast bf16 quanh forward (QLoRA đẩy norm lên fp32 → sdpa rơi về kernel math, ma trận attention 16k×16k = 36 GB OOM).
   Với ba sửa đó 4-bit + 16k token chạy được trên 40 GB (38 GB dùng, GPU 100%) — s14l: 272 ví dụ, 1 epoch, bắt đầu 22:45 UTC.
+- **s14l bộ khó (426, có nhãn, so cặp với s14j = adapter s14c + code mới): +0.857 vs +0.932, Δ −0.075 ± 0.023** (control 200 câu:
+  0.950 vs 0.995, 3 câu đúng → sai); đổi 48 câu: 28 đúng → abstain, 10 đúng → sai, 6 sai → đúng. Oracle 0.96 vs 0.99 ⇒ học sinh 4-bit
+  272 ví dụ viết ít chương trình đúng hơn (nhiều abstain), dù nhóm "chọn sai mẫu" khá hơn (+0.30/20 câu). **Không dùng s14l**; adapter giữ ở
+  `runs/sft_s14l/adapter` (bf16) làm mốc. Kết luận: chưng cất lại cần ĐỦ dữ liệu (≥ 1700 ví dụ, cả ví dụ dài 16–28k) ⇒ box 80 GB bf16 28k
+  (~6,8 s/ví dụ, 4 h) hoặc 40 GB `--quant 4bit --max-len 28000` (~20 s/ví dụ ⇒ 2 box). 272 ví dụ ngắn + 4-bit là bước lùi so với s14c.
+- Mạng box: tải về laptop ~500 KB/s (adapter 190 MB nén: 6′) trong khi gửi lên chỉ 30–60 KB/s — kéo kết quả về được, đẩy dữ liệu lên là nút thắt.

@@ -911,3 +911,10 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
   + gợi ý tên gần (`work/rerun_32_ids.json`) ⇒ ghép thành v32_ref27b (pub31/v29 + câu mới, "run mới hơn thắng").
 - Colab lúc 22:10 VN: 896,85 unit, 6 máy đang chạy (40,76 unit/giờ) — 5 máy `zac26-*` KHÔNG thuộc dự án này (thư mục "Zalo AI
   Challenge" khác, GPU 100 %), không đụng.
+- Public 1000 của s14m (chấm từ log, 971 câu đọc được): trùng v29 **930**, abstain 25, khác 16; v30 trên cùng 971 câu: trùng 941, abstain 13,
+  khác 17 ⇒ trên public học sinh mới KHÔNG hơn v30 (abstain nhiều hơn 12 câu, 3 câu v30 abstain thì s14m trả lời đúng theo v29).
+  Bộ khó hơn +0,02 nhưng public không — bộ khó 426 là câu train, học sinh đã thấy prompt cùng kiểu; public là thước thật.
+  Ghép theo luật cố định "run mới trả lời thắng, abstain lấy run cũ" (s14m > s14k > s14j) khi file về.
+- Job `dm-r27` lần 1: G4 hết trần máy, được A100-40GB ⇒ vLLM OOM lúc cấp KV cache (model 27,9 GiB, còn 9 GiB, xin 13 GiB) vì
+  colab_e2.sh không có `--kv-cache-dtype fp8 --enforce-eager` như công thức vast. Mở lại cùng máy (model đã cache) với
+  VLLM_ARGS thêm `--kv-cache-dtype fp8 --enforce-eager --gpu-memory-utilization 0.90` (22:37 VN).

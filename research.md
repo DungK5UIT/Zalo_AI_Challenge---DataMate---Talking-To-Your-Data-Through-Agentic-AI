@@ -962,7 +962,7 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
   xe khách quen/≥ 2 lần = biển số có ≥ 2 phiếu THU TIỀN (R.paid), kỳ nhiều tháng là MỘT khoảng (học sinh pd.concat kỳ → lỗi);
   'tền' (dấu sai) = tiền. Câu bị đổi prompt: public 33 (pct_change 26, NCC 3, xe 3, tền 1), train 59 (bộ khó 8).
   Job `dm-s14p` (A100, học sinh s14m): chạy lại 33 public + 8 bộ khó → nếu ổn ghép **v34_s14m_student**.
-- **Kết quả dm-s14p** (02/11 00:45–01:06 VN, A100, 21′; lần 1 lỗi probe upload tạm thời): 33 câu public: **4 sửa đúng** (tền → 57.891.900;
+- **Kết quả dm-s14p** (01/11 23:45 → 02/11 00:06 VN, A100, 21′; lần 1 lỗi probe upload tạm thời): 33 câu public: **4 sửa đúng** (tền → 57.891.900;
   −86,79 % thay 13,21; NCC003 thay NCC004; xe ≥ 2 lần = 33 thay abstain), 1 câu thành abstain 1/6 (q_dd2362109dd4, luật ghép giữ −9,24 cũ),
   1 vẫn abstain (q_c3158f13ca1c 2/6), 27 câu giữ nguyên. 8 câu bộ khó: 8/8 vẫn đúng. ⇒ **`submissions/v34_s14m_student.jsonl`**
   = s14p_pub > s14n_pub > s14m_public > v30: 993 trả lời / 7 abstain, trùng v32_ref27b **981**/1000 (v33 977, v32 971 → +0.888)

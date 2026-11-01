@@ -1032,3 +1032,8 @@ có công cụ — rồi so hai nhóm 3 mẫu bằng bảng phiếu. Mọi cờ 
 - **H5 `--branch-samples 6`** (b7174d4): câu bị cổng lấy 6 mẫu nhánh (mẫu đầu greedy), bỏ phiếu như thường trên 6 mẫu đó (mẫu 0–2
   chỉ để qua cổng). Job `dm-h3` (02:40 VN, `_stage_h3`): p6_* (planner) và h6_* (harness) trên cùng 104 câu. Đây là phép thử cuối của
   nhánh câu khó: nếu 6 mẫu nhánh không hơn 6 mẫu thường thì dừng hướng này.
+- **Kết quả dm-h3 phần planner 6 mẫu (H5)** (02:40 → 03:40 VN, A100): holdout **−0.0034 ± 0.0046** (13 câu đổi: sửa đúng 5 =
+  2 sai→đúng + 3 abstain→đúng; hỏng 7 = 4 đúng→sai + 3 đúng→abstain; thêm 1 unanswerable sai ⇒ precision unanswerable 0,96);
+  bộ khó **−0.0141 ± 0.0124** (sửa 3, hỏng 8; control 0). Cổng V3: FAIL cả hai. Từng mẫu planner trên holdout rất tốt (đúng 0,73 /
+  sai 0,09 so với 0,62 / 0,23) nhưng trên bộ khó KHÔNG hơn (0,54 / 0,24 so với 0,56 / 0,21): 6 mẫu cùng khung = sai tương quan,
+  đúng→sai 4 câu mỗi bộ đều là khung đọc sai (đơn vị, kiểu trả lời, lọc kê đơn). **Planner cho học sinh: dừng.**

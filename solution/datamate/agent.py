@@ -62,6 +62,12 @@ class LLM:
                                                 seed=seed, max_tokens=max_tokens, extra_body=extra)
         return r.choices[0].message.content or ""
 
+    def describe(self):
+        """For the run manifest: endpoint, model name, what the server serves (/v1/models)."""
+        return {"endpoint": str(self.client.base_url), "model": self.model,
+                "served": [m.id for m in self.client.models.list().data],
+                "no_think": bool(os.environ.get("DATAMATE_NO_THINK"))}
+
 
 def extract_code(text):
     text = text.rpartition("</think>")[2] if "</think>" in text else text  # drafts inside the reasoning are not the answer

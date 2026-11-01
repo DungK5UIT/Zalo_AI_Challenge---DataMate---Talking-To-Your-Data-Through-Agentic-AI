@@ -12,11 +12,12 @@ import os
 import pickle
 import random
 import re
+import sys
 import threading
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
-from datamate import agent
+from datamate import agent, manifest
 from datamate import card, entities, rulebook as rb, selector, semantic, unrecorded
 from datamate.loader import load_cached, profile
 
@@ -146,6 +147,8 @@ def main():
     done = {r["id"] for r in _read_jsonl(sub_path)} if os.path.exists(sub_path) else set()
     llm = agent.LLM()
     todo = [q for q in questions if q["id"] not in done]
+    manifest.start(args.out, sys.argv, args.split, len(questions), args.ids, llm,
+                   extra={"already_done": len(done), "todo": len(todo)})
     businesses = {}
     for b in sorted({q["business_id"] for q in todo}):  # load/clean each business once, before the threads start
         biz = prepare_business(os.path.join(args.split, "data", b), args.cache)
@@ -180,8 +183,11 @@ def main():
                   f"{json.dumps(rec.get('answer'), ensure_ascii=False)[:60]} votes={log.get('votes')} "
                   f"{log['elapsed_s']}s", flush=True)
 
-    with open(sub_path, "a", encoding="utf-8") as sub, ThreadPoolExecutor(args.workers) as pool:
-        list(pool.map(work, todo))  # list() re-raises the first worker exception
+    try:
+        with open(sub_path, "a", encoding="utf-8") as sub, ThreadPoolExecutor(args.workers) as pool:
+            list(pool.map(work, todo))  # list() re-raises the first worker exception
+    finally:
+        manifest.finish(args.out, n_done[0], len(todo))
 
 
 if __name__ == "__main__":

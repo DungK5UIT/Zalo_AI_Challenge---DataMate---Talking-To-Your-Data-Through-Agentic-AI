@@ -31,3 +31,4 @@ venv/
 .vscode/
 .idea/
 .claude/
+solution/BUILD_INFO.json

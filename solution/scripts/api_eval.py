@@ -74,6 +74,10 @@ class ApiLLM(agent.LLM):
         self.openrouter = "openrouter" in url
         self.sem = threading.Semaphore(8)
 
+    def describe(self):  # manifest: the endpoint and model id, never the key; no /models listing (huge on OpenRouter)
+        return {"endpoint": str(self.client.base_url), "model": self.model, "api": True, "reasoning": self.reasoning,
+                "max_tokens": self.max_tokens}
+
     def chat(self, messages, max_tokens=None, temperature=0.0, seed=0):
         if self.budget.stopped:
             raise RuntimeError("cost cap reached")

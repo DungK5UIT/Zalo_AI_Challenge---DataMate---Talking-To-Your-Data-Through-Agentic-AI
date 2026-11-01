@@ -12,6 +12,13 @@ RUN pip install --no-cache-dir python-calamine==0.4.0 openai "pandas==2.3.2" ope
 #   LoRA adapter into the base weights (vLLM then serves plain weights) and prints the parameter count (<= 15B).
 COPY ${MODEL_SRC} /models/llm
 COPY solution /app/solution
+# Code identity for runs/<run>/manifest.json (no git inside the image):
+#   docker build --build-arg GIT_COMMIT=$(git rev-parse HEAD) --build-arg GIT_BRANCH=$(git rev-parse --abbrev-ref HEAD) #                --build-arg GIT_DIRTY=$([ -z "$(git status --porcelain --untracked-files=no)" ] && echo false || echo true) ...
+ARG GIT_COMMIT=unknown
+ARG GIT_BRANCH=unknown
+ARG GIT_DIRTY=unknown
+RUN printf '{"commit": "%s", "branch": "%s", "dirty": %s, "built_utc": "%s"}
+'     "$GIT_COMMIT" "$GIT_BRANCH" "$GIT_DIRTY" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > /app/solution/BUILD_INFO.json
 COPY predict.sh /app/predict.sh
 RUN chmod +x /app/predict.sh
 

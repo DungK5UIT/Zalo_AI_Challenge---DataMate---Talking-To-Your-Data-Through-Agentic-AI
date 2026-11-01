@@ -10,8 +10,10 @@ writing one program blind. Each turn the model makes ONE call:
   CẢNH BÁO (the deterministic gate would reject it: the model must confirm it once more or fix it), LỖI
   (invalid shape: fix it).
 
-At most `max_turns` turns and a character budget; no accepted `nop` by then = no answer (abstain). Every turn
-is logged. Flags default off; the harness never sees labels.
+At most `max_turns` turns and a character budget. When they run out without an accepted `nop`, the ANSWER of
+the last successful cell is submitted implicitly (`implicit_nop`, same checks; the distilled student writes
+ANSWER and then tries to call nop inside a python block, which parse_call also accepts). Every turn is logged.
+Flags default off; the harness never sees labels.
 """
 import ast
 import json
@@ -67,7 +69,11 @@ def parse_call(reply):
     if src is None:
         p = _PY.search(text)
         if p:
-            return "chay", [p.group(1)], {}
+            body = p.group(1).strip()
+            if _BARE.match(body) and body.endswith(")") and "\n" not in body:
+                src = body  # the model wrote the tool call inside a python block (what the student does)
+            else:
+                return "chay", [p.group(1)], {}
         b = _BARE.search(text)
         if b:
             src = text[b.start():].strip()
@@ -123,7 +129,7 @@ class Harness:
     """One harness run of a question (one `seed`): `run()` returns (normalised record or None, attempt log)."""
 
     def __init__(self, llm, msgs, biz, calendar_path, as_of, question, rulebook_text, seed=0, temperature=0.7,
-                 max_turns=MAX_TURNS, budget_chars=BUDGET_CHARS, max_tokens=1500, trace=None):
+                 max_turns=MAX_TURNS, budget_chars=BUDGET_CHARS, max_tokens=1500, trace=None, implicit_nop=True):
         from .agent import month_answer, normalise, suspicious  # agent imports this module
 
         self._norm, self._month, self._susp = normalise, month_answer, suspicious
@@ -131,6 +137,7 @@ class Harness:
         self.biz, self.calendar_path, self.as_of, self.question = biz, calendar_path, as_of, question
         self.rulebook_text, self.seed, self.temperature = rulebook_text, seed, temperature
         self.max_turns, self.budget, self.max_tokens, self.trace = max_turns, budget_chars, max_tokens, trace
+        self.implicit_nop = implicit_nop
         self.cells = []  # successful code cells, re-run before every later cell
         self.turns = []
         self.tentative = None  # a warned nop waiting for a confirmation
@@ -153,9 +160,11 @@ class Harness:
             return f"Error:\n{err[-2500:]}\nOutput:\n{out[-1500:]}", {"error": err[-1000:]}
         self.cells.append(code)
         shown = out[-3000:] if out else "(no output)"
+        meta = {}
         if ans and ans != {"type": "string", "answer": "(no ANSWER)"}:
             shown += f"\nANSWER = {json.dumps(ans, ensure_ascii=False)[:500]}  (not submitted: use nop)"
-        return shown, {}
+            meta["answer"] = ans
+        return shown, meta
 
     def xem(self, table, col=None, loc=None, n=10, **_):
         if table not in ("L", "O", "X", "P", "N") and not re.fullmatch(r'T\[.{1,80}\]|T\.[\w]+|[A-Za-z_]\w*', str(table)):
@@ -182,6 +191,7 @@ class Harness:
 
     def run(self):
         msgs, used, final, last_code, last_err = list(self.msgs), 0, None, "", ""
+        last_ans = None  # the ANSWER of the last successful cell: submitted implicitly when the turns run out
         for t in range(self.max_turns):
             reply = self.llm.chat(msgs, max_tokens=self.max_tokens,
                                   temperature=0.0 if self.seed == 0 else self.temperature, seed=self.seed)
@@ -196,6 +206,8 @@ class Harness:
                     result, meta = f"{name}: {type(e).__name__}: {e}", {}
                 if name == "chay":
                     last_code, last_err = args[0], meta.get("error", "")
+                    if not last_err and meta.get("answer") is not None:
+                        last_ans = meta["answer"]
             turn.update(meta, result=result[-800:])
             self.turns.append(turn)
             used += len(reply) + len(result)
@@ -208,6 +220,13 @@ class Harness:
             msgs += [{"role": "assistant", "content": reply},
                      {"role": "user", "content": f"## Kết quả {name or 'lệnh'}\n{result}\n\n"
                                                  f"({self.max_turns - t - 1} turns left; the last must be a nop)"}]
+        if final is None and self.implicit_nop and last_ans is not None:
+            # the turns ran out with no nop: the last cell's ANSWER goes through the same checks as a nop would
+            result, meta = self.nop(last_ans)
+            if meta.get("nop") == "ok":
+                final = meta["final"]
+            self.turns.append({"turn": len(self.turns), "tool": "nop", "implicit": True, "result": result[-800:],
+                               **{k: v for k, v in meta.items() if k != "final"}})
         log = {"seed": self.seed, "harness": True, "turns": self.turns, "n_turns": len(self.turns),
                "code": "\n\n".join(self.cells) or last_code, "error": "" if final is not None else
                (last_err or "no accepted nop"), "answer": final}

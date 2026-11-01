@@ -82,6 +82,23 @@ def test_cells_persist_and_an_ok_nop_ends_the_run(monkeypatch):
     assert "## Kết quả xem" in h.llm.calls[1][-1]["content"] and "5 turns left" in h.llm.calls[1][-1]["content"]
 
 
+def test_nop_inside_a_python_block_and_implicit_nop_at_the_end(monkeypatch):
+    h = _harness(monkeypatch, ['```python\nnop({"type": "number", "answer": 30})\n```'])
+    rec, logs = h.run()
+    assert rec == {"type": "number", "answer": 30} and logs[0]["turns"][0]["tool"] == "nop"
+    h = _harness(monkeypatch, ["```python\nANSWER = {'type': 'number', 'answer': 30}\n```",
+                               "```python\nprint(1)\n```", "prose"], max_turns=3)
+    rec, logs = h.run()
+    assert rec == {"type": "number", "answer": 30} and logs[0]["turns"][-1]["implicit"] is True
+    assert logs[0]["turns"][-1]["nop"] == "ok" and logs[0]["n_turns"] == 4 and logs[0]["error"] == ""
+    h = _harness(monkeypatch, ["```python\nANSWER = {'type': 'number', 'answer': 0}\n```"], max_turns=1)
+    rec, logs = h.run()
+    assert rec is None and logs[0]["turns"][-1]["nop"] == "warned"  # a gated implicit answer is not confirmed
+    h = _harness(monkeypatch, ["```python\nANSWER = {'type': 'number', 'answer': 30}\n```"], max_turns=1,
+                 implicit_nop=False)
+    assert h.run()[0] is None
+
+
 def test_failed_cell_is_not_kept_and_no_nop_means_no_answer(monkeypatch):
     h = _harness(monkeypatch, [
         "```python\nbad = L.nope\n```",

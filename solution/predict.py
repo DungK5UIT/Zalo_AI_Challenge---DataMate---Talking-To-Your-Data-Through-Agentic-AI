@@ -30,6 +30,18 @@ def _read_jsonl(path):
 SELECT_ROUTES = {"off": (), "split": ("split vote",), "all": selector.ROUTES}
 
 
+def prior_attempts(run_dir, qid):
+    """P4 (--mix-from): the attempt logs of question qid in a finished run, or None when it has none."""
+    if not run_dir:
+        return None
+    path = os.path.join(run_dir, "logs", qid + ".json")
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as f:
+        lg = json.load(f)
+    return lg.get("attempts") or None
+
+
 def read_ids(spec):
     """Question ids named by --ids: 'file.json' (a list, or a dict of lists: every list), 'file.json:key' (one list
     of that dict), 'file.jsonl' (its id fields) or 'id1,id2'."""
@@ -106,6 +118,16 @@ def main():
     ap.add_argument("--card", action="store_true", help="E1.2: show the shop's data card in the prompt")
     ap.add_argument("--plan", action="store_true",
                     help="E1.4: the code starts with comment lines fixing level / period / filters / unit / type")
+    ap.add_argument("--plan-gate", action="store_true",
+                    help="P1/P2: after the first half of the samples, a hard question (samples disagree / fail / gated, "
+                         "ambiguous wording, raw tables) gets one planner call and the other half is written from the "
+                         "planner's prompt (plangate.py, planner.py; turns --early-stop off)")
+    ap.add_argument("--plan-vote", choices=["table", "pool"], default="table",
+                    help="P3: with --plan-gate, 'table' = two-group decision (unanimous groups win, two different "
+                         "unanimous groups abstain), 'pool' = the ordinary vote over all samples")
+    ap.add_argument("--mix-from", default="",
+                    help="P4: a finished run dir; each question's first-half samples are reused from its logs/<id>.json "
+                         "instead of being generated (with --plan-gate only the planner half costs GPU time)")
     ap.add_argument("--full-log", action="store_true",
                     help="also write <out>/logs/full/<id>.json.gz: every LLM call with its complete prompt and reply, "
                          "every program run with its complete output (fulllog.py)")
@@ -173,7 +195,9 @@ def main():
                                         early_stop=args.early_stop, select_routes=SELECT_ROUTES[args.select],
                                         lone=args.lone, new_rules=new_rules, verify=args.verify,
                                         use_caps=args.caps, use_card=args.card, plan=args.plan,
-                                        zero_unanimous=args.zero_unanimous, trace=trace)
+                                        zero_unanimous=args.zero_unanimous, trace=trace,
+                                        plan_gate=args.plan_gate, plan_vote=args.plan_vote,
+                                        prior=prior_attempts(args.mix_from, q["id"]))
         except Exception as e:  # one broken question (LLM timeout, bad data) must not stop the other answers
             rec = {"id": q["id"], "type": "abstain"}
             log = {"id": q["id"], "final": rec, "error": f"{type(e).__name__}: {e}", "elapsed_s": None}

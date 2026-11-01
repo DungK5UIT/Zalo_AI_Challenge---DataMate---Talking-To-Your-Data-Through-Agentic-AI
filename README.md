@@ -84,7 +84,7 @@ Dữ liệu cuộc thi **không** nằm trong repo (xem `.gitignore`); đặt `t
 
 ## Tiến độ
 
-Cập nhật 01/11/2026 17:20 (chi tiết trong `research.md`, báo cáo đợt trong `work/REPORT_2026-10-30.md`).
+Cập nhật 01/11/2026 23:45 (chi tiết trong `research.md`, báo cáo đợt trong `work/REPORT_2026-10-30.md`).
 
 - [x] Phân tích đề, luật chấm, khác biệt train ↔ public test
 - [x] Loader + parser cho 44 shop train / public test; scorer theo luật chấm
@@ -124,4 +124,11 @@ Cập nhật 01/11/2026 17:20 (chi tiết trong `research.md`, báo cáo đợt 
 - [x] Ghi log đầy đủ (01/11 chiều): `manifest.json` mỗi lượt chạy (commit, model, cờ, phiên bản, máy, giờ; không ghi giá trị key),
       `--full-log` → `logs/full/<id>.json.gz` (prompt + reply đầy đủ, stdout/lỗi đầy đủ, ≈19 MB / 1000 câu), `scripts/backup.py`
       (tar.gz + SHA256SUMS, `--incremental`), adapter s14c chép vào `models/adapters/s14c` + MANIFEST, `scripts/private_check.py` vào git
+- [x] Chưng cất lại học sinh 14B trên Colab G4 (01/11 tối, adapter **s14m**, 2372 chương trình 27B với prompt của code hiện tại, loss 0,038):
+      bộ khó **+0.951** (s14c-based +0.932, +0.019 ± 0.014, control không mất câu), holdout 10 shop chưa thấy **+0.979** (+0.920);
+      public trùng 27B 957/1000 một mình, ghép trên v30 = **v32_s14m_student** trùng 970/1000 (v26/v30 967) ⇒ ước ≈ +0.885, bản ≤15B nên nộp
+- [x] 27B tham chiếu: 2 luật generic từ soi tay + kiểm toán 2.4T (chiếm % tổng đơn = đơn tính hai vế; gợi ý tên hàng gọi khác) chạy lại
+      14 câu public trên Colab A100 ⇒ **v32_ref27b_hints** 1000 trả lời / 0 abstain, trùng v29 998/1000 (2 câu đổi đúng dự kiến), ước +0.929–0.932
+- [x] Soi chương trình học sinh ≠ 27B trên public ⇒ 3 luật generic nữa (hoa hồng thợ × tỉ lệ, 'nhập trừ bán', chính tả 'nheiu'); job Colab
+      chạy lại 11 câu public + 3 câu bộ khó với học sinh s14m (đang chạy)
 - [ ] Docker `predict.sh` với model ≤ 15B: đã viết, chưa build thử (laptop còn 7,5 GB đĩa — cần máy khác ~60 GB trống)

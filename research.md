@@ -921,3 +921,25 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
 - Job `dm-r27` lần 1: G4 hết trần máy, được A100-40GB ⇒ vLLM OOM lúc cấp KV cache (model 27,9 GiB, còn 9 GiB, xin 13 GiB) vì
   colab_e2.sh không có `--kv-cache-dtype fp8 --enforce-eager` như công thức vast. Mở lại cùng máy (model đã cache) với
   VLLM_ARGS thêm `--kv-cache-dtype fp8 --enforce-eager --gpu-memory-utilization 0.90` (22:37 VN).
+- **Kết quả s14m chính thức** (file về 23:04 VN, `runs/s14m_hard|ho|public`, adapter lưu `models/adapters/s14m`, sha256 1fa8eb43…):
+  bộ khó 426 (`hard_report.py` ghép cặp với s14j): **+0.951 vs +0.932** (+0.019 ± 0.014, 10 hơn / 5 kém; hard +0.912 vs +0.876,
+  control +0.995 = +0.995, control đúng→sai 0). Holdout 10 shop chưa thấy (1182 câu, so với s14c_ho code cũ): **+0.979 vs +0.920**
+  (+0.058 ± 0.009, 55 hơn / 3 kém; abstain 5 vs 40, sai 10 vs 27). Public: s14m một mình trùng v29 **957**/1000 (25 abstain, 18 khác);
+  ghép s14m > v30 (abstain lấy v30) = **`submissions/v32_s14m_student.jsonl`**: trùng v29 **970**/1000 (v30 967, v26 967 → +0.883),
+  10 abstain, 19 khác (1 trong 19 là 4,60 đúng theo luật mới) ⇒ ước LB ≈ +0.885 ± 0.005 — public gần như không nhích dù bộ khó và
+  holdout tăng rõ: public có 14 shop dev khác train, phần lớn câu học sinh sai là đọc sai đề/bỏ qua luật shop, không phải lỗi code.
+- **v32_ref27b_hints** (`submissions/`, tham chiếu 27B): pub31 + 14 câu `pub32_ids` (job dm-r27 lần 2, A100-40GB, 16,7′): 1000 trả lời /
+  0 abstain, trùng v29 998/1000 — đúng 2 câu dự kiến (q_3a9665052018 4,60 6/6; q_9ee4a6de0ca1 300.000 5/6, hint tên gần đã trỏ
+  'Giá đỡ điện thoại để bàn'). Ước LB +0.929–0.932. 2.4T không ghép vào bản nộp.
+
+### Soi chương trình học sinh s14m ≠ 27B trên public (01/11 23:10–23:40 VN) → 3 luật generic, job dm-s14n
+- 29 câu khác (19 sai khác + 10 abstain). Nhóm lặp: (1) **hoa hồng thợ** 5 câu dev_012: học sinh cộng tiền phiếu, không nhân
+  'Hoa hồng (%)' của danh sách thợ (profile có ghi) — train KHÔNG có câu hoa hồng nào nên chưa từng được chưng cất; (2) **'nhập trừ bán'**
+  (croissant 121 = chỉ số bán; Biosubtyl abstain) — train có 4 câu cùng dạng, nhãn khớp "N không huỷ − L.counts, đơn vị gốc";
+  (3) "bao nheiu ly" lỗi chính tả 'nheiu' không khớp regex luật đếm theo đơn vị → cộng mọi dòng (6616 vs 5868 'ly');
+  (4) còn lại là năng lực (bỏ qua hint lợi ròng/voucher, đọc 'lai gop' thành trả góp, "Zalo với sàn" trả 1 số thay vì list, code lỗi
+  pd.concat kỳ, 'tền' đọc thành đơn vị) — không sửa bằng luật được.
+- Thêm vào `hints.py` (+3 test, 245 xanh): hoa hồng = tiền phiếu tính × % thợ / 100 (bảng = tiền đó mỗi người; 'ai cao nhất' theo tiền);
+  'nhập trừ bán' = N (không huỷ) − L.counts theo đơn vị gốc, có thể âm; luật đơn vị nhận 'nheiu/bnhieu'. Câu bị đổi prompt: public 11
+  (`work/rerun_33_ids.json`: hoa hồng 5, nhập trừ bán 5, đơn vị 1), train 4 (bộ khó 3, `rerun_33_hard_ids.json`). 27B đã trả lời đúng
+  công thức ở các câu này (không chạy lại 27B). Job `dm-s14n` (`_stage_s14m`: code ea9659f + adapter s14m gộp): chạy lại 11 + 3 câu.

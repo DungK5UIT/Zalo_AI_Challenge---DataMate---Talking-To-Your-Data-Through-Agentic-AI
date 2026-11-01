@@ -850,3 +850,28 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
 - Box tắt ~08:10 UTC (15:10 VN, đúng 6 h sau khi thuê). `runs/t31_train`: **366 câu train** có trace 27B code mới (6 mẫu/câu, 36 câu/shop,
   không trùng bộ khó) đã về máy — cộng với t38_0/t38_1 (code cũ) + 3 run bộ khó làm dữ liệu cho lần chưng cất sau trên box 80 GB.
 
+### Ghi log đầy đủ + sao lưu (01/11 16:30–17:20 VN, work/PROMPT_LOGGING.md) — không đổi đáp án của pipeline
+- **Adapter s14c** (trọng số v22…v26/v30, bản ≤15B tốt nhất) tìm thấy 3 bản giống nhau (`../_stage_tr/runs/sft_s14c/adapter`,
+  `../_stage_s14/adapter`, `../_stage_v/adapter`): adapter_model.safetensors 513.877.864 byte, sha256 `941a344c…edee`,
+  adapter_config.json sha256 `b5fa38a9…43ec`. Chép vào `models/adapters/s14c/` (+ train.log, data_counts.txt, SHA256SUMS; git-ignore)
+  và ghi `models/adapters/MANIFEST.md` (train 30/10 Colab "G4" ≈95 GiB, Qwen/Qwen3-14B, LoRA r32/α64, 1 epoch, 1749 ví dụ t38_0+t38_1).
+- **manifest.json mỗi lượt chạy** (daa7ba6, `datamate/manifest.py`): git commit/branch/dirty + file dirty (trong Docker đọc
+  `BUILD_INFO.json` do Dockerfile ghi), argv, biến DATAMATE_* (tên chứa KEY/TOKEN/SECRET chỉ ghi "set"), model (`/v1/models`,
+  sha256 adapter nếu `DATAMATE_ADAPTER`), phiên bản python/pandas/numpy/vllm/openai, hostname + GPU, split + số câu + `--ids` +
+  sha256 rulebook/questions, giờ bắt đầu/kết thúc UTC+VN, số câu xong, phút; chạy lại nối `resumes`. 4 test (không chứa key).
+- **Log đầy đủ** (d7bb882, `--full-log`, bật sẵn trong predict.sh / colab_e2.sh / colab_eval.sh / api_eval.py):
+  `<run>/logs/full/<id>.json.gz` = mọi lượt gọi LLM (prompt đầy đủ — lưu MỘT lần mỗi câu, các mẫu tham chiếu qua sha256 — reply,
+  seed, temperature, max_tokens, finish_reason, usage) + mọi lần chạy code (stdout/lỗi đầy đủ) + prompt/reply bộ chọn. Log chính
+  `logs/q_*.json` giữ nguyên, thêm `prompt_sha256` mỗi mẫu. Ước trên 20 câu public (prompt thật + code/stdout của pub31):
+  **19 KB/câu ≈ 19 MB / 1000 câu** (gzip 6) — dưới ngưỡng 300 MB nên không cần cắt gì thêm. Trong Docker: `/result/logs/full/`.
+- **Sao lưu** (96c118e, `scripts/backup.py`): tar.gz của runs/ (bỏ __pycache__), submissions/, work/ (bỏ work/cache*), models/adapters/
+  → `backup/2026-11-01/` = runs 237,9 MB + submissions 0,8 MB + work 22,6 MB + models_adapters 473,4 MB = **734,7 MB** + SHA256SUMS
+  (1′52″). `--incremental` chỉ nén run có chữ ký (số file, byte, mtime) đổi so với `backup/last.json`. Đích đẩy lên: máy không có
+  thư mục Google Drive, chưa đăng nhập Hugging Face (`hf auth whoami`: Not logged in), có OneDrive (`~/OneDrive`) — chờ user chọn.
+- **Dữ liệu thiếu** (run được nhắc trong research.md nhưng không có bản local, kiểm cả `../_stage_*/runs`): `t29_train` (trace train
+  27B code mới trên box vast 3 — mất cùng box; lần chưng cất sau dùng `t31_train` 366 câu + t38_0/t38_1 + 3 run bộ khó, hoặc sinh
+  lại ~1000 câu ≈ 4,5 h 27B), `q38f` (27B + 3 sửa, public — đã bị q38g/pub2x thay), `s14b` (chết khi chạy public, adapter mất — s14c
+  thay), `e4_coder14b_awq` / `e4_qwen3_14b_awq` (150 câu train, Colab L4 đầu tiên), `e9_rx`, `p5` (public 14B dừng giữa chừng).
+  Không cần chạy lại cái nào; chỉ `t29_train` là dữ liệu chưng cất và đã có thay thế.
+- `private_check.py` vào git (kèm test `key()` / `expected_scores()`); `.gitignore`: `work/*` với ngoại lệ `*.md`, `*_ids.json`,
+  `shop_groups.json` (hardset_v1.jsonl có câu hỏi + đáp án train ⇒ không commit).

@@ -1,0 +1,19 @@
+{
+ "note": "Chỉ dùng cho công cụ đánh giá (scripts/private_check.py), KHÔNG được solution đọc (Rule 4). new_type = ngành không có trong train (rules.md: private còn thêm ngành mới). layout = khuôn README dòng đầu; new_layout = khuôn không có ở train.",
+ "public": {
+  "dev_001": {"type": "đã có ở train", "layout": "phần mềm · sổ chi tiết", "new_type": false, "new_layout": false},
+  "dev_002": {"type": "đã có ở train", "layout": "phần mềm · đơn mỗi dòng 1 SP", "new_type": false, "new_layout": false},
+  "dev_003": {"type": "đã có ở train", "layout": "nhiều nguồn (4)", "new_type": false, "new_layout": false},
+  "dev_004": {"type": "VLXD", "layout": "sổ ghi tay mỗi tháng 1 sheet", "new_type": false, "new_layout": false},
+  "dev_005": {"type": "nhà thuốc", "layout": "phần mềm · xuất theo tháng", "new_type": false, "new_layout": false},
+  "dev_006": {"type": "nhà thuốc", "layout": "POS sqlite", "new_type": false, "new_layout": false},
+  "dev_007": {"type": "đã có ở train", "layout": "phần mềm · 3 danh sách", "new_type": false, "new_layout": true},
+  "dev_008": {"type": "đã có ở train", "layout": "phần mềm · 3 danh sách", "new_type": false, "new_layout": true},
+  "dev_009": {"type": "đã có ở train", "layout": "CSV hoá đơn không chi tiết", "new_type": false, "new_layout": false},
+  "dev_010": {"type": "đã có ở train", "layout": "nhiều file nối mã", "new_type": false, "new_layout": false},
+  "dev_011": {"type": "điện thoại", "layout": "sổ tự ghi + sheet Ghi tắt", "new_type": true, "new_layout": true},
+  "dev_012": {"type": "sửa xe", "layout": "sổ sửa xe mỗi tháng 1 sheet", "new_type": true, "new_layout": true},
+  "dev_013": {"type": "mẹ và bé", "layout": "sổ Excel header gộp 2 dòng", "new_type": true, "new_layout": true},
+  "dev_014": {"type": "điện thoại", "layout": "nhiều sổ tự ghi", "new_type": true, "new_layout": true}
+ }
+}

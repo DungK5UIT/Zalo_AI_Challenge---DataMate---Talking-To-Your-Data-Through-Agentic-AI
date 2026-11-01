@@ -10,8 +10,12 @@ Data.txt
 Rules.txt
 Submission.txt
 
-# Caches, run outputs, submissions
-work/
+# Caches, run outputs, submissions (work/: only the docs and the id lists of the measurement sets are tracked;
+# work/hardset_v1.jsonl holds train questions + answers and stays out)
+work/*
+!work/*.md
+!work/*_ids.json
+!work/shop_groups.json
 runs/
 result/
 submissions/

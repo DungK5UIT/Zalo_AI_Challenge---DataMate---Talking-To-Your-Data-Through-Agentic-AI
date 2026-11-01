@@ -8,7 +8,7 @@ from collections import Counter
 
 from openai import OpenAI
 
-from . import entities, executor, fulllog, hints, plangate, planner, prompt, unrecorded, verify as V
+from . import entities, executor, fulllog, harness, hints, plangate, planner, prompt, unrecorded, verify as V
 from .helpers import unaccent
 from .score import norm_str
 
@@ -316,7 +316,7 @@ def messages(q, biz, rulebook, new_rules="", use_card=False, plan=False):
 def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_votes=1, temperature=0.7,
            early_stop=False, select_routes=(), lone=False, new_rules="", verify=False, use_caps=False,
            use_card=False, plan=False, zero_unanimous=False, trace=None, plan_gate=False, plan_vote="table",
-           prior=None):
+           prior=None, hard_branch="planner"):
     """Return (submission_record, log_dict). `biz` has pickle path, readme and profile text.
 
     Sample 0 is greedy, the others are seeded samples at `temperature`. The most common answer wins; it is
@@ -345,6 +345,9 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
     "pool" = the ordinary vote over all samples.
     prior (P4): attempt logs of a finished run of the same question; its samples with seed < samples/2 are
     reused instead of being generated again (only the planner samples cost GPU time).
+    hard_branch (H3): what the second half of a gated question runs: "planner" (samples from the planner's
+    prompt), "harness" (harness.py tool runs, one per sample), "both" (harness runs that also get the planner's
+    frame). The two-group vote compares that half with the first half.
     """
     early_stop = early_stop and not select_routes and not lone and not plan_gate
     if trace is not None:
@@ -362,6 +365,8 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
     cands, zeros, group = [], [], []
     n_first = samples // 2 if plan_gate else samples  # samples before the gate (0-2 of 6)
     pmsgs = None  # the planner's prompt, once the gate fired and the planner answered
+    hard = False  # the second half runs the hard branch (its samples form the second vote group)
+    use_harness = hard_branch in ("harness", "both")
     prior_by = {}
     for a in prior or []:
         prior_by.setdefault(a.get("seed"), []).append(a)
@@ -370,19 +375,28 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
             reasons = plangate.reasons(plangate.sample_records(log["attempts"], q["question"], range(n_first)),
                                        q["question"], raw_tables=not biz.get("semantic"))
             if reasons:
-                if trace is not None:
-                    trace.stage = "plan"
-                try:
-                    pmsgs, plog = planner.plan(llm, msgs)
-                except Exception as e:  # server error: the remaining samples use the ordinary prompt
-                    pmsgs, plog = None, {"error": f"{type(e).__name__}: {e}"}
-                log["plan"] = {"reasons": reasons, **plog}
+                plog = {}
+                if hard_branch in ("planner", "both"):
+                    if trace is not None:
+                        trace.stage = "plan"
+                    try:
+                        pmsgs, plog = planner.plan(llm, msgs)
+                    except Exception as e:  # server error: the remaining samples use the ordinary prompt
+                        pmsgs, plog = None, {"error": f"{type(e).__name__}: {e}"}
+                hard = use_harness or pmsgs is not None
+                log["plan"] = {"reasons": reasons, "branch": hard_branch if hard else "none", **plog}
             else:
                 log["plan"] = {"reasons": []}
         if trace is not None:
             trace.stage = f"sample {k}"
         if k < n_first and prior_by.get(k):
             rec, why, logs = _from_prior(prior_by[k], q["question"])
+        elif hard and use_harness:
+            h = harness.Harness(llm, pmsgs or msgs, biz, calendar_path, q["as_of_date"], q["question"], rulebook,
+                                seed=k, temperature=temperature, trace=trace)
+            rec, logs = h.run()
+            rec = month_answer(rec, q["question"])
+            why = suspicious(rec, q["question"]) if rec is not None else None
         else:
             rec, logs = _attempt(llm, pmsgs or msgs, biz, calendar_path, q["as_of_date"],
                                  0.0 if k == 0 else temperature, k, max_repairs, q["question"], trace)
@@ -411,7 +425,7 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
     log["candidates"] = cands
     rec = None
     conflict = False
-    if pmsgs is not None and plan_vote == "table":
+    if hard and plan_vote == "table":
         verdict, rec = two_group_vote([c for c, g in zip(cands, group) if not g],
                                       [c for c, g in zip(cands, group) if g], n_first, samples - n_first)
         log["plan_vote"] = verdict

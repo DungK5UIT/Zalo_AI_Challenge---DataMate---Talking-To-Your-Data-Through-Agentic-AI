@@ -289,10 +289,21 @@ _TOPICS = [
     (r"thanh vien moi|dang ky moi|khach moi dang ky",
      "New members of a month: customers in the customer list whose registration date is in that month, "
      "bought or not (raw customer table in T)."),
+    (r"\b(hoa|hue) hong\b",
+     "Commission (hoa hồng / huê hồng) of a mechanic or staff member = the amount of the counted slips (R.amount, "
+     "R.counts) or counted orders they did in the period × their commission % from the staff list shown in the "
+     "profile / 100 - never the amount alone. A commission table lists that money per person (one row each, "
+     "highest first when asked); 'ai hoa hồng cao nhất' ranks by that money, not by the rate, unless the question "
+     "asks for the rate itself ('tỉ lệ / % hoa hồng'). Names in the slips may be short forms of the staff list "
+     "names ('A.Phúc' = 'Đoàn Bảo Phúc'): map by H.name_key / the last word of the full name."),
+    (r"\bnhap\b.{0,25}\btru\b.{0,20}\bban\b",
+     "'nhập trừ bán' / 'số nhập trừ số bán' / 'chênh lệch nhập trừ bán' of a product in a period = purchases of "
+     "the period (N, not cancelled, qty_base) MINUS counted sales of the period (L.counts, qty_base), in base units "
+     "(or the unit asked, via H.unit_factor) - one number, negative when more was sold than bought; not the sales alone."),
     (r"\bca (sang|chieu)\b",
      "Shift: H.shift_mask(O.ts, 'morning') = 06:00-13:59, 'afternoon' = 14:00-21:59, by order time; revenue of "
      "a shift = counted orders of the period in that shift."),
-    (r"\b(may|bao nhieu|bn|bnhiu|nhieu|nhiu|tong cong|tong so)\s+(ly|lon|chai|hop|goi|bich|bao|vien|vi|tuyp|thung|"
+    (r"\b(may|bao nhieu|bao nheiu|bn|bnhiu|bnhieu|nhieu|nheiu|nhiu|tong cong|tong so)\s+(ly|lon|chai|hop|goi|bich|bao|vien|vi|tuyp|thung|"
      r"cay|kg|tam|bo|cai|chiec|may)\b(?!\s*(nhieu|nhiu|nheiu)\b)",  # not "tổng cộng bao nhiêu"
      "Counting in a unit word ('mấy ly', 'bao nhiêu lon'): sum qty_base only over lines whose base_unit (or unit "
      "when there is no base_unit) is that unit; goods sold in other units (toppings in 'phần', cakes in 'cái') "

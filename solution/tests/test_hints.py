@@ -181,6 +181,26 @@ def test_share_of_orders_hint_uses_counted_orders_except_for_the_cancellation_ra
 
 
 
+def test_commission_hint_multiplies_the_slip_amount_by_the_staff_rate():
+    t = hints.hint_text("Tháng 8/2025 thợ Đoàn Bảo Phúc lãnh bao nhiêu tiền huê hồng?")
+    assert "commission %" in t and "never the amount alone" in t
+    assert "commission %" in hints.hint_text("Th2/2026 thợ mô hoa hồng cao nhất?")
+    assert "commission %" not in hints.hint_text("Th3/2026 thợ mô làm nhiều lựơt xe nhất?")
+
+
+def test_purchases_minus_sales_hint():
+    for q in ("nhờ xíu nha, trog th3/2026 shop mik banh croissant nhập zìa tru so ban ra thi dc bnhiu cai luôn đi e",
+              "Chênh lệch nhập trừ bán của Smecta hộp 30 gói trong tháng 4 năm 2026 là bao nhiêu gói?",
+              "Biosubtyl-II hộp 25 gói T11/2025: tổng gói nhập trừ tổng gói bán?"):
+        assert "MINUS counted sales" in hints.hint_text(q), q
+    assert "MINUS counted sales" not in hints.hint_text("Tháng 3/2026 nhập hàng hết bao nhiêu tiền?")
+
+
+def test_unit_count_hint_accepts_the_nheiu_misspelling():
+    assert "Counting in a unit word" in hints.hint_text("30 ngay gan nhat quan ban duoc tat ca bao nheiu ly?")
+    assert "Counting in a unit word" in hints.hint_text("thang nay ban dc bnhieu chai?")
+
+
 def test_expiry_list_code_map_and_days_before_tet():
     t = hints.hint_text("Kể giúp các sp còn lô tồn hết hạn trong 90 ngày tới.")
     assert "L.drop_duplicates('product_key').set_index('product_key').product_code" in t

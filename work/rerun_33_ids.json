@@ -1,0 +1,19 @@
+{
+ "commission": [
+  "q_027f5441831d",
+  "q_1c0046277ff9",
+  "q_20b7bbf203c7",
+  "q_3da612131082",
+  "q_c69505022fd3"
+ ],
+ "purchases_minus_sales": [
+  "q_60022421ae73",
+  "q_b4171cc74531",
+  "q_c788ebe0ce0b",
+  "q_ce8675d1ef06",
+  "q_d770b2c75598"
+ ],
+ "unit_typo": [
+  "q_ce16270f4c20"
+ ]
+}

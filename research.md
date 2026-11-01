@@ -946,3 +946,13 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
   công thức ở các câu này (không chạy lại 27B). Job `dm-s14n` (`_stage_s14m`: code ea9659f + adapter s14m gộp): chạy lại 11 + 3 câu.
 
 ### Điểm LB 01/11 ~23:55: v32_ref27b_hints **+0.932** (ước +0.929–0.932), v32_s14m_student **+0.888** (ước +0.885 ± 0.005) — cả hai khớp ước tính; bản ≤15B tốt nhất tới nay (+0.883 → +0.888), tham chiếu 27B +0.929 → +0.932.
+- **Kết quả dm-s14n** (23:17–23:31, 13,9′ G4): 11 câu public: 6 câu đổi và đều trùng 27B (ly 5868, hoa hồng 8.421.700, croissant 23,
+  thợ hoa hồng cao nhất 'Hà Loan Đạt', 2 bảng hoa hồng cùng số với 27B), 3 câu giữ nguyên (đã trùng), 2 abstain còn abstain
+  (Biosubtyl 2/6, bảng hoa hồng th11 1/6). 3 câu bộ khó: −28 / 41 / 10 đúng nhãn (6/6, 6/6, 5/6).
+  ⇒ **`submissions/v33_s14m_student.jsonl`** = s14n_pub > s14m_public > v30: 991 trả lời / 9 abstain, trùng v32_ref27b **977**/1000
+  (v32 học sinh 971 → LB +0.888) ⇒ ước **+0.893 ± 0.004**. Không chạy lại 27B (đã đúng công thức ở 11 câu).
+- Bỏ ý thí nghiệm 12 mẫu cho câu abstain: s14m trên bộ khó chỉ còn 3 abstain + 5 câu phiếu ≤ 3 ⇒ không đo được; public 10 abstain
+  lợi tối đa ~+0.003 mà không có thước — không đáng tốn job.
+- **Job qua đêm `dm-s14o`** (`_stage_tr3`, code ea9659f, G4, 23:35 VN →): chưng cất lại với **2 chương trình/câu** (PER_Q=2, dữ liệu
+  ≈ gấp đôi s14m, cùng 5 teacher run, 1 epoch, prompt hiện tại có 3 luật mới) + eval hard/public/ho. Giả thuyết: nhiều chương trình
+  đúng khác nhau cho cùng câu → học sinh bền hơn khi bỏ phiếu (ít 2-2, ít code lỗi). Thước: holdout 1182 + trùng 27B public.

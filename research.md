@@ -875,3 +875,17 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
   Không cần chạy lại cái nào; chỉ `t29_train` là dữ liệu chưng cất và đã có thay thế.
 - `private_check.py` vào git (kèm test `key()` / `expected_scores()`); `.gitignore`: `work/*` với ngoại lệ `*.md`, `*_ids.json`,
   `shop_groups.json` (hardset_v1.jsonl có câu hỏi + đáp án train ⇒ không commit).
+
+### Soi tay 41 câu public kém chắc của pub31 (01/11 17:20–17:50 VN) — v29 đúng cả 11 câu soi được, 1 sửa helper
+- Ứng viên: phiếu dẫn đầu ≤ 4/6, qua bộ chọn, hoặc abstain: 41 câu; 25 là "unanswerable" theo lớp luật (đã rà trước), 5 đã soi trong
+  các đợt trước, còn **11 câu** soi bằng probe tất định trên bảng chuẩn (`work/cache`, chạy qua executor): hoa hồng T2/2026 dev_012
+  (Hà Loan Đạt 933.760.000 > Đàm Lan An 826.089.000, mọi biến thể counts/warranty/paid như nhau), lượt xe thứ Ba T8/2026 = 14 và thứ Tư
+  T3/2026 = 13,5, ly size M = 2583 / size L = 1350 (4043 = mọi size), bỉm size M 5/2026 = 153 bịch (7 dòng bán theo thùng đã quy đổi;
+  182 = cộng cả bình sữa "size M"), bảo hành/máy bán Q3/2026 = 59/451 = 13,08 % (13,92 % đếm dòng thay vì qty), máy cũ 8/2025 = 59,
+  Galaxy A56 06/2026 = 6, Tiffy nhập 6/2025 = 15 hộp × 100 = 1500 viên, doanh thu T4/5/6-2026 dev_003 = goods_total, nợ quá 7 ngày
+  tới 9/6/2025 = 704.836 (19 đơn, "hơn 7 ngày" = tuổi > 7; 853.503 nếu tính cả đơn đúng 7 ngày), hết hàng cuối 01/06/2025 = 2
+  (mẫu ra 1 đã truyền `H.day(d)[1]` = 02/06). ⇒ Các câu sai còn lại của v29 nằm trong nhóm 6/6 phiếu đồng ý — không tìm được bằng
+  độ chắc của model; cần nhãn hoặc model khác (kiểm toán 2.4T 164 câu dev_012–014 ≈ $1,1, chờ duyệt).
+- Sửa helper (generic, 1 test): `H.stock_at`/`stock_all` nhận một khoảng thì lấy NGÀY CUỐI (`_balance_day`, như `debt_at`) thay vì
+  ngày đầu — `H.up_to("2025-06-01")` trước đây cho tồn kho cuối năm 1900 (= 0). Log hiện tại chưa có mẫu nào gọi như thế
+  (5 lần `H.today(AS_OF)` là khoảng một ngày nên không đổi); không đổi đáp án nào của v29.

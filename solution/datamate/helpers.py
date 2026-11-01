@@ -673,8 +673,8 @@ def stock_at(L, N, product_key, day, K=None):
     received after the day plus quantities sold after it) or a ledger (ts column, qty_base = balance after
     each movement: the last row up to the end of the day). Without K: purchases received up to the day (slip
     date, cancelled slips left out) minus quantities sold up to it (orders that count: not cancelled, not
-    returned)."""
-    end = _ts(day).normalize() + DAY
+    returned). A Period means its LAST day (H.up_to("2025-06-01") -> stock at the end of 01/06), as in debt_at."""
+    end = _balance_day(day) + DAY
     product_key = product_key_of(product_key, L, N, K)
     if K is not None and "product_key" in K and (K["product_key"] == product_key).any():
         rows = K[K["product_key"] == product_key]

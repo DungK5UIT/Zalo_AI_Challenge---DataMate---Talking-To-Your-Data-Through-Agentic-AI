@@ -36,6 +36,14 @@ def test_stock_at_from_purchases_minus_sales():
     assert H.stock_at(L, N, "p1", "2025-06-10") == 10.0 - 2.0
 
 
+def test_stock_at_takes_the_last_day_of_a_period_like_debt_at():
+    L, N = _tables()
+    assert H.stock_at(L, N, "p1", H.day("2025-06-10")) == 10.0 - 2.0  # a one-day Period: that day
+    assert H.stock_at(L, N, "p1", H.up_to("2025-06-10")) == 10.0 - 2.0  # not the 1900 start of H.up_to
+    assert H.stock_at(L, N, "p1", H.month(2025, 6)) == 10.0 + 5.0 - 2.0 - 3.0  # end of June, not end of 01/06
+    assert H.stock_all(L, N, H.up_to("2025-06-10")).stock.tolist() == [8.0]
+
+
 def test_stock_at_from_the_report_adjusts_for_later_movements():
     L, N = _tables()
     K = pd.DataFrame({"product_key": ["p1"], "qty_base": [10.0]})  # stock at the end of the last data day

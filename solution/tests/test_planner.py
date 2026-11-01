@@ -115,3 +115,16 @@ def test_prior_attempts_replace_the_first_half(monkeypatch):
     assert llm.calls == [("plan", 0), ("planned", 3), ("planned", 4), ("planned", 5)]
     assert [a.get("reused") for a in log["attempts"][:4]] == [True] * 4 and len(log["attempts"]) == 7
     assert log["plan"]["reasons"] == ["disagree"] and log["plan_vote"] == "b" and rec["answer"] == 5
+
+
+def test_branch_samples_decide_alone(monkeypatch):
+    """H5: a gated question is re-sampled 4 times on the planner branch and those samples alone vote."""
+    llm = FakeLLM({0: num(5), 1: num(7), 2: num(5)}, {3: num(9), 4: num(9), 5: num(9), 6: num(1)})
+    rec, log = _run(llm, monkeypatch, branch_samples=4)
+    assert llm.calls[3] == ("plan", 0) and llm.calls[4:] == [("planned", k) for k in (3, 4, 5, 6)]
+    assert rec["answer"] == 9 and log["votes"] == [3, 4] and log["branch_only"] == 4 and "plan_vote" not in log
+    assert len(log["attempts"]) == 7 and log["candidates"] == [{"type": "number", "answer": v} for v in (9, 9, 9, 1)]
+    # an easy question keeps its ordinary samples and never reaches the branch
+    llm = FakeLLM({k: num(5) for k in range(6)})
+    rec, log = _run(llm, monkeypatch, branch_samples=4)
+    assert rec["answer"] == 5 and log["votes"] == [3, 6] and len(log["attempts"]) == 3 and "branch_only" not in log

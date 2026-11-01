@@ -128,6 +128,9 @@ def main():
     ap.add_argument("--hard-branch", choices=["planner", "harness", "both"], default="planner",
                     help="H3: with --plan-gate, what a gated question's second half runs: the planner's prompt, "
                          "harness.py tool runs, or harness runs that also get the planner's frame")
+    ap.add_argument("--branch-samples", type=int, default=0,
+                    help="H5: with --plan-gate, a gated question is re-sampled this many times on the hard branch and "
+                         "decided by those samples alone (the first half only serves the gate)")
     ap.add_argument("--mix-from", default="",
                     help="P4: a finished run dir; each question's first-half samples are reused from its logs/<id>.json "
                          "instead of being generated (with --plan-gate only the planner half costs GPU time)")
@@ -201,7 +204,7 @@ def main():
                                         zero_unanimous=args.zero_unanimous, trace=trace,
                                         plan_gate=args.plan_gate, plan_vote=args.plan_vote,
                                         prior=prior_attempts(args.mix_from, q["id"]),
-                                        hard_branch=args.hard_branch)
+                                        hard_branch=args.hard_branch, branch_samples=args.branch_samples)
         except Exception as e:  # one broken question (LLM timeout, bad data) must not stop the other answers
             rec = {"id": q["id"], "type": "abstain"}
             log = {"id": q["id"], "final": rec, "error": f"{type(e).__name__}: {e}", "elapsed_s": None}

@@ -329,6 +329,11 @@ _TOPICS = [
     (r"\b(so|sl|so luong) (don|dh|don hang)\b.{0,60}(%|phan tram|cao hon|thap hon|nhieu hon|it hon|hon|tang|giam|so voi|gap)",
      "'số đơn' in a comparison or % question is still the NUMBER of counted orders (len of the O rows that count in "
      "each period / shift / group), never their revenue: compare the two counts."),
+    (r"^(?!.*huy).*(chiem.{0,30}(%|phan tram)[^?]{0,25}(tong|so|tong so) don|"
+     r"(%|phan tram|ti le|ty le)[^?]{0,25}(tren |trong )?(tong|tong so) don)",
+     "Share of orders ('chiếm ... % tổng đơn', '% trên tổng số đơn'): numerator and denominator are both COUNTED "
+     "orders (O.counts: not cancelled, not returned - the rulebook's 'số đơn'); only the cancellation rate "
+     "('tỉ lệ huỷ') is taken over every order placed."),
     (r"cao diem|khung gio|gio nao", "Peak hour: the whole hour (h:00 to before h+1:00) of the order time with "
      "the most counted orders; answer the starting hour h as type number."),
     (r"(nha cung cap|ncc) (chinh|uy tin|dang tin cay|tin cay)", "Main supplier: the most non-cancelled purchase slips (distinct "

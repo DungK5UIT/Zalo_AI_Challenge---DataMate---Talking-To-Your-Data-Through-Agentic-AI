@@ -889,3 +889,13 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
 - Sửa helper (generic, 1 test): `H.stock_at`/`stock_all` nhận một khoảng thì lấy NGÀY CUỐI (`_balance_day`, như `debt_at`) thay vì
   ngày đầu — `H.up_to("2025-06-01")` trước đây cho tồn kho cuối năm 1900 (= 0). Log hiện tại chưa có mẫu nào gọi như thế
   (5 lần `H.today(AS_OF)` là khoảng một ngày nên không đổi); không đổi đáp án nào của v29.
+
+### M2 lần ba — 2.4T trên 146 câu dev_012–014 còn thiếu (01/11 18:10–18:25 VN, $1,05, `runs/api_q24t_pub2`, user duyệt)
+- `api_eval.py --reasoning low --max-tokens 4000`, 149 lượt gọi, $1,0463 (trần $1,5). So với v29 (`api_diff.py`): **trùng 145/146**, khác 1:
+  dev_014 q_3a9665052018 "Đơn có thu lại máy cũ 4-2026 chiếm mấy % tổng đơn?" — 2.4T **4,60** = 18/391 (đơn tính, `O.counts`), v29 4,58 = 18/393
+  (gộp 2 đơn trả hàng, 6/6 mẫu 27B không lọc counts). Rulebook "Số đơn: chỉ tính đơn không huỷ, không trả" ⇒ **2.4T đúng, v29 sai**
+  (máy chấm so % làm tròn 2 chữ số nên 4,58 ≠ 4,60). Gộp hai lượt 2.4T: trùng 27B **974/976** câu trả lời.
+- Sửa generic (hint + test): dạng "chiếm … % tổng đơn" / "% trên tổng số đơn" ⇒ tử và mẫu đều là đơn tính (O.counts), trừ "tỉ lệ huỷ"
+  (mọi trạng thái, rulebook). Trên public chỉ câu này thuộc dạng đó mà 27B bỏ counts (9 câu "% khách mua ≥ N đơn" đều đã dùng counts);
+  train không có câu cùng dạng có nhãn. Câu cần chạy lại ở phiên GPU tới: `work/rerun_32_ids.json` (đáp án 2.4T chỉ để chẩn đoán,
+  không ghép vào bản nộp).

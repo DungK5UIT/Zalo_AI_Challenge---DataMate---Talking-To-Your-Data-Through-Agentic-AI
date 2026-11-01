@@ -171,6 +171,14 @@ def test_order_count_comparison_stays_a_count():
     assert "NUMBER of counted orders" not in hints.hint_text("so don bi huy trong thang 5 nam 2025 la bao nhieu")
 
 
+def test_share_of_orders_hint_uses_counted_orders_except_for_the_cancellation_rate():
+    assert "COUNTED" in hints.hint_text("Đơn có thu lại máy cũ 4-2026 chiếm mấy % tổng đơn?")
+    assert "COUNTED" in hints.hint_text("Tỉ lệ đơn ship trên tổng số đơn tháng 3/2026 là bao nhiêu %?")
+    assert "COUNTED" not in hints.hint_text("xem giups tỉ lệ huyr đơn tháng này là nhiêu %")
+    assert "COUNTED" not in hints.hint_text("tỉ lệ huỷ đơn trên tổng đơn tháng 5/2025 là bao nhiêu %")
+    assert "COUNTED" not in hints.hint_text("Khách có mua hồi th6/2025, bao nhiêu % mua ít nhất 4 đơn z?")
+
+
 
 
 def test_expiry_list_code_map_and_days_before_tet():

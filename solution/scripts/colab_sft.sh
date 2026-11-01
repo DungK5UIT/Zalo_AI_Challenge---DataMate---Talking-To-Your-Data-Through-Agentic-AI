@@ -3,7 +3,8 @@
 # student, then run the merged student on the held-out shops and on the public test with colab_e2.sh.
 #   TEACHER="../teacher/t38_0 ../teacher/t38_1" STUDENT=Qwen/Qwen3-14B OUT_TAG=s14 bash solution/scripts/colab_sft.sh
 # HOLDOUT: shops kept out of training and answered after it (the 10 pre-registered held-out shops by default).
-# SFT_ARGS: extra sft_train.py arguments. EVAL: "ho public" (default), "ho" or "public".
+# SFT_ARGS: extra sft_train.py arguments. EVAL: "hard ho public" (default) or any subset; the evals use the
+# submission configuration (6 samples @ 3 votes, split-vote selector, lone, caps, zero-unanimous).
 set -u
 cd "$(dirname "$0")/../.."
 ROOT=$(pwd)
@@ -41,5 +42,5 @@ for e in ${EVAL:-hard ho public}; do
     public) split=../public_test/public_test ;;
   esac
   MODEL=/tmp/student GEN_SPLIT=$split GEN_OUT="../runs/${OUT_TAG}_$e" \
-      GEN_ARGS="--min-votes 3 --select split --lone $extra" bash solution/scripts/colab_e2.sh
+      GEN_ARGS="--min-votes 3 --select split --lone --caps --zero-unanimous $extra" bash solution/scripts/colab_e2.sh
 done

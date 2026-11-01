@@ -969,3 +969,49 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
   ⇒ ước **+0.897 ± 0.004** — **NÊN NỘP** (bản ≤15B).
 - Còn lại 12 câu khác 27B + 7 abstain: đều là năng lực (bỏ qua hint lợi ròng/voucher/đứt hàng, đọc 'lai gop' thành trả góp, list 2 kênh
   trả 1 số, 'Th nay' nhập nhằng, 'vá ruột', bảo hành/máy bán, tiền bán máy) — hết đòn bẩy luật; chờ s14o.
+
+### Phiên B tối 02/11 — V1 IR đọc từ code, V2 bảng kiểm, V3 bỏ phiếu theo IR (nhánh `v3-B`, worktree `../zac2-v3B`, CPU, chỉ log có sẵn)
+- **V1 `datamate/ir.py`** (1eac488): `ast` trên code (không chạy) → {tables, raw_tables, periods (H.* đã thay tên biến cục bộ,
+  vd `H.before(H.next_n_days(30, pd.Timestamp('2026-08-02')))`), filters (bảng, cột, op, giá trị, phủ định), aggs (op, bảng, cột),
+  group_by, sort, head, unit (qty/qty_base, quy đổi, lọc đơn vị), answer_type}; `ir.key()` gom hai chương trình cùng phép tính
+  khác tên biến. `scripts/ir_report.py` trên s14m_ho + s14m_hard + s14m_public: **15 658 / 15 676 chương trình (99,9 %)** có IR,
+  18 còn lại là lỗi cú pháp hoặc không đọc bảng nào; không crash. 20 ví dụ soi tay khớp đúng code.
+- **V2 `verify.ir_check`** (dea1f66, một bảng `IR_RULES` 7 họ: phủ định, đếm theo đơn vị, đơn vị đóng gói (thùng/hộp…), đếm
+  đơn/khách, tiền, kỳ = hàm H của gợi ý thời gian, xếp hạng). Đo bằng `scripts/ir_check_eval.py` trên **9 159 mẫu hợp lệ** có nhãn
+  (s14m_ho + s14m_hard; 194 mẫu sai = 2,1 %), sau khi sửa các báo nhầm có nghĩa chung ("tổng cộng **bao** nhiêu" không phải đơn vị
+  bao, "mấy đơn **có doanh thu** ≥ X" là điều kiện, "ít nhất 3 đơn" là ngưỡng, "mấy xe 4m3" là đơn vị, "đến hết hôm nay" là điểm
+  cuối của kỳ khác):
+
+  | quy tắc | bị cờ | sai | precision | recall | quyết định |
+  |---|---|---|---|---|---|
+  | phủ định | 14 | 1 | 0,071 | 0,005 | bỏ |
+  | đếm theo đơn vị | 23 | 0 | 0,000 | 0,000 | bỏ |
+  | đơn vị đóng gói | 33 | 25 | 0,758 | 0,129 | bỏ (sát ngưỡng 0,8) |
+  | đếm đơn/khách | 5 | 1 | 0,200 | 0,005 | bỏ |
+  | tiền | 57 | 5 | 0,088 | 0,026 | bỏ |
+  | kỳ (gợi ý H.*) | 53 | 2 | 0,038 | 0,010 | bỏ |
+  | xếp hạng | 5 | 1 | 0,200 | 0,005 | bỏ |
+
+  ⇒ **không quy tắc nào qua** (báo nhầm > 20 %). Lý do: quy tắc nhìn câu hỏi + IR, còn lỗi thật của s14m nằm ở dữ liệu (hộp có
+  phải đơn vị gốc không, kênh nào là "tại quầy") — IR không thấy dữ liệu; còn các họ lỗi mà luật nhận ra được thì học sinh đã học
+  từ hints (kỳ, đếm, phủ định gần như luôn đúng). "Đơn vị đóng gói" là tín hiệu duy nhất đáng giữ làm đầu vào cho lớp lọc của phiên A
+  (recall 13 % các mẫu sai, 4 câu). Cờ `--ir-check` KHÔNG nối vào predict.py (không quy tắc nào để bật); code giữ lại.
+- **V3 `scripts/ir_revote.py`** (dea1f66): chỉ đổi câu bị bộ chọn định tuyến (đầu < 3 phiếu hoặc ≥ 2 mẫu khác); IR-vote = phiếu
+  trọng số 1, mẫu vi phạm / không có IR 0,5, giữ khi ≥ 3 và hơn hẳn nhóm sau, không thì abstain. So với bộ chọn cũ (log `final`):
+
+  | run | cách | PA | Δ ± SE (bootstrap theo shop) | thắng/thua | đối chứng đúng→sai | abstain |
+  |---|---|---|---|---|---|---|
+  | holdout 1182 (21 câu định tuyến) | cũ | 0,9788 | — | — | — | 0,4 % |
+  | | abstain | 0,9755 | −0,0034 ± 0,0025 | 6/10 | 0 | 1,8 % |
+  | | IR-vote (quy tắc giữ = 0) | 0,9738 | −0,0051 ± 0,0025 | 0/4 | 0 | 0,4 % |
+  | | IR-vote (cả 7 quy tắc) | 0,9746 | −0,0042 ± 0,0022 | 2/5 | 0 | 0,7 % |
+  | bộ khó 426 (14 câu định tuyến) | cũ | 0,9507 | — | — | — | 0,7 % |
+  | | abstain | 0,9437 | −0,0070 ± 0,0061 | 4/7 | 0 | 3,3 % |
+  | | IR-vote (giữ = 0) | 0,9507 | +0,0000 ± 0,0068 | 3/3 | 0 | 1,2 % |
+  | | IR-vote (cả 7) | 0,9484 | −0,0023 ± 0,0063 | 3/4 | 0 | 1,4 % |
+
+  Public: abstain đổi 26/1000 câu, IR-vote 11–12/1000 (chỉ đếm, không chấm). Precision câu unanswerable 1,000 ở mọi cách (không đổi).
+  ⇒ **bộ chọn cũ thắng; IR-vote và abstain đều thua cổng** (cần holdout Δ ≥ +0,01). Trần: trên holdout chỉ 21 câu bị định tuyến
+  (cũ đúng 10 / abstain 5 / sai 6; 18 câu có ít nhất một nhóm đúng) ⇒ một bộ chọn hoàn hảo cũng chỉ được ≈ +0,014; bộ khó 14 câu,
+  12 có nhóm đúng. Trục "chọn lại phiếu chia" gần như hết dư địa với s14m — phần sai còn lại là câu 6/6 đồng ý sai (như public).
+- Việc tiếp (sáng 03/11): T1 `perturb_shops.py` (shop giả lạ), T2 điểm theo ngành/họ lỗi, N1 `normalize.py`.

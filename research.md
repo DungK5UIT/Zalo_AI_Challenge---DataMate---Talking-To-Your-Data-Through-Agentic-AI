@@ -1040,3 +1040,10 @@ có công cụ — rồi so hai nhóm 3 mẫu bằng bảng phiếu. Mọi cờ 
 - **Kết quả dm-h3 phần harness 6 mẫu (H5), holdout**: **−0.0085 ± 0.0045** (15 câu đổi: sửa đúng 3, hỏng 10 = 6 đúng→abstain + 4 đúng→sai).
   Từng mẫu harness-6: đúng 0,68 / sai 0,20 — không hơn mẫu thường (0,62 / 0,21) bao nhiêu; 384 lượt: 71 % là "code → nop" 2 lượt,
   vẫn 0 lần `xem`/`doc_luat`, 72 lượt không đọc được lệnh. Cổng V3: FAIL. **Harness cho học sinh: dừng** (chờ h6_hard chỉ để đủ bảng).
+- **Kết quả dm-h3 phần harness 6 mẫu, bộ khó** (03:50 VN, job 69′): **−0.0211 ± 0.0112** (11 câu đổi: sửa 2 abstain→đúng + 1 sai→abstain,
+  hỏng 4 đúng→sai + 3 đúng→abstain + 1 abstain→sai; control 0). Từng mẫu 0,56 / 0,24 (nền 0,48 / 0,23). Cổng V3: FAIL.
+- **Kết luận Phiên A (04:00 VN)**: 6 cấu hình nhánh câu khó × 2 bộ, Δ từ −0.003 đến −0.021, không Δ dương ⇒ dừng planner và harness
+  cho học sinh; code giữ sau cờ (mặc định tắt). Lý do cốt lõi: (1) nền 6 mẫu + selector + lone đã tận dụng tốt sự đa dạng của mẫu
+  thường; (2) mẫu nhánh tốt hơn từng mẫu nhưng tương quan (cùng khung / cùng vòng lặp) nên đồng thuận của nó rẻ, sai thì sai cả nhóm;
+  (3) phần sai còn lại của học sinh là sai đồng thuận 6/6 — cần tri thức (luật/hint) hoặc trọng tài tất định (IR), không cần thêm mẫu.
+  Báo cáo: `work/REPORT_2026-11-02.md`. Bản nộp vẫn `v34_s14m_student`. Chờ `dm-s14o` (bước 130/262 lúc 03:39).

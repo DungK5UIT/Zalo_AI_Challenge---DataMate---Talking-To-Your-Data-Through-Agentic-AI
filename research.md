@@ -847,3 +847,6 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
 - Kết luận: tham chiếu 27B **bão hoà ở +0.929** với lớp luật hiện tại — chạy lại không sinh thay đổi; muốn tăng cần tín hiệu mới
   (kiểm toán 164 câu dev_012–014 bằng 2.4T ≈ $1,1, hoặc soi tay). Không có v31 (sẽ trùng v29). Giờ còn lại: 27B viết trace train code
   mới `t31_train` (36 câu/shop, seed 31, không trùng bộ khó) cho lần chưng cất sau.
+- Box tắt ~08:10 UTC (15:10 VN, đúng 6 h sau khi thuê). `runs/t31_train`: **366 câu train** có trace 27B code mới (6 mẫu/câu, 36 câu/shop,
+  không trùng bộ khó) đã về máy — cộng với t38_0/t38_1 (code cũ) + 3 run bộ khó làm dữ liệu cho lần chưng cất sau trên box 80 GB.
+

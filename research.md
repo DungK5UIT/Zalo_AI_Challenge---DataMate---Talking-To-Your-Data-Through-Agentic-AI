@@ -1015,3 +1015,20 @@ có công cụ — rồi so hai nhóm 3 mẫu bằng bảng phiếu. Mọi cờ 
   trình — harness với nó thực chất là "code + xem kết quả + sửa", không phải tác tử dùng công cụ; 27B mới có thể dùng xem/doc_luat (H4).
 - **Job `dm-h2`** (02:12 VN, `_stage_h2` = code f7bb1f3, log nền ở `work/prior/` để `--mix-from` thấy): harness (h2_*) và planner (p2_*)
   trên cùng 104 câu bị cổng, mẫu 0–2 tái dùng thật — thước sạch cho cả hai nhánh.
+- **Kết quả dm-h2** (02:12 → 02:31 VN, A100, 38′; thước SẠCH: mẫu 0–2 tái dùng từ s14m, chỉ nhánh tốn GPU). `ab.py` cả bộ, so với s14m:
+  | nhánh | holdout 1182 (bảng / pool) | bộ khó 426 (bảng / pool) | control đúng→sai |
+  |---|---|---|---|
+  | harness 3+3 (h2) | **−0.0025 ± 0.0033** / −0.0017 | **−0.0117 ± 0.0102** / −0.0117 | 0 |
+  | planner 3+3 (p2) | **−0.0034 ± 0.0038** / −0.0042 | **−0.0047 ± 0.0081** / −0.0070 | 0 |
+  Cổng V3: cả bốn FAIL (Δ không ≥ +0.01; precision unanswerable 1.00 giữ nguyên; thời gian +3 %).
+  Nhưng TỪNG MẪU nhánh tốt hơn mẫu thường rõ (chỉ trên câu bị cổng; đúng / sai / lỗi+cổng):
+  holdout: thường 0,62 / 0,24 — planner **0,71 / 0,12** — harness 0,70 / 0,15; bộ khó: thường 0,50 / 0,24 — planner 0,58 / 0,15 — harness 0,56 / 0,26.
+  Harness nay dùng `nop` đúng (156 OK, 8 nộp ngầm), phần lớn 2 lượt (code → nop), vẫn 0 lần `xem`/`doc_luat`.
+  Luật quyết định offline trên câu bị cổng (điểm = đúng − sai; holdout 64 / bộ khó 40): nền 6 mẫu thường +49 / +29; run 3+3 +46 / +24
+  (harness), +45 / +27 (planner); mọi luật thử (bảng, pool, B≥2, B-lone, B≥2∧A≥1) ≤ +46 / +22; 3 mẫu thường một mình +41 / +21,
+  3 mẫu planner một mình +38 / +16, 3 mẫu harness một mình +44 / +21. ⇒ Thiết kế 3+3 thua vì nền đã có 6 mẫu + selector + lone;
+  3 mẫu nhánh tốt hơn 3 mẫu thường nhưng không thắng 6 mẫu thường. Ca điển hình: q_ab573a9432d1 nhóm A 3/3 đúng tên sản phẩm,
+  nhóm harness 3/3 trả SỐ lợi nhuận → "conflict" → abstain (mất 1 câu đúng; trọng tài kiểu trả lời là việc của IR/verify bên B).
+- **H5 `--branch-samples 6`** (b7174d4): câu bị cổng lấy 6 mẫu nhánh (mẫu đầu greedy), bỏ phiếu như thường trên 6 mẫu đó (mẫu 0–2
+  chỉ để qua cổng). Job `dm-h3` (02:40 VN, `_stage_h3`): p6_* (planner) và h6_* (harness) trên cùng 104 câu. Đây là phép thử cuối của
+  nhánh câu khó: nếu 6 mẫu nhánh không hơn 6 mẫu thường thì dừng hướng này.

@@ -994,3 +994,15 @@ có công cụ — rồi so hai nhóm 3 mẫu bằng bảng phiếu. Mọi cờ 
 - **Job `dm-p1`** (01:08 VN, A100 vì G4 hết chỗ; `_stage_p1` = code 7c8fde5 + adapter s14m + log s14m_ho/s14m_hard): planner trên
   64 câu holdout + 40 câu bộ khó bị cổng, mẫu 0–2 tái dùng. **Job `dm-h1`** (01:15 VN, `_stage_h1` = code 8ef2658): harness và both
   trên cùng 104 câu. Đánh giá: `mix_runs.py` → `ab.py` so với s14m_ho / s14m_hard (control = hardset_v1_ids.json:control_ids).
+- **Kết quả dm-p1** (01:08 → 01:44 VN, A100, 32,4′; planner trên 64 + 40 câu bị cổng). **Lỗi dàn job**: `kit/colab_run.py` KHÔNG
+  đóng gói `runs/` (SKIP_DIRS) nên `--mix-from ../runs/s14m_*` không thấy log ⇒ mẫu 0–2 được sinh LẠI (không tái dùng), cổng
+  chạy trên mẫu mới: 19/64 holdout và 15/40 bộ khó KHÔNG kích hoạt nữa (3 mẫu mới đồng thuận) — phần đó chỉ là σ_run. Lần sau để
+  log nền ở `work/prior/` (đã chép vào `_stage_p1`, `_stage_h1`).
+  Dù vậy, đọc riêng các câu có cổng kích hoạt: holdout 45 câu (planner parse được 39/45): abstain→đúng 2, sai→abstain 1 (ca
+  "conflict" q_5c01ed371d11: nhóm A 3/3 sai 8.978.400, nhóm planner 3/3 ĐÚNG 307.821.900 — bảng cho abstain đúng thiết kế),
+  nhưng đúng→abstain 2, đúng→sai 2 (q_998a15f3e0f0: khung "per base unit" ⇒ 740 thay 7.400; q_d282b4433107 khung answer_type=number
+  cho câu hỏi hai số), abstain→sai 1. Bộ khó 25 câu có cổng: sai→abstain 2, đúng→abstain 2, đúng→sai 3, abstain→sai 1, abstain→đúng 0.
+  `ab.py` cả bộ (gồm nhiễu mẫu mới): holdout **−0.0025 ± 0.0041** (bảng) / −0.0034 (pool); bộ khó **−0.0141 ± 0.0099** / −0.0164;
+  control đúng→sai 0; thời gian +5–9 %. **Cổng V3: FAIL.**
+  Vì sao: ba mẫu nhóm planner cùng đọc MỘT khung ⇒ chúng tương quan, "3/3 đồng thuận" rẻ hơn ba mẫu độc lập; khi khung đọc sai
+  (đơn vị, kiểu trả lời) cả nhóm sai cùng nhau và thắng nhóm A đang chia phiếu. Khung đúng thì mẫu gốc thường cũng đã đúng ≥ 2/3.

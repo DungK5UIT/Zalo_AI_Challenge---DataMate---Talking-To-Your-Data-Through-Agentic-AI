@@ -956,3 +956,9 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
 - **Job qua đêm `dm-s14o`** (`_stage_tr3`, code ea9659f, G4, 23:35 VN →): chưng cất lại với **2 chương trình/câu** (PER_Q=2, dữ liệu
   ≈ gấp đôi s14m, cùng 5 teacher run, 1 epoch, prompt hiện tại có 3 luật mới) + eval hard/public/ho. Giả thuyết: nhiều chương trình
   đúng khác nhau cho cùng câu → học sinh bền hơn khi bỏ phiếu (ít 2-2, ít code lỗi). Thước: holdout 1182 + trùng 27B public.
+- **Đợt luật thứ hai từ soi lệch học sinh** (02/11 00:10–00:30, commit 9deab95, 249 test): 'A hơn hay kém B bao nhiêu %' = H.pct_change(A, B)
+  (train 53 câu cùng dạng: 27B dùng pct_change 53/53, đúng 50, 3 abstain — học sinh chia phiếu 3-3 với "tỉ lệ A/B" ở q_4cb8711073bd);
+  tiền nhập theo NCC = tổng N.amount dòng, không cộng purchase_total lặp theo dòng (train 6/6 đúng; học sinh sai q_0878814b6a76);
+  xe khách quen/≥ 2 lần = biển số có ≥ 2 phiếu THU TIỀN (R.paid), kỳ nhiều tháng là MỘT khoảng (học sinh pd.concat kỳ → lỗi);
+  'tền' (dấu sai) = tiền. Câu bị đổi prompt: public 33 (pct_change 26, NCC 3, xe 3, tền 1), train 59 (bộ khó 8).
+  Job `dm-s14p` (A100, học sinh s14m): chạy lại 33 public + 8 bộ khó → nếu ổn ghép **v34_s14m_student**.

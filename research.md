@@ -899,3 +899,15 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
   (mọi trạng thái, rulebook). Trên public chỉ câu này thuộc dạng đó mà 27B bỏ counts (9 câu "% khách mua ≥ N đơn" đều đã dùng counts);
   train không có câu cùng dạng có nhãn. Câu cần chạy lại ở phiên GPU tới: `work/rerun_32_ids.json` (đáp án 2.4T chỉ để chẩn đoán,
   không ghép vào bản nộp).
+
+### Chưng cất lại học sinh 14B trên Colab G4 — s14m (01/11 18:40 → , `_stage_tr2`, job `dm-s14m`, RTX PRO 6000 96 GB)
+- Dữ liệu: t38_0 + t38_1 + t31_train + pub31_hard + pub28_hard_all qua `sft_data.py` với prompt của code hiện tại ⇒ 2372 ví dụ
+  (loại 10 shop holdout); LoRA r32/α64, lr 1e-4, bf16, max-len 28000, 1 epoch, loss cuối 0,038 (s14c: 0,055 trên 1749 ví dụ).
+- Bộ khó 426 (chấm từ log stream, 11 câu list/table bị cắt không chấm — `score_log.py`), ghép cặp với s14j (học sinh cũ, code mới):
+  **hard +0,918 vs +0,877** (n=219, 9 hơn / 3 kém), control +0,995 = +0,995 (1/1), **tất cả +0,954 vs +0,933** (n=415, 10 hơn / 4 kém).
+  3 câu kém: 2 số sai (q_4d3555daf049 3 vs 36, q_39b8453cb109 1 vs 25), 1 abstain; 3 câu s14j đúng nay abstain/kém. Chờ public 1000
+  + holdout để so với v26/v30 (thước thật: trùng v29 trên public).
+- Đồng thời mở job `dm-r27` (`_stage_27b`, Qwen3.8-27B-FP8, code dfea0a6): chạy lại 14 câu public bị đổi bởi hint "chiếm % tổng đơn"
+  + gợi ý tên gần (`work/rerun_32_ids.json`) ⇒ ghép thành v32_ref27b (pub31/v29 + câu mới, "run mới hơn thắng").
+- Colab lúc 22:10 VN: 896,85 unit, 6 máy đang chạy (40,76 unit/giờ) — 5 máy `zac26-*` KHÔNG thuộc dự án này (thư mục "Zalo AI
+  Challenge" khác, GPU 100 %), không đụng.

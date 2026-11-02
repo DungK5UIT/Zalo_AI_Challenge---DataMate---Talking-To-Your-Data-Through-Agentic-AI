@@ -18,7 +18,7 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
 from datamate import agent, fulllog, manifest
-from datamate import card, entities, rulebook as rb, selector, semantic, unrecorded
+from datamate import card, entities, normalize, rulebook as rb, selector, semantic, unrecorded
 from datamate.loader import load_cached, profile
 
 
@@ -106,6 +106,8 @@ def main():
     ap.add_argument("--card", action="store_true", help="E1.2: show the shop's data card in the prompt")
     ap.add_argument("--plan", action="store_true",
                     help="E1.4: the code starts with comment lines fixing level / period / filters / unit / type")
+    ap.add_argument("--normalize", action="store_true",
+                    help="N1: the prompt also shows the question with chat words spelled out (normalize.py)")
     ap.add_argument("--full-log", action="store_true",
                     help="also write <out>/logs/full/<id>.json.gz: every LLM call with its complete prompt and reply, "
                          "every program run with its complete output (fulllog.py)")
@@ -156,6 +158,8 @@ def main():
     for b in sorted({q["business_id"] for q in todo}):  # load/clean each business once, before the threads start
         biz = prepare_business(os.path.join(args.split, "data", b), args.cache)
         if biz is not None:
+            if args.normalize:
+                biz["norm_vocab"] = normalize.vocabulary(rulebook, biz["readme"])
             businesses[b] = biz
     lock, n_done = threading.Lock(), [0]
 

@@ -211,7 +211,18 @@ def system_prompt(rulebook, new_rules="", plan=False):
     return out
 
 
-def user_prompt(readme, profile_text, question, as_of, sem_profile="", names="", card=""):
+def normalized_lines(norm):
+    """Prompt lines for a normalize.normalize() result: the spelled-out question, the words with two readings."""
+    if not norm or not (norm["changes"] or norm["ambiguous"]):
+        return ""
+    out = f"Question with chat words spelled out: {norm['text']}\n" if norm["changes"] else ""
+    if norm["ambiguous"]:
+        out += ("Words with two readings (decide from the sentence and the rulebook): "
+                + "; ".join(f"'{w}' = {r}" for w, r in norm["ambiguous"]) + "\n")
+    return out
+
+
+def user_prompt(readme, profile_text, question, as_of, sem_profile="", names="", card="", normalized=None):
     sem = (f"# Standard sales tables L / O / X\n{sem_profile}\n\n" if sem_profile else
            "# Standard sales tables\nL / O / X are None for this shop: use T.\n\n")
     if card:
@@ -219,7 +230,7 @@ def user_prompt(readme, profile_text, question, as_of, sem_profile="", names="",
     hints = "\n\n".join(x for x in (names, hint_text(question)) if x)
     hints = f"{hints}\n\n" if hints else ""
     return (f"# Shop README\n{readme}\n\n{sem}# Raw tables T (profile)\n{profile_text}\n\n"
-            f"# Question\nas_of_date (today): {as_of}\nQuestion: {question}\n\n{hints}"
+            f"# Question\nas_of_date (today): {as_of}\nQuestion: {question}\n{normalized_lines(normalized)}\n{hints}"
             "Write the Python code that sets ANSWER.")
 
 

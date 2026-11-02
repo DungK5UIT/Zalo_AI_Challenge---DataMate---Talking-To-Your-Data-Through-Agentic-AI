@@ -8,7 +8,7 @@ from collections import Counter
 
 from openai import OpenAI
 
-from . import entities, executor, fulllog, hints, prompt, unrecorded, verify as V
+from . import entities, executor, fulllog, hints, normalize, prompt, unrecorded, verify as V
 from .helpers import unaccent
 from .score import norm_str
 
@@ -278,12 +278,15 @@ def decided(cands, remaining, min_votes):
 
 
 def messages(q, biz, rulebook, new_rules="", use_card=False, plan=False):
-    """The generation prompt for question q of shop biz (system + user turns)."""
+    """The generation prompt for question q of shop biz (system + user turns). biz["norm_vocab"] (predict.py
+    --normalize) adds the question with its chat words spelled out (normalize.py, N1)."""
+    norm = normalize.normalize(q["question"], biz["norm_vocab"]) if biz.get("norm_vocab") else None
     return [{"role": "system", "content": prompt.system_prompt(rulebook, new_rules, plan)},
             {"role": "user", "content": prompt.user_prompt(biz["readme"], biz["profile"], q["question"],
                                                            q["as_of_date"], biz.get("sem_profile", ""),
                                                            entities.hint_text(q["question"], biz.get("vocab")),
-                                                           card=biz.get("card", "") if use_card else "")}]
+                                                           card=biz.get("card", "") if use_card else "",
+                                                           normalized=norm)}]
 
 
 def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_votes=1, temperature=0.7,

@@ -1258,3 +1258,36 @@ có công cụ — rồi so hai nhóm 3 mẫu bằng bảng phiếu. Mọi cờ 
   trung tâm +0.899 [0.882, 0.917] (ngành mới kém +0.043: dev_014 +0.810, dev_012 +0.883), bi quan +0.871 [0.854, 0.889].
   Tái lập |ΔPA| 0.002 (≤ 0.03). Docker CHƯA build — rủi ro số 1 (image hỏng ⇒ private = 0). L5 không đo được thời gian từ
   v40_public (log không có mốc giờ); dm-v40 đo được 7336 câu / 193′ trên G4 ⇒ ≈ 26′ / 1000 câu.
+
+## Tiếng Việt ổn định — nhánh `tiengviet` (02/11 khuya → 03/11; work/PROMPT_TIENG_VIET.md, báo cáo work/bao_cao/2026-11-03_tieng_viet_on_dinh.html)
+Hướng: không vá theo shop / ngành / câu; đi qua 5 tầng của tiếng Việt (chữ viết, từ ngữ, ngữ pháp, cách nói, nghĩa buôn bán), mỗi
+tầng một bộ thử dùng chung mọi ngành, sửa đúng tầng gãy, mỗi cờ qua cổng (không ngành nào tụt) mới bật. Luật chống học thuộc đề:
+mọi luật là hiện tượng chung của tiếng Việt có nguồn (từ điển / ngữ pháp / mục rulebook); không đọc câu public khi viết luật.
+
+### Bước 1 — bộ thử độ bền 5 tầng + thước ổn định (e51b141, `scripts/tv_suite.py`, `tests/test_tv_suite.py` 31 test)
+- Nguồn: 484 câu train **viết chuẩn** của 10 shop holdout (bảng chữ vilex không sửa / không nghi chữ nào, ≥ 60 % chữ thường có dấu,
+  ≥ 4 chữ): VLXD 98 · nhà thuốc 140 · quán ăn 95 · tạp hoá 45 · đồ uống 106. Mỗi hiện tượng lấy đều 20 câu / ngành (ngành thiếu
+  thì bù vòng tròn từ ngành khác); câu biến thể = câu gốc qua MỘT luật, đáp án = đáp án câu gốc; luật không chắc thì trả None (bỏ câu).
+- 21 hiện tượng (`work/tiengviet/SUITE.md` có bảng n × ngành): tầng 1 bỏ dấu 100 · telex 100 · VNI 100 · kiểu đặt dấu cũ/mới (huỷ/hủy,
+  hoà/hòa; không đụng tên riêng, không đụng "của") 58 · i/y (tỉ/tỷ, quý/quí) 56 · Unicode NFD 100 · chen tiếng Anh (revenue, order,
+  cancel, best seller, total, check…) 100; tầng 2 miền Trung 100 · miền Nam 100 · miền Bắc 44 · Hán-Việt → thuần Việt (chỉ cặp
+  rulebook: doanh thu = tiền bán §1, sản phẩm = hàng §3, công nợ = nợ §4…) 100 · số bằng chữ (ba triệu ba trăm nghìn đồng, ba chục,
+  một tá, N triệu rưỡi; không đụng số trong ngày / tháng / tên hàng / size) 95 · tiền lóng (55k, 1tr5, 53 củ, 5 lít / xị, tỏi) 17;
+  tầng 3 đảo trật tự (trạng ngữ thời gian đầu ↔ cuối câu, gợi ý thời gian phải y nguyên) 100 · bỏ chủ ngữ 76 · đổi từ hỏi (bao nhiêu /
+  mấy / nhiêu; gì / nào) 100 · mốc (trên N = hơn N = quá N; từ N trở lên = ít nhất N — rulebook §2) 18 · so sánh (hơn hay kém X =
+  tăng hay giảm so với X — §1) 8; tầng 4 thêm lời rào 100 · bỏ lời rào 100; tầng 5 đồng nghĩa buôn bán có mục rulebook (bán chạy nhất =
+  bán được nhiều nhất = hot nhất §3; bán được bao nhiêu tiền = doanh thu §1; tuần rồi = tuần trước §2; bị huỷ = ở trạng thái huỷ §1;
+  trả nợ = thu nợ §4; ế = không bán được §5…) 100. **Tổng 1674 câu** (VLXD 350 · nhà thuốc 375 · quán ăn 326 · tạp hoá 252 · đồ uống 369).
+  Bỏ: đơn vị Việt (lạng / cân / yến) — rulebook và README không quy đổi, không chắc nghĩa.
+- Sửa khi soi ví dụ: "đắt" ↔ "mắc" chỉ khi rõ là giá ("ngày nào bán đắt nhất" = đắt hàng, không phải mắc); "nỏ" (Nghệ) chỉ là phó từ
+  phủ định, không thay tiểu từ hỏi "… không?" cuối câu; số trong tên hàng ("Thép phi 6 Hòa Phát") và chữ hoa sau dấu chấm.
+- Thước ổn định: `work/tiengviet/stab/` = 299 câu gốc (đều ngành) × (câu gốc + 4 cách nói ghép ngẫu nhiên 1–2 hiện tượng khác tầng,
+  tầng chữ viết áp sau cùng) = **1495 câu**; ổn định = % nhóm mà mọi cách nói ra cùng đáp án (không cần nhãn, đo được trên shop lạ).
+  Câu gốc chạy lại trong cùng job cho luôn nhiễu lượt chạy so với `vx_ho_on_mix`.
+- Báo cáo: `scripts/tv_report.py run <tv_dir> <run> --orig <run gốc>` (PA biến thể vs gốc theo hiện tượng / tầng / ngành / tầng × ngành,
+  độ ổn định theo ngành và theo hiện tượng, 10 ví dụ mỗi hiện tượng) và `tv_report.py ab <tv_dir> <A> <B>` (cổng một cờ trên bộ thử:
+  Δ theo hiện tượng, ngành kém nhất ≥ −0.01, ổn định hai bên). `tests/test_tv_report.py` 3 test.
+- **Job tv1** (G4, 22:40 VN 02/11 →): học sinh s14o, cờ như vx_* (`--min-votes 3 --select split --lone --caps --zero-unanimous
+  --vilex`, 6 mẫu, workers 16) trên một split gộp `work/tiengviet/all` (3169 câu = suite 1674 + stab 1495); câu gốc để so = `vx_ho_on_mix`.
+  Stage `../_stage_tv` 523 MB (adapter 514 MB). Chú ý: Colab đang có 2 phiên G4 `zac26-*` của dự án khác chạy cùng lúc (20 unit/giờ),
+  balance 265 unit lúc phóng.

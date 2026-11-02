@@ -223,9 +223,10 @@ def normalized_lines(norm):
 
 
 def user_prompt(readme, profile_text, question, as_of, sem_profile="", names="", card="", normalized=None,
-                vilex=None):
+                vilex=None, structure=""):
     """`vilex` (--vilex; None = off, the prompt is then the one from before --vilex): {"text": the question with
-    chat / dialect / typo words spelled out, "ambiguous": [(word, [readings])], "hints": hints.hint_union() text}."""
+    chat / dialect / typo words spelled out, "ambiguous": [(word, [readings])], "hints": hints.hint_union() text}.
+    `structure` (--structure; "" = off, prompt unchanged): the "Question structure" lines of datamate/structure.py."""
     sem = (f"# Standard sales tables L / O / X\n{sem_profile}\n\n" if sem_profile else
            "# Standard sales tables\nL / O / X are None for this shop: use T.\n\n")
     if card:
@@ -234,8 +235,15 @@ def user_prompt(readme, profile_text, question, as_of, sem_profile="", names="",
     hints = f"{hints}\n\n" if hints else ""
     return (f"# Shop README\n{readme}\n\n{sem}# Raw tables T (profile)\n{profile_text}\n\n"
             f"# Question\nas_of_date (today): {as_of}\nQuestion: {question}\n{normalized_lines(normalized)}"
-            f"{_vilex_lines(question, vilex)}\n{hints}"
+            f"{_vilex_lines(question, vilex)}{_structure_lines(structure)}\n{hints}"
             "Write the Python code that sets ANSWER.")
+
+
+def _structure_lines(structure):
+    if not structure:
+        return ""
+    return ("Question structure (read from the question's grammar; it only adds to the question, the question itself "
+            "decides):\n" + structure + "\n")
 
 
 def _vilex_lines(question, vilex):

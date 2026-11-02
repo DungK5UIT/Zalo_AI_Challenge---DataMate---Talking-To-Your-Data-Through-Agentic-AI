@@ -9,6 +9,7 @@ from collections import Counter
 from openai import OpenAI
 
 from . import entities, executor, fulllog, harness, hints, normalize, plangate, planner, prompt, unrecorded, verify as V
+from . import structure as structure_mod
 from .helpers import unaccent
 from .score import norm_str
 
@@ -304,17 +305,17 @@ def two_group_vote(cands_a, cands_b, n_a, n_b):
     return "split", None
 
 
-def messages(q, biz, rulebook, new_rules="", use_card=False, plan=False, vx=None):
+def messages(q, biz, rulebook, new_rules="", use_card=False, plan=False, vx=None, structure=""):
     """The generation prompt for question q of shop biz (system + user turns). biz["norm_vocab"] (predict.py
     --normalize) adds the question with its chat words spelled out (normalize.py, N1); vx: vilex_view() or None
-    (--vilex)."""
+    (--vilex); structure: the "Question structure" lines (--structure) or ""."""
     norm = normalize.normalize(q["question"], biz["norm_vocab"]) if biz.get("norm_vocab") else None
     return [{"role": "system", "content": prompt.system_prompt(rulebook, new_rules, plan)},
             {"role": "user", "content": prompt.user_prompt(biz["readme"], biz["profile"], q["question"],
                                                            q["as_of_date"], biz.get("sem_profile", ""),
                                                            entities.hint_text(q["question"], biz.get("vocab")),
                                                            card=biz.get("card", "") if use_card else "",
-                                                           normalized=norm, vilex=vx)}]
+                                                           normalized=norm, vilex=vx, structure=structure)}]
 
 
 def vilex_view(lex, question):
@@ -329,7 +330,7 @@ def vilex_view(lex, question):
 def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_votes=1, temperature=0.7,
            early_stop=False, select_routes=(), lone=False, new_rules="", verify=False, use_caps=False,
            use_card=False, plan=False, zero_unanimous=False, trace=None, plan_gate=False, plan_vote="table",
-           prior=None, hard_branch="planner", branch_samples=0, vilex=None):
+           prior=None, hard_branch="planner", branch_samples=0, vilex=None, structure=False):
     """Return (submission_record, log_dict). `biz` has pickle path, readme and profile text.
 
     Sample 0 is greedy, the others are seeded samples at `temperature`. The most common answer wins; it is
@@ -378,10 +379,13 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
         return rec, {"id": q["id"], "business_id": q["business_id"], "question": q["question"], "unrecorded": why,
                      "final": rec, "elapsed_s": round(time.time() - t0, 2)}
     vx = vilex_view(vilex, q["question"]) if vilex is not None else None
-    msgs = messages(q, biz, rulebook, new_rules, use_card, plan, vx)
+    st = structure_mod.lines(q["question"]) if structure else ""
+    msgs = messages(q, biz, rulebook, new_rules, use_card, plan, vx, st)
     log = {"id": q["id"], "business_id": q["business_id"], "question": q["question"], "attempts": []}
     if vx is not None:
         log["vilex"] = {k: vx[k] for k in ("text", "changes", "ambiguous", "added_hints", "dropped_candidates")}
+    if st:
+        log["structure"] = st
     cands, zeros, group = [], [], []
     n_first = samples // 2 if plan_gate else samples  # samples before the gate (0-2 of 6)
     pmsgs = None  # the planner's prompt, once the gate fired and the planner answered

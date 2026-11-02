@@ -126,6 +126,9 @@ def main():
     ap.add_argument("--vilex2", action="store_true",
                     help="--vilex plus tiers 1-2 of datamate/vilex2.py (NFC, VNI, tone placement / i-y, English words, "
                          "number words and slang money as digits, more dialect words); implies --vilex")
+    ap.add_argument("--structure", action="store_true",
+                    help="the prompt also shows a few 'Question structure' lines read from the question's grammar "
+                         "(datamate/structure.py: answer kind, thresholds, comparison, negation, 'hay', hedges)")
     ap.add_argument("--plan", action="store_true",
                     help="E1.4: the code starts with comment lines fixing level / period / filters / unit / type")
     ap.add_argument("--normalize", action="store_true",
@@ -224,7 +227,7 @@ def main():
                                         plan_gate=args.plan_gate, plan_vote=args.plan_vote,
                                         prior=prior_attempts(args.mix_from, q["id"]),
                                         hard_branch=args.hard_branch, branch_samples=args.branch_samples,
-                                        vilex=lex)
+                                        vilex=lex, structure=args.structure)
         except Exception as e:  # one broken question (LLM timeout, bad data) must not stop the other answers
             rec = {"id": q["id"], "type": "abstain"}
             log = {"id": q["id"], "final": rec, "error": f"{type(e).__name__}: {e}", "elapsed_s": None}

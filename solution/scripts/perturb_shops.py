@@ -617,6 +617,59 @@ def check(args):
         print(f"details -> {args.details}")
 
 
+def _finals(run_dir):
+    """{id: final record or None (abstain)} of a run (logs/<id>.json; submission.jsonl when logs are missing)."""
+    out = {}
+    for f in glob.glob(os.path.join(run_dir, "logs", "q_*.json")):
+        with open(f, encoding="utf-8") as fh:
+            lg = json.load(fh)
+        fin = lg.get("final") or {"type": "abstain"}
+        out[lg["id"]] = None if fin.get("type") == "abstain" else fin
+    if not out and os.path.exists(os.path.join(run_dir, "submission.jsonl")):
+        with open(os.path.join(run_dir, "submission.jsonl"), encoding="utf-8") as f:
+            for r in map(json.loads, filter(str.strip, f)):
+                out[r["id"]] = None if r.get("type") == "abstain" else r
+    return out
+
+
+def report(args):
+    """Per kind: PA on the rewritten shops vs the same questions on the original shops (paired, SE over shops)."""
+    sys.path.insert(0, os.path.dirname(__file__))
+    from ir_revote import bootstrap_se
+    from private_check import by_industry
+    with open(os.path.join(args.src, "answers.jsonl"), encoding="utf-8") as f:
+        ref = {a["id"]: a for a in map(json.loads, filter(str.strip, f))}
+    with open(os.path.join(args.src, "questions.jsonl"), encoding="utf-8") as f:
+        biz = {q["id"]: q["business_id"] for q in map(json.loads, filter(str.strip, f))}
+    la, orig = _finals(args.la_run), _finals(args.orig_run)
+    kinds = [k for k in KINDS if any(i.endswith("__" + k) for i in la)]
+    print(f"strange run {args.la_run} ({len(la)} answers) vs original {args.orig_run} ({len(orig)})")
+    print(f"{'kind':<7}{'n':>6}{'PA orig':>9}{'PA new':>8}{'delta':>9}{'± SE':>8}{'new>':>6}{'orig>':>6}{'R->W':>6}"
+          f"{'abst':>6}  by industry (delta)")
+    for k in kinds:
+        ids = sorted(i[: -len(k) - 2] for i in la if i.endswith("__" + k) and i[: -len(k) - 2] in orig)
+        ids = [i for i in ids if i in ref]
+        if not ids:
+            continue
+        s0 = {i: score(orig[i], ref[i]) for i in ids}
+        s1 = {i: score(la[f"{i}__{k}"], ref[i]) for i in ids}
+        by_shop = defaultdict(list)
+        for i in ids:
+            by_shop[biz[i]].append(s1[i] - s0[i])
+        n = len(ids)
+        d = sum(s1[i] - s0[i] for i in ids) / n
+        rw = sum(s0[i] == 1 and s1[i] < 1 for i in ids)
+        ind = by_industry(ids, biz, args.groups)
+        ind_txt = " · ".join(f"{g} {sum(s1[i] - s0[i] for i in q) / len(q):+.3f}" for g, q in ind.items())
+        print(f"{k:<7}{n:>6}{sum(s0.values()) / n:>9.4f}{sum(s1.values()) / n:>8.4f}{d:>+9.4f}{bootstrap_se(by_shop):>8.4f}"
+              f"{sum(s1[i] > s0[i] for i in ids):>6}{sum(s1[i] < s0[i] for i in ids):>6}{rw:>6}"
+              f"{sum(la[f'{i}__{k}'] is None for i in ids):>6}  {ind_txt}")
+        if args.per_shop:
+            for b in sorted(by_shop):
+                v = by_shop[b]
+                print(f"    {b}: {sum(v) / len(v):+.3f} ({len(v)} q, {sum(x < 0 for x in v)} worse)")
+
+
 def main(argv=None):
     root = os.path.join(os.path.dirname(__file__), "..", "..")
     ap = argparse.ArgumentParser()
@@ -634,8 +687,14 @@ def main(argv=None):
     c.add_argument("--seed", type=int, default=0)
     c.add_argument("--workers", type=int, default=3)
     c.add_argument("--details")
+    r = sub.add_parser("report")
+    r.add_argument("la_run", help="run on the rewritten shops (predict.py --split work/la)")
+    r.add_argument("orig_run", help="run on the original shops with the same code and model")
+    r.add_argument("--src", default=os.path.join(root, "train", "train"))
+    r.add_argument("--groups", default=os.path.join(root, "work", "shop_groups.json"))
+    r.add_argument("--per-shop", action="store_true")
     args = ap.parse_args(argv)
-    (build if args.cmd == "build" else check)(args)
+    {"build": build, "check": check, "report": report}[args.cmd](args)
 
 
 if __name__ == "__main__":

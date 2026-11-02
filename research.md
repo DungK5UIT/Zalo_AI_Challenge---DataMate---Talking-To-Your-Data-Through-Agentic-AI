@@ -1323,3 +1323,31 @@ mọi luật là hiện tượng chung của tiếng Việt có nguồn (từ đ
 - Đo (job tv3, chờ máy trống; `_stage_tv3` 752 MB, `work/tv3_all_ids.json`, `work/tv3_train_ids.json`): vì cờ đổi prompt của
   gần như mọi câu, chạy suite tầng 3–4 (502 câu: đảo trật tự / từ hỏi / thêm rào / bớt rào / bỏ chủ ngữ / mốc / so sánh) +
   stab 100 câu gốc × 5 (498) + holdout 1182 + khó 226 + control 200 — 2372 câu ≈ 2 h G4. Cùng cổng như 2a.
+
+### Kết quả bước 1 — job tv1 (G4, 22:40 → 00:00 VN 03/11, 3169 câu, `runs/tv_all`; `work/tiengviet/tv1_report.{txt,json}`)
+Độ bền = PA câu biến thể − PA câu gốc (cùng học sinh s14o, cùng cờ vx; gốc chạy lại trong job: nhiễu 0/300 câu khác).
+
+| hiện tượng (tầng) | n | gốc | biến thể | Δ ± SE | gốc đúng → biến thể sai |
+|---|---|---|---|---|---|
+| **vni** (1) | 100 | 1.000 | 0.790 | **−0.210 ± 0.059** | 12 |
+| **sobangchu** (2) | 96 | 0.979 | 0.813 | **−0.167 ± 0.051** | 13 |
+| **english** (2) | 100 | 1.000 | 0.950 | −0.050 ± 0.026 | 4 |
+| bac (2) | 45 | 1.000 | 0.956 | −0.044 ± 0.031 | 2 |
+| nam (2) | 100 | 1.000 | 0.980 | −0.020 ± 0.020 | 1 |
+| nfd (1) | 100 | 1.000 | 0.990 | −0.010 ± 0.010 | 1 |
+| bodau, telex, daucu, iy (1); trung, hanviet, tienlong (2); daotrattu, tuhoi, bochungu, moc, sosanh (3); themrao, borao (4); dongnghia (5) | 1133 | ≥ 0.99 | ≥ 0.99 | 0.000 (moc +0.06, trung +0.01: nhiễu) | 0 |
+
+- Theo tầng: **1: −0.044 ± 0.011 · 2: −0.042 ± 0.012** · 3: +0.003 · 4: 0 · 5: 0. Theo ngành: nhà thuốc −0.045 (tầng 2 −0.125: số
+  bằng chữ trong tên thuốc), quán ăn −0.028, đồ uống −0.024, VLXD −0.017, tạp hoá −0.016. Tất cả 1674: −0.027 ± 0.005.
+- Độ ổn định (300 câu gốc × 5 cách nói): **0.927** ổn định (= ổn định và đúng hết); nhà thuốc 0.844 (VNI + số bằng chữ), quán ăn 0.969,
+  đồ uống 0.952, VLXD 0.938, tạp hoá 0.933. Cách nói trùng đáp án gốc thấp nhất: sobangchu 0.83, bac 0.91, vni 0.91, borao 0.94.
+- Soi lỗi (bộ thử, không đọc public): VNI — mô hình đọc "d9a6u2 năm" / "thang1 tru7o7c1" sai mốc thời gian (ra số khác hẳn hoặc
+  bỏ). Số bằng chữ — **12/14 lỗi là số trong TÊN HÀNG** ("hộp hai mươi gói", "mười vỉ x mười viên" → không tìm thấy hàng → abstain /
+  unanswerable); ngoài tên hàng chỉ 2/69 sai ("năm khách nào" đọc thành năm = year; "một trăm hai mươi ngày"). Tiếng Anh — "cancel"
+  4/4 lỗi (abstain hoặc 0), các từ khác đúng. Bắc — "thế", "cốc" → abstain 2. Nam — "Coi giúp … hộp 31 viên" ra 1 thay vì 25.
+- **Kết luận**: tầng gãy là **1 (VNI) và 2 (số bằng chữ, tiếng Anh)** — đúng phạm vi `--vilex2` (giải mã VNI, số chữ → số, từ điển
+  tiếng Anh có cancel → huỷ) đang đo ở tv2. Tầng 3–5 đã 0.99–1.00 ⇒ `--structure` (2b) không thể đạt +0.01 trên hiện tượng liên
+  quan ⇒ **huỷ job tv3**, giữ cờ ở trạng thái tắt, không tốn 2 h G4. `--paraphrase-vote` / `--fewshot` cũng không có tầng gãy để
+  nhắm ⇒ không làm. Bước 3 (dạy lại s14r) chỉ khi sau `--vilex2` còn hiện tượng gãy > 0.03.
+- Ghi chú bộ thử: biến thể số-bằng-chữ đổi cả số đóng gói trong tên hàng (12/27 câu nhà thuốc) — người dùng thật hiếm gõ "hộp hai
+  mươi gói", nhưng giữ nguyên để so trước/sau; báo cáo tách riêng "trong / ngoài tên hàng".

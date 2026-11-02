@@ -1304,7 +1304,22 @@ mọi luật là hiện tượng chung của tiếng Việt có nguồn (từ đ
 - Prompt đổi khi bật (`scripts/tv_changed_ids.py`, `work/tv_vilex2_*_ids.json`): holdout **59**/1182 (tiếng Anh 44, địa phương 17),
   bộ khó **23**/426, bộ thử **463**/1674 (VNI 192, tiếng Anh 121, unicode 100, số bằng chữ 58, kiểu đặt dấu 57, địa phương 31,
   i/y 23), bộ ổn định **454**/1495. Tiền lóng của bộ thử (55k, 1tr5, 53 củ) đã được gợi ý Amounts đọc từ trước ⇒ không đổi prompt.
-- **Job tv2** (G4, 22:57 VN →, `_stage_tv2` 703 MB): `--vilex2` chỉ trên các câu prompt đổi (suite + stab 917 câu trong split gộp;
+- **Job tv2** (A100 vì G4 hết chỗ, 22:55 VN →, `_stage_tv2` 597 MB): `--vilex2` chỉ trên các câu prompt đổi (suite + stab 917 câu trong split gộp;
   holdout + khó 66 câu trong split train rút gọn 15 shop), rồi ghép `mix_runs.py` lên tv_all / vx_ho_on_mix / vx_hard_on_mix.
   Cổng: hiện tượng liên quan Δ ≥ +0.01; holdout & khó Δ ≥ −0.003; không ngành nào tụt > 0.01; control đúng→sai 0; precision
   unanswerable không giảm; thời gian ≤ 1.3×.
+
+### Bước 2b — cờ `--structure` (tầng 3–4; 59fb24d, mặc định TẮT; `datamate/structure.py`, `tests/test_structure.py` 4 test)
+- Bộ đọc ngữ pháp câu hỏi, xác định: thêm vài dòng "Question structure" sau dòng Question, KHÔNG viết lại câu. Mỗi dòng là một luật
+  chung của tiếng Việt / một mục rulebook: loại đáp án từ từ hỏi (có…không/chưa → boolean; lần lượt / mỗi / từng / top N / những…nào
+  → list; ai / …nào → string; ngày nào → date; tháng nào → tháng; % / tỉ lệ / chiếm → percent; bao nhiêu / mấy → number; rulebook
+  §9 format); ngưỡng (§2: quá / hơn / trên N không gồm N, từ N trở lên gồm N; từ điển: ít nhất / tối đa / không quá / chưa tới);
+  so sánh (§1: chênh lệch / hơn kém / tăng giảm = kỳ hỏi − kỳ so, giảm ra số âm; phần trăm thay đổi / tăng trưởng = tương đối);
+  phủ định (không / chưa / chẳng / nỏ + động từ); "hay" = hoặc (giữa hai vế) / thường (trước động từ); rào đón đầu / cuối câu vô
+  nghĩa. Lỗi soi được khi thử trên bộ thử (không đọc public): "… không ạ?" chưa nhận là có/không vì "ạ" đứng sau "không" ⇒ bỏ
+  đuôi rào trước khi xét; "từ 50 phần trở lên" sót ngưỡng vì bảng đơn vị cứng ⇒ số + tối đa một từ đơn vị bất kỳ.
+- Trên split gộp suite + stab: 2612/3169 câu có ≥ 1 dòng (loại đáp án 2522: number 1409 · percent 698 · list 228 · string 117 ·
+  date 52 · boolean 18; rào đón 1057; "hay" 176; so sánh 223; ngưỡng 103; phủ định 22). Cờ tắt: prompt byte-identical (test).
+- Đo (job tv3, chờ máy trống; `_stage_tv3` 752 MB, `work/tv3_all_ids.json`, `work/tv3_train_ids.json`): vì cờ đổi prompt của
+  gần như mọi câu, chạy suite tầng 3–4 (502 câu: đảo trật tự / từ hỏi / thêm rào / bớt rào / bỏ chủ ngữ / mốc / so sánh) +
+  stab 100 câu gốc × 5 (498) + holdout 1182 + khó 226 + control 200 — 2372 câu ≈ 2 h G4. Cùng cổng như 2a.

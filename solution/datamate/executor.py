@@ -6,6 +6,7 @@ so a failed attempt can be shown back to the LLM.
 """
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -196,9 +197,36 @@ print("''' + MARK + r'''" + json.dumps(g.get("ANSWER"), default=conv, ensure_asc
 '''
 
 
+_PAIR = {"(": ")", "[": "]", "{": "}"}
+_MISMATCH = re.compile(r"closing parenthesis '([\)\]\}])' does not match opening parenthesis '([\(\[\{])'")
+
+
+def fix_brackets(code, tries=3):
+    """The code with a missing closing bracket put back: `[[a, 1], [b, 2]}}` (one `]` short, a frequent slip on the ANSWER
+    line) becomes `[[a, 1], [b, 2]]}}`. Only the mismatch Python reports is repaired, at the reported spot; anything else
+    is returned unchanged (and fails as before)."""
+    for _ in range(tries):
+        try:
+            compile(code, "<agent>", "exec")
+            return code
+        except SyntaxError as e:
+            m = _MISMATCH.search(str(e.msg or ""))
+            if not m or not e.lineno or not e.offset:
+                return code
+            lines = code.split("\n")
+            ln = lines[e.lineno - 1]
+            col = e.offset - 1
+            if col < 0 or col >= len(ln) or ln[col] != m.group(1):
+                return code
+            lines[e.lineno - 1] = ln[:col] + _PAIR[m.group(2)] + ln[col:]
+            code = "\n".join(lines)
+    return code
+
+
 def run(code, pickle_path, calendar_path, as_of, timeout=120, semantic_path=None, question=None):
     """Return (answer_or_None, stdout_text, error_text). `semantic_path`: pickle of semantic.build() (L / O / X);
     `question`: its text, for the checks that compare the program with the words of the question."""
+    code = fix_brackets(code)
     job = json.dumps({"pickle": pickle_path, "calendar": calendar_path, "as_of": as_of, "code": code,
                       "semantic": semantic_path, "question": question or ""})
     env = dict(os.environ, PYTHONIOENCODING="utf-8")

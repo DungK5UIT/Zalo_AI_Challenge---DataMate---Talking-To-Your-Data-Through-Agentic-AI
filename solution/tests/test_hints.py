@@ -233,3 +233,10 @@ def test_expiry_list_code_map_and_days_before_tet():
     assert "tet[0] - pd.Timedelta(days=N)" in t and "H.tet(lunar_year, CAL)" in t
     assert "tet[0] - pd.Timedelta" not in hints.hint_text("Dịp Tết 2026 bán được bao nhiêu tiền?")
 
+
+def test_weekday_mapping_and_out_of_stock_hints():
+    h = hints.hint_text("các ngày thứ 3 tháng này trung bình 1 ngày có bao nhiêu lượt xe vào shop")
+    assert "thứ 3 = Tuesday (1)" in h
+    h = hints.hint_text("Hết ngày hôm nay tiệm đang đứt hàng mấy mặt hàng?")
+    assert "Out-of-stock at the end of a day" in h                       # 'đứt hàng' triggers the rulebook §5 stock hint
+    assert "Out-of-stock at the end of a day" not in hints.hint_text("tháng này mặt hàng nào bán ế nhất")

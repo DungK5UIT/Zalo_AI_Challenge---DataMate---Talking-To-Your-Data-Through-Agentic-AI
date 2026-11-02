@@ -178,6 +178,7 @@ món nào món gì mặt hàng sản phẩm bán chạy bán chạy nhất đắ
 tồn kho còn tồn hết hàng đứt hàng hàng ế hạn dùng hết hạn lô hàng đơn vị thùng hộp gói chai lon ly kg bao viên vỉ
 trung bình mỗi ngày mỗi đơn mỗi tháng phần trăm tỉ lệ chiếm bao nhiêu tăng giảm so với hơn kém chênh lệch
 trả hàng huỷ đơn đơn huỷ đơn trả đổi ý thợ nào nhân viên nào khách nào bao nhiêu tiền được bao nhiêu rồi chưa
+từng bên từng loại từng kênh mỗi bên mỗi kênh
 """
 NOUNP = ("món", "mon", "hàng", "hang", "thợ", "tho", "khách", "khach", "ngày", "ngay", "cái", "cai", "chi", "đơn", "don",
          "loại", "loai", "xe", "nhân", "nhan")

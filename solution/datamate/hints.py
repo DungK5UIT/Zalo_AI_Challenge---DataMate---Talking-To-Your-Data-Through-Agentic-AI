@@ -177,7 +177,7 @@ _TOPICS = [
      "Repair jobs: slips that did a job = R[H.job_mask(R, '<job>')] (canonical words: vá, ruột, nhớt, nhớt láp, "
      "sửa điện, bảo dưỡng, vệ sinh nồi, rửa, bóng đèn, ắc quy, lốp, bugi, phanh, xích); count slips (rows) or "
      "distinct plates as asked; warranty slips are not counted as doing the job (rulebook)."),
-    (r"ton kho|trong kho|kho con|con ton|het hang|ton cuoi|hang ton|gia tri (hang )?ton|"
+    (r"ton kho|trong kho|kho con|con ton|het hang|dut hang|chay hang|ton cuoi|hang ton|gia tri (hang )?ton|"
      r"con (lai |ton )?(bao nhieu|bn|bnhiu|may|nhieu) (lon|hop|cai|vien|chai|thung|cay|cuon|goi|kg|tui|bao|bich|vi|ong|"
      r"chiec|bo|san pham|mat hang|hang|thanh|tam|met|m|binh|lo|tuyp|xe|phan|dia|to|con|ly|ke|mieng)\b|"
      r"(hop|thung|vi|loc|cay|cuon|xe|bao|tui|goi|bo) (chan|nguyen)\b",
@@ -367,7 +367,9 @@ _TOPICS = [
      "purchase_id) in the period, not the most money."),
     (r"\b(moi|cac|1|mot)\s+(ngay\s+)?(thu\s+(hai|ba|tu|nam|sau|bay|[2-7])|chu nhat)\b",
      "Average per weekday X: divide by the NUMBER of weekday-X days in the period, days without orders "
-     "included."),
+     "included. Vietnamese weekdays: thứ 2 = Monday (ts.dt.weekday 0), thứ 3 = Tuesday (1), thứ 4 = Wednesday (2), "
+     "thứ 5 = Thursday (3), thứ 6 = Friday (4), thứ 7 = Saturday (5), chủ nhật = Sunday (6)."),
+
     (r"dong may|phu kien|\bmay moi\b|\bmay cu\b|so may\b|may (dien thoai|dt)\b|"
      r"\b(may|bao nhieu|bnhiu|bn|nhieu|nhiu) may\b|\bmay (samsung|iphone|xiaomi|oppo|vivo|apple|nokia|realme)\b",
      "Phones: when L has product_type, a phone ('máy') is a line with product_type 'máy mới' or 'máy cũ'; "

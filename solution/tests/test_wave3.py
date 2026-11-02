@@ -100,7 +100,8 @@ def test_topic_hints_for_supplier_goods_money_profit_name_and_stock_value():
     assert "Which product earns the most gross profit" in hints.hint_text("T5/2026 sp nao lai gop nhieu nhat?")
     assert "H.stock_all" in hints.hint_text("Hết ngày 08/08/2026, hàng tồn trong kho tính giá vốn là bao nhiêu tiền?")
     assert "H.stock_all" in hints.hint_text("Hết ngày 22/07/2026, hàng còn dư trong kho của quán tính theo giá vốn là bao nhiêu tiền?")
-    assert "H.stock_all" not in hints.hint_text("Cuối ngày 01/06/2025 tiệm có mấy mặt hàng hết hàng?")
+    h = hints.hint_text("Cuối ngày 01/06/2025 tiệm có mấy mặt hàng hết hàng?")
+    assert "Stock value: H.stock_all" not in h and "Out-of-stock at the end of a day" in h
     assert "Several values asked" in hints.hint_text("nợ còn lại chia theo tuổi nợ 0–7, 8–15 và trên 15 ngày, mỗi nhóm bao nhiêu?")
 
 

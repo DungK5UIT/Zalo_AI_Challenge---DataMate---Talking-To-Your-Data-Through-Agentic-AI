@@ -74,6 +74,13 @@ def test_pre_steps(lex2):
     r = lex2.rewrite("coi giùm số đơn bị cancel tháng 3, check giúp em")
     assert r["text"] == "coi giùm số đơn bị huỷ tháng 3, kiểm tra giúp em"      # only the opening hedge keeps its word
     assert lex2.rewrite("nhờ shop check xem bao nhiêu đơn bị cancel")["text"] == "nhờ shop check xem bao nhiêu đơn bị huỷ"
+    r = lex2.rewrite("th5/2026 đơn bán trên sàn với đơn bán qua Zalo OA, tung ben dthu bnhiu")   # a plain tail in an accented question
+    assert "từng bên doanh thu bao nhiêu" in r["text"]
+    r = lex2.rewrite("soos bill hqua là bn")
+    assert r["text"] == "số đơn hàng hôm qua là bao nhiêu"                           # bill = a sales slip = one order
+    r = lex2.rewrite("so ly size m ban dc la bao nhieu, tinh moi loai do uong")      # moi: mỗi (each) or mọi (all)?
+    assert r["text"] == "số ly size m bán được là bao nhiêu, tính moi loại đồ uống" and ("moi", ["mỗi", "mọi", "mới"]) in r["ambiguous"]
+    assert lex2.rewrite("tính mỗi loại")["text"] == "tính mỗi loại"                   # written with its accent: kept
     r = lex2.rewrite("tháng 7 có bao nhiêu % d9o7n bị huy3")                      # huy3 -> hủy -> the vocabulary's huỷ
     assert r["text"] == "tháng 7 có bao nhiêu % đơn bị huỷ"
     r = lex2.rewrite("hàng sale tháng này")

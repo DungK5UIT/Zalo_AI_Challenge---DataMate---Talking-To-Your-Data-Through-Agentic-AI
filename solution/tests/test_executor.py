@@ -42,3 +42,14 @@ def test_reading_a_shop_file_by_name_gets_the_cleaned_table(tmp_path):
             'ANSWER = {"type": "number", "answer": len(S)}')
     ans, _, err = run(code, tmp_path)
     assert err == "" and ans == {"type": "number", "answer": 3}
+
+
+def test_fix_brackets_repairs_one_missing_closer_only():
+    bad = 'x = 1\nANSWER = {"type": "table", "answer": {"columns": ["a", "b"], "rows": [["0-7", 1], ["8-15", 2]}}\n'
+    good = executor.fix_brackets(bad)
+    compile(good, "<agent>", "exec")
+    assert good == bad.replace('["8-15", 2]}}', '["8-15", 2]]}}')
+    ok = "ANSWER = {'type': 'number', 'answer': 1}\n"
+    assert executor.fix_brackets(ok) == ok
+    assert executor.fix_brackets("x = [\n") == "x = [\n"                   # not a mismatch: left alone
+    assert executor.fix_brackets("x = (1]\n") == "x = (1)]\n"               # the reported spot gets the closer; still broken

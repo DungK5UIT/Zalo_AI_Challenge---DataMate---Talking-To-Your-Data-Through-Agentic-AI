@@ -94,6 +94,7 @@ def iy_variant(w):
 
 ENGLISH = {  # từ điển Anh–Việt; nghĩa buôn bán theo rulebook (revenue = doanh thu §1, best seller = bán chạy nhất §3)
     "revenue": "doanh thu", "revenues": "doanh thu", "order": "đơn hàng", "orders": "đơn hàng", "cancel": "huỷ",
+    "bill": "đơn hàng", "bills": "đơn hàng",
     "cancelled": "huỷ", "canceled": "huỷ", "total": "tổng", "check": "kiểm tra", "customer": "khách hàng",
     "customers": "khách hàng", "staff": "nhân viên", "product": "sản phẩm", "products": "sản phẩm", "discount": "giảm giá",
     "stock": "tồn kho", "profit": "lợi nhuận", "list": "liệt kê", "quantity": "số lượng", "supplier": "nhà cung cấp",
@@ -340,6 +341,22 @@ class Lexicon2:
                 else:
                     changes.append((tok, std, "tiếng Anh"))
                     toks[i] = std
+        for i, tok in enumerate(toks):                                   # "tung ben" -> "từng bên" (both unknown as typed)
+            nxt = next((j for j in range(i + 1, len(toks)) if re.match(r"\w", toks[j])), None)
+            if (nxt is None or not re.match(r"[^\W\d_]+$", tok) or not re.match(r"[^\W\d_]+$", toks[nxt])
+                    or vilex.has_dia(tok) or vilex.has_dia(toks[nxt]) or tok[:1].isupper() or toks[nxt][:1].isupper()):
+                continue
+            a, b = tok.lower(), toks[nxt].lower()
+            if self.known(a) or self.known(b) or a in vilex.ABBR or b in vilex.ABBR:
+                continue
+            cand = self.lex.bi.get((vilex.skeleton(a), vilex.skeleton(b)))
+            if not cand:
+                continue
+            pairs = [(x, y) for (x, y) in cand if vilex.strip(x) == a and vilex.strip(y) == b]
+            if len(pairs) == 1 and len({(x, y) for (x, y) in cand if vilex.strip(x) == a}) == 1:
+                x, y = pairs[0]
+                changes.append((f"{tok} {toks[nxt]}", f"{x} {y}", "bỏ dấu (cụm)"))
+                toks[i], toks[nxt] = x, y
         t = "".join(toks)
         h_end, t_start = self._hedge_span(t)
         for pat, std in DIALECT2:
@@ -353,9 +370,21 @@ class Lexicon2:
         changes += num
         return re.sub(r"\s+", " ", t).strip() if changes else t, changes, amb
 
+    # plain words whose readings change what is asked (each vs all): shown as ambiguous, never picked by frequency
+    PLAIN_AMBIGUOUS = {"moi": ["mỗi", "mọi", "mới"]}
+
     def normalize(self, q):
         t, c1 = self.pre(q)
         r = self.lex.normalize(t)
+        keep = []
+        for tok, new, kind in r["changes"]:
+            alts = self.PLAIN_AMBIGUOUS.get(tok.lower())
+            if alts and new in alts:                                      # the old pass guessed one reading: undo it
+                r["text"] = re.sub(r"(?<!\w)" + re.escape(new) + r"(?!\w)", tok, r["text"], count=1)
+                r["ambiguous"].append((tok, alts))
+            else:
+                keep.append((tok, new, kind))
+        r["changes"] = keep
         t2, c2, amb = self.post(r["text"])
         return {"text": t2, "changes": c1 + r["changes"] + c2, "ambiguous": r["ambiguous"] + amb}
 

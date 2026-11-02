@@ -1047,3 +1047,21 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
   Sửa: khi một vai trò có nhiều cột, cột chắc nhất đứng đầu (README mô tả > khớp nguyên tên `_BY_NAME` > tên ngắn hơn), không phụ
   thuộc thứ tự cột. Quét 44 shop train + public: chỉ 1 bảng đổi cột được chọn (biz_123 `san_pham`, cột ghi chú), bảng chuẩn L/O/X
   giống hệt trước; biz_123 bản xáo giờ khớp tuyệt đối bản gốc. 310 test pass. C1b (từ điển tên cột tiếng Anh) hoãn: chờ số của dm-t1.
+- **dm-t1 xong** (G4, 173′; s14m + code 69f4b6b, cờ v34). Thước: `v3_base_ho` vs `s14m_ho` +0,002 ± 0,003 (3/1) ⇒ chạy lại khớp;
+  `v3_base_hard` vs `s14m_hard` +0,014 ± 0,007 (5/0; nhà thuốc +0,047). Shop lạ (`perturb_shops.py report`, PA +1/0/−1, 1182 câu/kiểu):
+
+  | kiểu | PA gốc | PA lạ | Δ ± SE | gốc hơn / lạ hơn | ghi chú |
+  |---|---|---|---|---|---|
+  | fmt | 0,9805 | 0,9763 | −0,004 ± 0,003 | 9 / 4 | đạt (≤ 0,01) |
+  | money | 0,9805 | 0,9763 | −0,004 ± 0,002 | 6 / 1 | đạt |
+  | order | 0,9805 | 0,8706 | −0,110 ± 0,099 | 70 / 2 | biz_123 62 câu (lỗi C1, sửa sau khi job chạy); shop khác ≤ 3 câu |
+  | cols | 0,9805 | 0,8486 | −0,132 ± 0,130 | 111 / 6 | **chỉ biz_123** (109/118); 9 shop kia 0 câu tệ hơn |
+
+  biz_123 cols: không vai trò cột nào nhận ra ⇒ `semantic.build` không ra L/O/repairs ⇒ 43 câu bị cổng caps gọi "không ghi" (khách,
+  nhân viên, lô…) — sai, vì vắng bằng chứng bị coi là bằng chứng vắng — và 73 câu model viết trên bảng thô, đúng 5. Quét 44 shop
+  thật: không shop nào "unread" (dev_012 có repairs, biz_110 / dev_009 có orders). ⇒ **C2 `--abstain-unread`** (a1cd478, tắt):
+  shop unread thì bỏ trống mọi câu (0 thay vì −1). Chấm lại offline v3_base_la: cols 0,849 → 0,888; trên train/public không đổi
+  gì (không shop nào unread). Phần còn thiếu (0,888 vs 0,981) chỉ lấy lại được bằng hiểu tên cột lạ (C1b) — không làm bằng chính
+  bảng từ đồng nghĩa của perturb (dạy theo đề), nên để ngỏ.
+- Job **`dm-c1`** (12:50): code HEAD (C1 + C2) trên kiểu `order` + biz_123__cols → `v3_c1_la`; N1 `--normalize` trên holdout →
+  `v3_n1_ho`, bộ khó → `v3_n1_hard` (so ghép cặp với `v3_base_*`).

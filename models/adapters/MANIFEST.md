@@ -58,8 +58,8 @@ Verify: `cd models/adapters/s14m && sha256sum -c SHA256SUMS`.
 | Size | adapter_model.safetensors 513,877,864 bytes (same shape as s14m; merged model 14,768,307,200 params ≤ 15B) |
 | sha256 adapter_model.safetensors | `9765604222f821ae480d4222b8f4a633441d4a878069c9e0238f0c7ffb194c05` |
 | sha256 adapter_config.json | `a64280cfcc01e0a45768cd53dd0b3c0b81cd4f054e63dff5eebbcaf93775fcec` |
-| Evaluation | hard set 426 (`scripts/ab.py` vs s14m): +0.9648 vs +0.9507 (+0.0141 ± 0.0120, 7 wins / 4 losses, control 0 lost, gate PASS); holdout 1182 and public: see research.md (pending at the time of writing) |
+| Evaluation | hard set 426 (`scripts/ab.py` vs s14m): +0.9648 vs +0.9507 (+0.0141 ± 0.0120, 7 wins / 4 losses, control 0 lost, gate PASS); holdout 10 shops 1182: +0.9848 vs +0.9788 (+0.0059 ± 0.0050, 9 wins / 5 losses); public: 964/1000 as the 27B reference v32_ref27b_hints alone (s14m 958) — S1 met, adopted as the student |
 | Submissions using it | none yet |
-| Runs using it | s14o_hard (s14o_public, s14o_ho when fetched) |
+| Runs using it | s14o_hard, s14o_public, s14o_ho, s14q_pub / s14q_hard (rerun of the hint-batch questions with the current code) |
 
 Verify: `cd models/adapters/s14o && sha256sum -c SHA256SUMS`.

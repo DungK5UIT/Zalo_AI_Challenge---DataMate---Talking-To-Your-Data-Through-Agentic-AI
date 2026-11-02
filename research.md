@@ -1434,3 +1434,19 @@ User: "không cần merge, cứ làm cho tốt tới sáng". Không còn tầng 
   đổi đáp án; không câu nào đổi. Prompt đổi (khoá = viết lại + mơ hồ + gợi ý, so với mã của từng run gốc): holdout 5, khó 6
   (7 câu, 3 shop), public **6**/1000 (so với mã v37), bộ thử 0 ⇒ **job n1** (G4, 01:5x VN): 6 câu public (cờ của predict.sh,
   có --abstain-unread) + 6 câu train (cờ của vx) trong một job ~25′.
+- **Kết quả job n1** (G4 ~25′, `runs/n1_*`): **TRƯỢT cổng**. Holdout +0.9932 → +0.9907 (−0.0025 ± 0.0019, 2 đúng→sai),
+  bộ khó +0.9795 → +0.9750 (−0.0045 ± 0.0045, 1 đúng→sai), cả ba câu đều do luật "moi" mơ hồ: "so ly size M … tinh moi loai"
+  trước đoán "mỗi" + gợi ý sẵn có "tính mọi loại = tổng" ⇒ số đúng; nay đánh dấu mơ hồ ⇒ mô hình trả bảng (3/6 phiếu).
+  Public (6 câu đổi): q_b01bee67cde2 19 → **1** (= 27B, vá ngoặc + gợi ý), q_569dcd86abb4 bỏ → 14 (27B 13.5),
+  q_8ce765944937 114 → bỏ (3 mẫu 14/15/14, 27B 14 — gợi ý thứ-trong-tuần kéo đúng hướng nhưng thiếu phiếu),
+  q_4d20e306e0bc 1 → 79 (RỜI 27B: "cháy hàng" = bán chạy, không phải hết hàng, nhưng kích gợi ý tồn kho),
+  q_917d6af4418e tên máy → bỏ ("check jùm" bị viết thành "kiểm tra jùm": hedge thiếu cách viết Nam "jùm/zùm/dum"),
+  q_aea7033d3c8c vẫn bỏ (6/6 mẫu một số cho "từng bên" ⇒ cổng "one value for several" chặn đúng; 27B trả list 2 số).
+- **Sửa (5138ca6, 448 test)**: gỡ hẳn cơ chế "moi" mơ hồ (đoán cũ "mỗi" giữ nguyên — gợi ý đã lo nghĩa "mọi"); gỡ "chay hang"
+  khỏi regex tồn kho §5 (giữ "dut hang"); hedge mở đầu nhận `jùm|zùm|gium|dum|jum|zum` và "e/a/c/mn ơi". Khoá prompt
+  sau sửa: holdout 0, khó 0, bộ thử 0 + ổn định 0 câu khác tv2c/v37 ⇒ **Δ = 0 theo cấu trúc**, không cần Colab; public 4 câu
+  khác v37, cả 4 trùng hệt prompt của n1 ⇒ lấy lại đáp án n1.
+- **`submissions/v38_n2_rules.jsonl`** = v37 + 4 câu (q_b01 → 1, q_569 → 14, q_8ce → bỏ, q_aea bỏ): 998 trả lời / 2 bỏ,
+  trùng 27B **988**/1000 (v37 987) ⇒ ước ≈ +0.913 ± 0.005 (v37 ước +0.909, LB thật +0.912). Chưa nộp (user chưa bảo).
+- Bài học: một luật "đánh dấu mơ hồ" chỉ tốt khi mô hình không có gợi ý nào khác; ở đây nó ghi đè gợi ý đã đúng.
+  Luật từ vựng cho chữ đa nghĩa theo ngữ cảnh ("cháy hàng") phải thử trên câu có nhãn trước, không suy từ từ điển.

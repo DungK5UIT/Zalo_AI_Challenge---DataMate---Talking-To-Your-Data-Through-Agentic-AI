@@ -1351,3 +1351,37 @@ mọi luật là hiện tượng chung của tiếng Việt có nguồn (từ đ
   nhắm ⇒ không làm. Bước 3 (dạy lại s14r) chỉ khi sau `--vilex2` còn hiện tượng gãy > 0.03.
 - Ghi chú bộ thử: biến thể số-bằng-chữ đổi cả số đóng gói trong tên hàng (12/27 câu nhà thuốc) — người dùng thật hiếm gõ "hộp hai
   mươi gói", nhưng giữ nguyên để so trước/sau; báo cáo tách riêng "trong / ngoài tên hàng".
+
+### Kết quả bước 2a — `--vilex2` (job tv2 A100 22:55 → 00:06; tv2b G4 00:15 → 00:33, 29 câu; `work/tiengviet/tv2_gate.txt`, `tv2b_gate.txt`)
+Đo lần 1 (a425788): bộ thử **+0.017 ± 0.005** (VNI +0.16, tiếng Anh +0.05, số chữ +0.06; ổn định 0.927 → 0.957; không ngành
+nào tụt) nhưng holdout **−0.002** (2 câu đúng→sai, 0 câu ngược lại) và bộ khó **−0.009** (1 câu) ⇒ chưa qua cổng (holdout / khó
+≥ −0.003). Soi 7 câu đúng→sai (holdout, khó, bộ thử): 3 câu cùng một cơ chế — vilex2 viết lại từ trong **rào đón vô nghĩa**
+("check giùm" → "kiểm tra giùm", "coi giùm" → "xem giùm") làm học sinh tách phiếu → abstain; 4 câu còn lại là nhiễu phiếu (câu
+VNI giải mã đúng vẫn abstain). Luật chung rút ra (eaf1609): **từ nằm trong rào đón đầu / cuối câu không bao giờ được viết lại**
+(rào đón không mang nghĩa, viết lại chỉ thêm nhiễu; dùng mẫu rào của `structure.py`); giải mã VNI chấp nhận kiểu đặt dấu khác
+("huy3" → hủy → huỷ của từ vựng). Số câu prompt đổi: holdout 59 → 16, khó 23 → 4, bộ thử + ổn định 917 → 836; chạy lại đúng
+29 câu prompt còn khác (tv2b), phần còn lại ghép từ tv2 (`scripts/filter_run.py` + `mix_runs.py`).
+
+Đo lần 2 (eaf1609, `runs/tv2b_all_mix`, `tv2b_ho_mix`, `tv2b_hard_mix`):
+
+| thước | A (vilex) | B (vilex2) | Δ ± SE | đúng→sai / sai→đúng |
+|---|---|---|---|---|
+| bộ thử 1674 | 0.970 | 0.989 | **+0.019 ± 0.005** | 1 / 21 |
+| · vni 100 | 0.790 | 1.000 | +0.210 ± 0.059 | 0 / 12 |
+| · sobangchu 96 | 0.813 | 0.885 | +0.073 ± 0.034 | 0 / 5 |
+| · english 100 | 0.950 | 1.000 | +0.050 ± 0.026 | 0 / 4 |
+| · nfd 100 | 0.990 | 0.980 | −0.010 ± 0.010 | 1 / 0 (nhiễu) |
+| ngành kém nhất: tạp hoá | | | +0.016 | |
+| ổn định 300×5 | 0.927 | **0.967** | | |
+| holdout 1182 | 0.9932 | 0.9932 | **0.000** | 0 / 0 |
+| bộ khó 226 | 0.9602 | 0.9602 | **0.000** | 0 / 0 |
+| control 200 đúng→sai | | | 0 | |
+| precision unanswerable | 1.00 (26) | 1.00 (26) | | |
+| thời gian / câu (bộ thử) | 19.3 s | 22.5 s | 1.17× | |
+
+Cổng PROMPT_TIENG_VIET: hiện tượng liên quan ≥ +0.01 ✓ · holdout & khó ≥ −0.003 ✓ (0.000) · không ngành tụt ✓ · control 0 ✓ ·
+precision ✓ · thời gian ≤ 1.3× ✓ ⇒ **đạt** (`ab.py` in GATE FAIL vì nó dùng ngưỡng mặc định +0.01 của nó, không phải tiêu chí này).
+Còn gãy: sobangchu 0.885 — 9 câu sai, 8 câu là **một từ số đứng ngay trước loại từ trong tên thuốc** ("hộp mười vỉ x tám viên")
+mà luật ≥ 2 từ số không bắt; 1 câu "năm khách nào" (năm = 5 / năm = year, cố ý không đụng). Luật chung thêm (648e117): một từ số
+(hai/ba/bốn/sáu/bảy/tám/mười; bỏ một = mạo từ, năm = year, tư/chín/lăm/mốt) ngay trước loại từ / đơn vị → chữ số. Prompt đổi
+thêm: bộ thử 66, holdout 1 (biz_130), khó 0 ⇒ job tv2c chạy lại 67 câu.

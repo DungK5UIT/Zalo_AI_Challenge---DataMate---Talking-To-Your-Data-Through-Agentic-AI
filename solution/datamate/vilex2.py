@@ -17,7 +17,7 @@ Trước khi chạy bảng chữ cũ, câu đi qua (mỗi bước là một hi�
 import re
 import unicodedata
 
-from . import vilex
+from . import structure, vilex
 
 _TONE_MARK = {"1": "́", "2": "̀", "3": "̉", "4": "̃", "5": "̣"}
 _VNI_MOD = {"6": {"a": "â", "e": "ê", "o": "ô"}, "7": {"o": "ơ", "u": "ư"}, "8": {"a": "ă"}}
@@ -272,19 +272,33 @@ class Lexicon2:
         for i, tok in enumerate(toks):
             if re.match(r"\w", tok) and re.search(r"\d", tok) and not tok.isdigit():
                 d = vni_decode(tok.lower())
-                if d and self.known(d):
+                if d:                                                     # "huy3" -> hủy -> the vocabulary's huỷ
+                    d = next((x for x in (d, tone_variant(d), iy_variant(d)) if x and self.known(x)), None)
+                if d:
                     changes.append((tok, d, "gõ sót VNI"))
                     toks[i] = d
         return "".join(toks), changes
+
+    @staticmethod
+    def _hedge_span(t):
+        """(end of the opening hedge, start of the closing hedge) of t: politeness words carry no meaning, so a chat / English
+        / dialect word inside them is left as typed (rewriting "check giùm" to "kiểm tra giùm" only unsettles the model)."""
+        head = structure._RAO.match(t)
+        tail = structure._RAO_TAIL.search(t)
+        return (head.end() if head else 0), (tail.start() if tail else len(t))
 
     def post(self, t):
         """Steps 3–6 on vilex.py's output: tone placement / i-y, English words, extra dialect, numbers. Returns
         (text, changes, ambiguous)."""
         changes, amb = [], []
         toks = self._toks(t)
+        h_end, t_start = self._hedge_span(t)
+        pos = 0
         for i, tok in enumerate(toks):
+            start, pos = pos, pos + len(tok)
             if not re.match(r"\w", tok) or re.search(r"\d", tok):
                 continue
+            in_hedge = start < h_end or pos > t_start
             w = tok.lower()
             if tok[:1].isupper() and any(re.match(r"\w", x) for x in toks[:i]):
                 continue                                                  # a name
@@ -306,7 +320,7 @@ class Lexicon2:
             if w == "best" and nxt is not None and toks[nxt].lower() == "seller":
                 toks[i], toks[nxt] = "bán chạy nhất", ""
                 changes.append(("best seller", "bán chạy nhất", "tiếng Anh"))
-            elif w in ENGLISH and not self.known(w):
+            elif w in ENGLISH and not self.known(w) and not in_hedge:
                 std = ENGLISH[w]
                 if "|" in std:
                     amb.append((tok, std.split("|")))
@@ -314,10 +328,14 @@ class Lexicon2:
                     changes.append((tok, std, "tiếng Anh"))
                     toks[i] = std
         t = "".join(toks)
+        h_end, t_start = self._hedge_span(t)
         for pat, std in DIALECT2:
-            for m in pat.finditer(t):
+            def rep(m):
+                if m.start() < h_end or m.end() > t_start:
+                    return m.group(0)                                     # inside a hedge: left as typed
                 changes.append((m.group(0), std, "địa phương"))
-            t = pat.sub(std, t)
+                return std
+            t = pat.sub(rep, t)
         t, num = rewrite_numbers(t)
         changes += num
         return re.sub(r"\s+", " ", t).strip() if changes else t, changes, amb

@@ -66,7 +66,12 @@ def test_pre_steps(lex2):
     r = lex2.rewrite("kha1ch mua tie6n2 ba triệu ba trăm nghìn đồng, coi giúp Thép D12")
     assert r["text"] == "khách mua tiền 3.300.000 đồng, xem giúp Thép D12"
     r = lex2.rewrite("check gium hnay cua hang co bao nhiu don")                 # the old pass first: no re-accenting
-    assert r["text"] == "kiểm tra giùm hôm nay cửa hàng có bao nhiêu đơn"
+    assert r["text"] == "check giùm hôm nay cửa hàng có bao nhiêu đơn"           # the opening hedge is left as typed
+    r = lex2.rewrite("coi giùm số đơn bị cancel tháng 3, check giúp em")
+    assert r["text"] == "coi giùm số đơn bị huỷ tháng 3, kiểm tra giúp em"      # only the opening hedge keeps its word
+    assert lex2.rewrite("nhờ shop check xem bao nhiêu đơn bị cancel")["text"] == "nhờ shop check xem bao nhiêu đơn bị huỷ"
+    r = lex2.rewrite("tháng 7 có bao nhiêu % d9o7n bị huy3")                      # huy3 -> hủy -> the vocabulary's huỷ
+    assert r["text"] == "tháng 7 có bao nhiêu % đơn bị huỷ"
     r = lex2.rewrite("hàng sale tháng này")
     assert r["text"] == "hàng sale tháng này" and r["ambiguous"] == [("sale", ["giảm giá", "bán"])]
     assert lex2.rewrite("Tháng 7/2025 bán được bao nhiêu tiền?")["changes"] == []

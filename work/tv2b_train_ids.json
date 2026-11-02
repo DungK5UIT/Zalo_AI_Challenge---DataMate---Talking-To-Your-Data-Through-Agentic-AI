@@ -1,0 +1,7 @@
+{
+"rule": "same, holdout + hard",
+"ids": [
+"q_0e81c97f3e09",
+"q_8d68a52cc63c"
+]
+}

@@ -1,0 +1,31 @@
+{
+"rule": "vilex2 patched (hedges kept, VNI tone variant): prompts that differ from the tv2 run",
+"ids": [
+"q_e3326b55bf74__vni",
+"q_54e936676a6f__vni",
+"q_1dcd312143bb__vni",
+"q_d5fd9172a424__vni",
+"q_8897bef8c60e__nfd",
+"q_2ea34572153a__english",
+"q_73c8a2181513__english",
+"q_c38f10f3ab5f__english",
+"q_a8aeb33b648d__english",
+"q_5876f4bbe0a3__s4",
+"q_73343681bcbb__s4",
+"q_39b8453cb109__s1",
+"q_cee803637a3f__s2",
+"q_8897bef8c60e__s2",
+"q_8897bef8c60e__s4",
+"q_73c8a2181513__s1",
+"q_73c8a2181513__s2",
+"q_52430f256eb8__s2",
+"q_3401f1835289__s4",
+"q_ace184f51d99__s1",
+"q_34dabb2afc86__s1",
+"q_0e96d244ad69__s4",
+"q_00eadfc5c599__s3",
+"q_e62ee148802a__s1",
+"q_02b4a032b9f3__s1",
+"q_5b77fcbc3ef3__s2"
+]
+}

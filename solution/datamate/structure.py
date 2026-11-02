@@ -23,7 +23,7 @@ _NOUN = r"(?:món|hàng|mặt hàng|sản phẩm|thuốc|khách|khách hàng|nh�
 _RAO = re.compile(r"^\s*(?:(?:dạ|ạ|ê|alo|ơi)[,!]?\s+|(?:anh|chị|em|shop|bạn|bác|cô|chú|ad|admin) ơi[,!]?\s+"
                   r"|cho (?:em|mình|tôi|anh|chị|hỏi|t|e|mik|mk) (?:hỏi|biết|xin)(?: chút| xíu| là|,)?\s+|(?:xem|check|kiểm tra|tính|tra|coi|xin) "
                   r"(?:giúp|giùm|dùm|hộ)(?: (?:em|mình|tôi|anh|chị|t|e|mik|mk))?(?: là|,)?\s+|giúp (?:em|mình|tôi)(?: xem)?\s+|(?:em|mình|tôi) "
-                  r"(?:hỏi|muốn hỏi|muốn biết)(?: là|,)?\s+|làm ơn(?: cho hỏi)?\s+|nhờ (?:shop|bạn|anh|chị)(?: xem)?(?: giúp)?\s+"
+                  r"(?:hỏi|muốn hỏi|muốn biết)(?: là|,)?\s+|làm ơn(?: cho hỏi)?\s+|nhờ (?:shop|bạn|anh|chị)(?: (?:xem|check|coi|kiểm tra|tính))?(?: giúp| giùm| dùm)?(?: xem)?\s+"
                   r"|xin hỏi\s+|cho hỏi\s+|hỏi (?:chút|xíu)[,:]?\s+)+", re.I)
 _RAO_TAIL = re.compile(r"(?:\s+(?:ạ|nha|nhé|nhỉ|hả|hen|ha|với|giùm|dùm|vậy|thế|nè|ta|đi|giúp em|giúp mình|giúp tôi|cho em|cho mình|z|dị|dzậy|dậy|ấy nhỉ|ý nhỉ|ạ nhỉ|với ạ|nha shop|ạ shop|ko|hông|hok|chứ))+\s*[?.!…]*\s*$", re.I)
 _YESNO = re.compile(r"\b(?:có|đã|còn|vẫn)\b.*\b(?:không|chưa|hông|hok|hem|nỏ|k|ko|chăng)\s*[?.!…]*$|\b(?:phải không|đúng không|có phải|có đúng là|đúng hông|phải hông|đúng k|phải k)\b", re.I)

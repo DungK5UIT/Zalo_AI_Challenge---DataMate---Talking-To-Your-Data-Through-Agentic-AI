@@ -1065,3 +1065,15 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
   bảng từ đồng nghĩa của perturb (dạy theo đề), nên để ngỏ.
 - Job **`dm-c1`** (12:50): code HEAD (C1 + C2) trên kiểu `order` + biz_123__cols → `v3_c1_la`; N1 `--normalize` trên holdout →
   `v3_n1_ho`, bộ khó → `v3_n1_hard` (so ghép cặp với `v3_base_*`).
+- **dm-c1 xong** (G4, 86′; một lần hỏng trước đó do máy Colab không nhận upload trong 120 s — lỗi phía Colab, chạy lại).
+  - **C1 xác nhận**: kiểu `order` 0,8706 → **0,9712** (Δ vs gốc −0,009 ± 0,005, đạt ≤ 0,01); biz_123 −1,042 → −0,008.
+  - **C2** `--abstain-unread`: biz_123__cols 118/118 bỏ trống (0 thay vì −0,38/câu), như chấm offline.
+  - **N1 `--normalize` THUA** (`scripts/ab.py` của phiên A): holdout −0,004 ± 0,005 (5/8), **bộ khó −0,031 ± 0,013 (2/10)**,
+    control 0 câu đúng→sai, precision unanswerable 1,00 cả hai. Đọc 12 câu đổi: câu viết lại đúng nghĩa (tm→tiền mặt…), 2 câu đổi
+    mà câu không đổi chữ nào (nhiễu); còn lại là dòng prompt thêm vào làm phiếu dao động (4/6 ↔ 6/6) — student chỉ học prompt cũ.
+    ⇒ giữ code, cờ tắt; tín hiệu `ambiguous` vẫn dùng được cho lớp lọc.
+  - Kiểu `order` còn 6 câu mất ở **cả hai** lần chạy (dm-t1, dm-c1) ⇒ không phải nhiễu. 2 câu biz_117 (% đơn huỷ 2,71 → 2,70, 6/6
+    phiếu): 7 đơn có dòng ở hai sheet tháng, `_orders` lấy ts của dòng ĐẦU ⇒ đổi thứ tự sheet thì đơn đổi tháng. **C3** (commit
+    sau a1cd478): ts của đơn = dòng sớm nhất; biz_117 bản xáo giờ khớp tuyệt đối bản gốc (2,71); 41 shop thật có dòng: first == min
+    ở mọi đơn ⇒ không đổi gì. 4 câu còn lại là đổi phiếu quanh ngưỡng (prompt khác vì thứ tự cột trong profile) — model, không phải
+    pipeline.

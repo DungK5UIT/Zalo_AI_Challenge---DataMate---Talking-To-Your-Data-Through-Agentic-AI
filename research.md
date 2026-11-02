@@ -1203,3 +1203,6 @@ có công cụ — rồi so hai nhóm 3 mẫu bằng bảng phiếu. Mọi cờ 
   trùng 27B **981**/1000 (v35 979, v34 981) ⇒ `private_check` ước +0.904 (v35 +0.901, v34 +0.907 cùng công thức; LB thật v34/v35
   ≈ +0.896 ⇒ v36 ≈ +0.897 ± 0.005, hoà trong nhiễu). Khuyến nghị: **v36 làm bản chính cho private** — bằng v34/v35 trên public,
   hơn trên nhãn (s14o) và không sập khi shop private đổi thứ tự dòng / tên cột. Lệnh cuối phải có `--abstain-unread`.
+
+### Điểm LB 02/11 tối: **v36_v40_student +0.900** (user báo; ước +0.897 ± 0.005 theo độ trùng 27B — khớp).
+  Học sinh ≤15B tốt nhất tới giờ (v34/v35 ≈ +0.896). Khoảng cách tới tham chiếu 27B (+0.932) còn 0.032 ≈ 32 câu.

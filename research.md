@@ -1183,3 +1183,23 @@ có công cụ — rồi so hai nhóm 3 mẫu bằng bảng phiếu. Mọi cờ 
   Tham chiếu 27B vẫn +0.932 (v32_ref27b_hints). Khoảng cách học sinh ↔ 27B ≈ 0.036 ≈ 36 câu; 27B ↔ 1.000 ≈ 34 câu sai mà train (+1.000)
   và 2.4T (trùng 829/830) không chỉ ra được ⇒ 27B bão hoà với lớp luật hiện tại; bản nộp cuối phải ≤15B nên việc đáng làm là thu hẹp
   khoảng cách học sinh (36 câu), không phải đẩy 27B.
+
+### dm-v40 (02/11, 14:47 → 18:11 VN, G4 97 GB, 193′): v40 = học sinh s14o + nhánh v40 (v3-A + v3-B: C1, C3, `--abstain-unread`)
+  Cờ: v34 + `--abstain-unread`. So với s14o cùng cờ v34 (`ab.py`; shop lạ: `perturb_shops.py report v40_la v40_ho`):
+
+  | bộ | s14o | v40 | Δ ± SE | ghi chú |
+  |---|---|---|---|---|
+  | bộ khó 426 | +0.9648 | +0.9648 | +0.0000 ± 0.0047 | 2 hơn / 2 kém; control 200 đúng→sai 0; precision unans. 1.00 (36) cả hai; thời gian bằng |
+  | holdout 1182 | +0.9848 | +0.9831 | −0.0017 ± 0.0029 | 1 hơn / 2 kém (≥ −0.003); precision 1.00 (26); thời gian 22.2 vs 22.4 s |
+  | shop lạ order | 0.8706¹ | 0.9797 | −0.0034 ± 0.0030 so với gốc | C1 + C3 (biz_117 về 0) |
+  | shop lạ cols | 0.8486¹ | 0.8883 | | biz_123: bỏ hết thay vì sai hết (C2) |
+  | shop lạ fmt / money | 0.9763¹ | 0.9814 / 0.9788 | −0.0017 / −0.0042 so với gốc | |
+  | public: trùng 27B (một mình) | 964 | 969 | | abstain 20 → 17 |
+
+  ¹ nền shop lạ là s14m + code cũ (v3_base_la); hiệu ứng code đã đo cùng mô hình ở dm-c1 (order 0.8706 → 0.9712).
+  **Cổng chung: PASS** với shop lạ làm bộ chính (order +0.11, cols +0.04 ≫ +0.01), holdout và bộ khó ≥ −0.003, control 0,
+  precision không giảm, thời gian 1.0×. Trên shop thật hai bản ngang nhau (đúng như dự kiến: C1–C3 là no-op ở shop chuẩn).
+  **`submissions/v36_v40_student.jsonl`** = v40_public > v34 (luật cố định "run mới trả lời thắng", như v35): 998 trả lời / 2 bỏ,
+  trùng 27B **981**/1000 (v35 979, v34 981) ⇒ `private_check` ước +0.904 (v35 +0.901, v34 +0.907 cùng công thức; LB thật v34/v35
+  ≈ +0.896 ⇒ v36 ≈ +0.897 ± 0.005, hoà trong nhiễu). Khuyến nghị: **v36 làm bản chính cho private** — bằng v34/v35 trên public,
+  hơn trên nhãn (s14o) và không sập khi shop private đổi thứ tự dòng / tên cột. Lệnh cuối phải có `--abstain-unread`.

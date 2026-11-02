@@ -1071,3 +1071,8 @@ có công cụ — rồi so hai nhóm 3 mẫu bằng bảng phiếu. Mọi cờ 
   (v34 981; 20 câu đổi: 8 về phía 27B, 10 rời) ⇒ ước +0.895 ± 0.005 — **ngang v34 trên public** dù hơn trên bộ khó (+0.014) và
   holdout (+0.006). Hai thước nhãn nói s14o tốt hơn một chút; thước 27B trên public nói hoà. Khuyến nghị: v34 vẫn là bản chính;
   v35 nộp để đo nếu còn lượt (không chọn theo public, chỉ đo).
+
+### Điểm LB 02/11 sáng: học sinh **+0.896** (user báo; v34 ước +0.897, v35 ước +0.895 — chưa rõ bản nào, cả hai khớp ước tính).
+  Tham chiếu 27B vẫn +0.932 (v32_ref27b_hints). Khoảng cách học sinh ↔ 27B ≈ 0.036 ≈ 36 câu; 27B ↔ 1.000 ≈ 34 câu sai mà train (+1.000)
+  và 2.4T (trùng 829/830) không chỉ ra được ⇒ 27B bão hoà với lớp luật hiện tại; bản nộp cuối phải ≤15B nên việc đáng làm là thu hẹp
+  khoảng cách học sinh (36 câu), không phải đẩy 27B.

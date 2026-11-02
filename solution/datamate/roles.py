@@ -239,5 +239,25 @@ def assign(T, readme):
                 roles[c] = r
         if "product_name" in roles.values() or "product_code" in roles.values():  # the convention is the sales book's
             roles.update({c: "order_id" for c in roles if c in order_cols})
-        out[name] = roles
+        out[name] = _best_first(roles, desc)
     return out
+
+
+def _fit(col, desc):
+    """How surely a column has its role: described in the README, else its whole name in the lexicon, else a
+    prefix ('TinhTrangHDDT' starts like 'TinhTrang'); a shorter name is the plainer one."""
+    k = _key(col)
+    return (0 if col in desc else 1 if k in _BY_NAME else 2, len(k))
+
+
+def _best_first(roles, desc):
+    """The same {column: role}, with the surest column of each role first: every reader takes the first column of
+    a role, which must not depend on where the export put its columns (an e-invoice status after or before the
+    order status)."""
+    by_role = {}
+    for c, r in roles.items():
+        by_role.setdefault(r, []).append(c)
+    if all(len(v) == 1 for v in by_role.values()):
+        return roles
+    queue = {r: sorted(v, key=lambda c: _fit(c, desc)) for r, v in by_role.items()}  # sorted is stable: ties keep order
+    return {queue[r].pop(0): r for r in roles.values()}

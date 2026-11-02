@@ -84,7 +84,7 @@ Dữ liệu cuộc thi **không** nằm trong repo (xem `.gitignore`); đặt `t
 
 ## Tiến độ
 
-Cập nhật 02/11/2026 04:00 (chi tiết trong `research.md`, báo cáo đợt trong `work/REPORT_2026-10-30.md`).
+Cập nhật 02/11/2026 10:00 (chi tiết trong `research.md`, báo cáo đợt trong `work/REPORT_2026-10-30.md`).
 
 - [x] Phân tích đề, luật chấm, khác biệt train ↔ public test
 - [x] Loader + parser cho 44 shop train / public test; scorer theo luật chấm
@@ -139,5 +139,7 @@ Cập nhật 02/11/2026 04:00 (chi tiết trong `research.md`, báo cáo đợt 
       `--hard-branch`, `--branch-samples` — 277 test, mọi cờ mặc định tắt. 4 job Colab A100: planner và harness (3+3 và 6 mẫu) đều
       **trượt cổng V3** trên holdout lẫn bộ khó (Δ −0.003…−0.021) dù từng mẫu nhánh tốt hơn ⇒ dừng nhánh câu khó cho học sinh
       (`work/REPORT_2026-11-02.md`)
-- [ ] Chưng cất s14o qua đêm (2 chương trình/câu, job `dm-s14o` trên G4, kết quả sáng 02/11)
+- [x] Chưng cất s14o (2 chương trình/câu, 4181 ví dụ, job `dm-s14o` G4, sáng 02/11): bộ khó **+0.965** (s14m +0.951, +0.014 ± 0.012,
+      cổng V3 PASS), holdout **+0.985** (+0.979, +0.006 ± 0.005) ⇒ S1 đạt, s14o là học sinh mới. Public: chạy lại 44 câu (job `dm-s14q`)
+      ⇒ **v35_s14o_student** trùng 27B **979**/1000 (v34 981) — ngang v34 theo thước 27B, ước +0.895; v34 vẫn là bản chính, v35 nộp để đo nếu còn lượt
 - [ ] Docker `predict.sh` với model ≤ 15B: đã viết, chưa build thử (laptop còn 7,5 GB đĩa — cần máy khác ~60 GB trống)

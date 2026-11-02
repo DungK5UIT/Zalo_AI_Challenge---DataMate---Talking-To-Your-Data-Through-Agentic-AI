@@ -1065,3 +1065,9 @@ có công cụ — rồi so hai nhóm 3 mẫu bằng bảng phiếu. Mọi cờ 
   nhưng với bộ khó làm bộ chính thì PASS (+0.014) và holdout là "bộ kia" ≥ −0.003 ⇒ **S1 đạt: s14o ≥ s14m trên cả hai bộ**, nhận s14o
   làm học sinh mới. Job `dm-s14q` (09:00 VN, `_stage_s14o` = adapter s14o + code HEAD 2fbde40): chạy lại 44 câu public + 11 câu bộ khó
   bị đổi prompt bởi hai đợt luật (`work/rerun_s14o_*_ids.json`) → ghép **v35_s14o_student** = s14q_pub > s14o_public > v34.
+- **Kết quả dm-s14q** (09:23 → 09:44 VN, G4, 13,4′; lần 1 lỗi upload tạm thời, lần 2 chết theo watcher khi laptop hết RAM): 44 câu
+  public với s14o + code hiện tại: trùng 27B 40, abstain 3, khác 1 (v34 trên cùng 44: 41). 11 câu bộ khó: 11/11 đúng nhãn.
+  **`submissions/v35_s14o_student.jsonl`** = s14q_pub > s14o_public > v34: 998 trả lời / 2 abstain, trùng 27B **979**/1000
+  (v34 981; 20 câu đổi: 8 về phía 27B, 10 rời) ⇒ ước +0.895 ± 0.005 — **ngang v34 trên public** dù hơn trên bộ khó (+0.014) và
+  holdout (+0.006). Hai thước nhãn nói s14o tốt hơn một chút; thước 27B trên public nói hoà. Khuyến nghị: v34 vẫn là bản chính;
+  v35 nộp để đo nếu còn lượt (không chọn theo public, chỉ đo).

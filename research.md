@@ -1463,3 +1463,7 @@ Khoảng cách tới 27B (+0.932) còn 0.018 ≈ 18 câu, toàn lỗi mô hình 
   (4) eval ho 1182 + khó 426 + public 1000 cùng cờ. Giả thuyết: học sinh bỏ gợi ý vì học prompt lệch với lúc chạy; học chương
   trình của chính nó dưới prompt thật + thầy ở chỗ nó sai sẽ giảm lỗi "không nghe gợi ý". Cổng: holdout ≥ tv2c_ho_mix +0.9932
   − 0.003, khó ≥ +0.9795 − 0.003, public trùng 27B ≥ 988.
+- **Kết quả rv12** (G4 24,6′; lần 1 hỏng vì torch trên máy không nạp được sau `pip -U vllm`, chờ 30′ vô ích — đã sửa colab_e2 fail-fast,
+  ba531fd): 62 câu, **5 đổi, 0 về phía 27B, 3 rời** (3 câu đúng → "unanswerable 4–5/12 mẫu" hoặc bỏ; q_25af 12.74 → 36.36, 27B 13.08).
+  Trùng 27B 988 → 985 ⇒ **bỏ**, không có v39. Bài học: ngưỡng "unanswerable"/bỏ được chỉnh cho 6 mẫu; 12 mẫu làm phiếu
+  thiểu số "không trả lời được" vượt ngưỡng ở câu khó. Thêm mẫu không phải đòn bẩy; cần mô hình tốt hơn (s14r).

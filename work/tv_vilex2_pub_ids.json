@@ -1,0 +1,9 @@
+{
+"rule": "tv_changed_ids.py ../public_test/public_test --flag vilex2",
+"ids": [
+"q_917d6af4418e"
+],
+"kinds": {
+"tiếng Anh": 1
+}
+}

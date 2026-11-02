@@ -1385,3 +1385,32 @@ Còn gãy: sobangchu 0.885 — 9 câu sai, 8 câu là **một từ số đứng 
 mà luật ≥ 2 từ số không bắt; 1 câu "năm khách nào" (năm = 5 / năm = year, cố ý không đụng). Luật chung thêm (648e117): một từ số
 (hai/ba/bốn/sáu/bảy/tám/mười; bỏ một = mạo từ, năm = year, tư/chín/lăm/mốt) ngay trước loại từ / đơn vị → chữ số. Prompt đổi
 thêm: bộ thử 66, holdout 1 (biz_130), khó 0 ⇒ job tv2c chạy lại 67 câu.
+
+### Kết quả cuối bước 2 — `--vilex2` BẬT mặc định (648e117 + predict.sh; job tv2c G4 00:39 → 01:06, 67 câu; `work/tiengviet/tv2c_gate.txt`)
+
+| thước | vilex (A) | vilex2 (B) | Δ ± SE | đúng→sai / sai→đúng |
+|---|---|---|---|---|
+| bộ thử 1674 | 0.970 | **0.993** | **+0.023 ± 0.005** | 1 / 27 |
+| · vni 100 | 0.790 | 1.000 | +0.210 ± 0.059 | 0 / 12 |
+| · sobangchu 96 | 0.813 | 0.958 | +0.146 ± 0.044 | 0 / 11 |
+| · english 100 | 0.950 | 1.000 | +0.050 ± 0.026 | 0 / 4 |
+| · nfd 100 | 0.990 | 0.980 | −0.010 ± 0.010 | 1 / 0 (nhiễu phiếu) |
+| · 17 hiện tượng còn lại | ≥ 0.956 | = A | 0 | 0 / 0 |
+| tầng 1 / 2 | 0.956 / 0.952 | 0.997 / 0.983 | +0.041 / +0.031 | |
+| ngành: VLXD / nhà thuốc / quán ăn / tạp hoá / đồ uống | | 1.000 / 0.979 / 1.000 / 1.000 / 0.992 | +0.017 / +0.037 / +0.028 / +0.016 / +0.016 | kém nhất +0.016 |
+| ổn định 300 × 5 | 0.927 | **0.980** | | |
+| holdout 1182 | 0.9932 | 0.9932 | 0.000 | 0 / 0 |
+| bộ khó 226 / control 200 | 0.9602 | 0.9602 | 0.000 / đúng→sai 0 | 0 / 0 |
+| precision unanswerable | 1.00 (26) | 1.00 (26) | | |
+| thời gian / câu bộ thử · holdout | 19.3 s · 22.4 s | 22.2 s · 22.5 s | 1.15× · 1.00× | |
+
+Mọi tiêu chí cổng đạt ⇒ predict.sh: `${VILEX2:---vilex2}` (tắt: `VILEX2=" "`). Còn gãy sau bước 2 so với câu gốc: sobangchu
+−0.02 (2 câu: "năm khách nào", "hộp ba mươi mốt viên" → abstain), bac −0.044 ± 0.031 (2/45 câu: "thế", "cốc" → abstain; Δ < 2σ),
+nam −0.02 (1 câu) — không hiện tượng nào gãy > 0.03 ngoài nhiễu ⇒ **không làm bước 3 (dạy lại s14r, 6 h G4)**.
+- Public (chỉ đếm, không đọc câu): `--vilex2` đổi prompt **1/1000** câu public (tiếng Anh) ⇒ bản nộp public với vilex2 ≈ v37
+  (khác ≤ 1 câu) ⇒ **không chạy lại public**, v37_vilex_student vẫn là bản nộp; giá trị của cờ nằm ở private / câu gõ lạ
+  (VNI, số bằng chữ, tiếng Anh), nơi public gần như không có mẫu. Docker cuối chạy predict.sh nên đã mang cờ.
+- Tổng Colab nhánh này: tv1 80′ G4 + tv2 71′ A100 + tv2b 18′ G4 + tv2c 27′ G4 ≈ 3.3 h (tv2 lần đầu hỏng khi upload, không tốn
+  máy; tv2b lần 1 hỏng vì ổ C còn 0.5 GB — kit đóng zip trong %TEMP%; chạy với TMP/TEMP=D:\Claude	mp).
+- Commit nhánh `tiengviet`: e51b141 (bộ thử) · ed67c56 (tv_report) · a425788 (vilex2) · e9409f7 · 59fb24d (structure, tắt) ·
+  79ff67d · b6e8f03 (kết quả bước 1) · eaf1609 (luật rào đón, VNI) · bb17908 (filter_run) · 648e117 (luật loại từ) · eaa1203.

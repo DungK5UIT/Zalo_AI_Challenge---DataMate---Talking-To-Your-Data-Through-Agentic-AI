@@ -19,7 +19,7 @@ cd /app/solution
 DATAMATE_LLM_URL=http://localhost:8000/v1 DATAMATE_MODEL=datamate DATAMATE_NO_THINK=${DATAMATE_NO_THINK:-1} \
     python3 predict.py --split "$DATA" --out "$RESULT" --cache /tmp/datamate_cache \
     --samples "${SAMPLES:-6}" --min-votes "${MIN_VOTES:-3}" --workers "${WORKERS:-32}" --early-stop \
-    --select "${SELECT:-split}" --lone ${CAPS:---caps} ${FULL_LOG:---full-log} ${VILEX:---vilex} ${VILEX2:-} ${STRUCTURE:-} \
+    --select "${SELECT:-split}" --lone ${CAPS:---caps} ${FULL_LOG:---full-log} ${VILEX:---vilex} ${VILEX2:---vilex2} ${STRUCTURE:-} \
     ${ZERO_UNANIMOUS:---zero-unanimous} ${ABSTAIN_UNREAD:---abstain-unread}
 STATUS=$?
 kill $VLLM; wait $VLLM 2>/dev/null

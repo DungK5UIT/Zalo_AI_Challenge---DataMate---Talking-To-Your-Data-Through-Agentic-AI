@@ -322,15 +322,19 @@ def change_format(books, readme):
 # ---------------------------------------------------------------- kind: order
 
 def shuffle_order(books, readme, rnd):
-    sheet_renames = {}
+    sheet_renames, perms = {}, {}
     for b in books:
         for si, (sh, rows) in enumerate(b.sheets):
             if not rows:
                 continue
             h = header_index(b, rows)
             width = max(len(r) for r in rows[h:])
-            perm = list(range(width))
-            rnd.shuffle(perm)
+            # one order per header: monthly sheets / split files of one export keep the same column order
+            key = (width, tuple(rows[h]))
+            if key not in perms:
+                perms[key] = list(range(width))
+                rnd.shuffle(perms[key])
+            perm = perms[key]
             for i in range(h, len(rows)):
                 r = list(rows[i]) + [None] * (width - len(rows[i]))
                 rows[i] = [r[j] for j in perm]

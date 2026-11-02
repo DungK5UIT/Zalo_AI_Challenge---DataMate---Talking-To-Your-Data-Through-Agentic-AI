@@ -144,6 +144,13 @@ def _fill_orders(f, cols):
     return f
 
 
+def unread(S):
+    """True when build() recognised no sales or repair record at all (no lines, orders or repair slips): the
+    agent would then work on raw tables it was never trained on (scripts/perturb_shops.py cols: 5/73 right)."""
+    S = S or {}
+    return all(S.get(k) is None or not len(S[k]) for k in ("lines", "orders", "repairs"))
+
+
 def build(T, readme):
     RL = R.assign(T, readme)
     ln = _pick_lines(T, RL)

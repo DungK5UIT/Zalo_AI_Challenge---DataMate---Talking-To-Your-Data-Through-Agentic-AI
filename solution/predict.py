@@ -65,6 +65,9 @@ def prepare_business(bdir, cache):
     except Exception as e:  # the agent then works on the raw tables only
         print(f"[semantic] {b} failed: {type(e).__name__}: {e}", flush=True)
         sem = {}
+    biz["unread"] = semantic.unread(sem)
+    if biz["unread"]:
+        print(f"[semantic] {b}: no sales or repair table recognised (--abstain-unread leaves its questions)", flush=True)
     if sem:
         sp = os.path.abspath(os.path.join(cache, b + ".sem.pkl"))
         with open(sp, "wb") as f:
@@ -108,6 +111,9 @@ def main():
                     help="E1.4: the code starts with comment lines fixing level / period / filters / unit / type")
     ap.add_argument("--normalize", action="store_true",
                     help="N1: the prompt also shows the question with chat words spelled out (normalize.py)")
+    ap.add_argument("--abstain-unread", action="store_true",
+                    help="C2: abstain on every question of a shop whose sales / repair tables were not recognised "
+                         "(semantic.unread): guessing on raw tables scored 5/73 on a renamed-column shop")
     ap.add_argument("--full-log", action="store_true",
                     help="also write <out>/logs/full/<id>.json.gz: every LLM call with its complete prompt and reply, "
                          "every program run with its complete output (fulllog.py)")
@@ -165,12 +171,13 @@ def main():
 
     def work(q):
         hit = rb.touches(q["question"], rule_diff["added"]) if abstain_on_diff else None
+        unread = args.abstain_unread and businesses.get(q["business_id"], {}).get("unread")
         trace = fulllog.Trace(q["id"]) if args.full_log else None
         try:
-            if hit:
+            if hit or unread:
                 rec = {"id": q["id"], "type": "abstain"}
                 log = {"id": q["id"], "business_id": q["business_id"], "question": q["question"],
-                       "rule_diff": hit, "final": rec, "elapsed_s": 0}
+                       ("rule_diff" if hit else "unread"): hit or True, "final": rec, "elapsed_s": 0}
             else:
                 rec, log = agent.answer(llm, q, businesses[q["business_id"]], rulebook, calendar,
                                         samples=args.samples, min_votes=args.min_votes,

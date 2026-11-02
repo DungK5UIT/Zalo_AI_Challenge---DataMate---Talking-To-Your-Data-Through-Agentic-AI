@@ -118,6 +118,13 @@ _SLANG = {"k": 1000, "lít": 100_000, "xị": 100_000, "củ": 1_000_000, "tr": 
           "ngàn": 1000, "tỏi": 1_000_000_000, "tỉ": 1_000_000_000, "tỷ": 1_000_000_000}
 _SLANG_OK = {"tỏi": 1_000_000_000, "tỉ": 1_000_000_000, "tỷ": 1_000_000_000}
 _NUMW = set(_DIGIT) | set(_SCALE) | set(_UNIT) | {"trăm", "mười", "mươi", "lẻ", "linh", "rưỡi"}
+# one number word before a classifier / unit noun ("hộp mười vỉ x tám viên", "ba tháng"): Vietnamese grammar puts the count
+# right before the classifier. Left out: một (also the article "a"), năm (also "year"), tư / chín / lăm / mốt (other readings)
+_SINGLE = {"hai", "ba", "bốn", "sáu", "bảy", "tám", "mười"}
+_CLASSIFIER = {"vỉ", "viên", "gói", "hộp", "chai", "lon", "thùng", "lốc", "túi", "hũ", "bịch", "lọ", "tuýp", "ống", "ly", "cốc",
+               "tô", "đĩa", "phần", "suất", "cái", "chiếc", "con", "cây", "bao", "kg", "g", "ml", "lít", "m", "m3", "tấn", "tạ",
+               "yến", "lạng", "cân", "ngày", "tuần", "tháng", "quý", "lần", "đơn", "người", "khách", "loại", "món", "mặt",
+               "sản", "hàng", "đợt", "ca", "tấm", "cuộn", "thanh", "mét", "khối", "xe", "size", "cỡ", "bộ", "cặp", "đôi", "lượt"}
 _MONTHISH = {"tháng", "quý", "mùng", "mồng", "ngày", "thứ", "năm", "tuần", "số", "loại", "size", "nhóm", "top"}
 
 
@@ -232,6 +239,12 @@ def rewrite_numbers(q):
             while end + 1 < len(idx) and low[end + 1] in _NUMW and not toks[idx[end + 1]][:1].isupper():
                 end += 1
             ws = low[k:end + 1]
+            if (len(ws) == 1 and w in _SINGLE and k + 1 < len(idx) and low[k + 1] in _CLASSIFIER
+                    and not toks[idx[k + 1]][:1].isupper()):
+                out[idx[k]] = str(_DIGIT.get(w, 10))
+                changes.append((toks[idx[k]], out[idx[k]], "số bằng chữ"))
+                k += 1
+                continue
             if len(ws) >= 2:
                 v = words_to_int(ws)
                 if v is not None and not (len(ws) == 1 and v < 100):

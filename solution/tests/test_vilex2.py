@@ -48,12 +48,16 @@ def test_words_to_int(ws, want):
 
 def test_rewrite_numbers_keeps_months_years_and_single_words():
     t, ch = vilex2.rewrite_numbers("Tháng năm 2025 có hai mươi đơn trên ba triệu ba trăm nghìn đồng, năm nay ba đơn")
-    assert t == "Tháng năm 2025 có 20 đơn trên 3.300.000 đồng, năm nay ba đơn"
-    assert [c[2] for c in ch] == ["số bằng chữ", "số bằng chữ"]
+    assert t == "Tháng năm 2025 có 20 đơn trên 3.300.000 đồng, năm nay 3 đơn"
+    assert [c[2] for c in ch] == ["số bằng chữ"] * 3
     t, ch = vilex2.rewrite_numbers("đơn từ 5 lít trở lên, 2 tỏi, 1,5 triệu, 3 chục cái, 53 củ, 55k, 3 tỉ đồng")
     assert t == "đơn từ 5 lít trở lên, 2.000.000.000, 1,5 triệu, 30 cái, 53 củ, 55k, 3.000.000.000 đồng"
     # 1,5 triệu / 53 củ / 55k: hints read them; 5 lít: litres in a shop; tỉ lệ, a year, a drug's "2 tỷ/5ml": untouched
     assert vilex2.rewrite_numbers("tháng 11/2025 tỉ lệ đơn huỷ, Enterogermina 2 tỷ/5ml, năm 2025 tỉ")[1] == []
+    # one number word right before a classifier / unit noun; một / năm / tư stay (article, year, other readings)
+    t, ch = vilex2.rewrite_numbers("Enervon hộp mười vỉ x mười viên, tồn ba tháng, năm khách nào, một hộp, Tháng Ba vỉ, mười hai cái")
+    assert t == "Enervon hộp 10 vỉ x 10 viên, tồn 3 tháng, năm khách nào, một hộp, Tháng Ba vỉ, 12 cái"
+    assert [c[2] for c in ch] == ["số bằng chữ"] * 4
     assert vilex2.rewrite_numbers("Hai Bà Trưng có mấy khách")[1] == []
 
 

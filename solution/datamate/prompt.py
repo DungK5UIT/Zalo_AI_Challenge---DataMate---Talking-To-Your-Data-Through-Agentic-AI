@@ -211,16 +211,30 @@ def system_prompt(rulebook, new_rules="", plan=False):
     return out
 
 
-def user_prompt(readme, profile_text, question, as_of, sem_profile="", names="", card=""):
+def user_prompt(readme, profile_text, question, as_of, sem_profile="", names="", card="", vilex=None):
+    """`vilex` (--vilex; None = off, the prompt is then the one from before --vilex): {"text": the question with
+    chat / dialect / typo words spelled out, "ambiguous": [(word, [readings])], "hints": hints.hint_union() text}."""
     sem = (f"# Standard sales tables L / O / X\n{sem_profile}\n\n" if sem_profile else
            "# Standard sales tables\nL / O / X are None for this shop: use T.\n\n")
     if card:
         sem += f"# Data card of this shop (what its files record; do not look for what they do not)\n{card}\n\n"
-    hints = "\n\n".join(x for x in (names, hint_text(question)) if x)
+    hints = "\n\n".join(x for x in (names, vilex["hints"] if vilex else hint_text(question)) if x)
     hints = f"{hints}\n\n" if hints else ""
     return (f"# Shop README\n{readme}\n\n{sem}# Raw tables T (profile)\n{profile_text}\n\n"
-            f"# Question\nas_of_date (today): {as_of}\nQuestion: {question}\n\n{hints}"
+            f"# Question\nas_of_date (today): {as_of}\nQuestion: {question}\n{_vilex_lines(question, vilex)}\n{hints}"
             "Write the Python code that sets ANSWER.")
+
+
+def _vilex_lines(question, vilex):
+    if not vilex:
+        return ""
+    out = ""
+    if vilex["text"] != question:
+        out += f"Question with chat / dialect / typo words spelled out: {vilex['text']}\n"
+    amb = list(dict.fromkeys((w, " / ".join(r)) for w, r in vilex.get("ambiguous") or []))
+    if amb:
+        out += "Words with two readings (decide from context): " + "; ".join(f"'{w}' = {r}" for w, r in amb) + "\n"
+    return out
 
 
 def repair_prompt(code, stdout, error):

@@ -1414,3 +1414,23 @@ nam −0.02 (1 câu) — không hiện tượng nào gãy > 0.03 ngoài nhiễu 
   máy; tv2b lần 1 hỏng vì ổ C còn 0.5 GB — kit đóng zip trong %TEMP%; chạy với TMP/TEMP=D:\Claude	mp).
 - Commit nhánh `tiengviet`: e51b141 (bộ thử) · ed67c56 (tv_report) · a425788 (vilex2) · e9409f7 · 59fb24d (structure, tắt) ·
   79ff67d · b6e8f03 (kết quả bước 1) · eaf1609 (luật rào đón, VNI) · bb17908 (filter_run) · 648e117 (luật loại từ) · eaa1203.
+
+## Đêm 03/11 — soi phần dư có nhãn + lệch với 27B trên public (nhánh `tiengviet`, sau khi `--vilex2` bật)
+User: "không cần merge, cứ làm cho tốt tới sáng". Không còn tầng tiếng Việt nào gãy ⇒ chuyển sang phần dư:
+- **Có nhãn** (holdout 1182 + khó 226 + control 200, `runs/tv2c_*_mix`): 7 câu sai / bỏ, không có họ chung lớn:
+  tuổi nợ 0–7 / 8–15 / >15 ×2 (biz_123: 4/6 mẫu vỡ cú pháp ở dòng ANSWER vì thiếu một `]`, số mẫu còn lại trả bảng thay vì
+  list), hạn dùng trong 120 ngày (6 mẫu ra 6 thứ tự khác nhau), "số bill hôm qua" (đọc thành doanh thu), "so ly size m …
+  tinh moi loai" ×2 (bảng chữ đoán "moi" = mỗi ⇒ bảng; nhãn = mọi ⇒ tổng), "điện thoại và zalo mỗi loại" (list đúng số, sai
+  thứ tự 4/6 mẫu), thép Pomina D10 (4/6 mẫu NaN khi tự tính giá nhập; 2 mẫu dùng helper đúng).
+- **Lệch với 27B trên public** (v37 vs v32_ref27b: 16 câu, 3 câu chỉ khác tên cột bảng): từ baa9e05 (v37) tới nay
+  hints / prompt / helpers KHÔNG đổi ⇒ gợi ý đã có sẵn (điện thoại = máy mới + máy cũ, trung bình theo thứ, hạn trả = due_date,
+  khách đổi ý = huỷ) mà học sinh không nghe ⇒ lỗi mô hình, chỉ chữa được bằng dạy lại. Còn lại vài chỗ thiếu luật chung.
+- **6 luật chung** (6282580, 448 test): executor vá đúng một dấu đóng ngoặc sai (`fix_brackets`, chỉ chỗ Python báo);
+  vilex2: "bill" = đơn hàng; "moi" không dấu KHÔNG đoán (mỗi / mọi / mới ⇒ đánh dấu mơ hồ, mô hình tự chọn theo "là bao
+  nhiêu"); cặp chữ không dấu mà cả hai không phải từ có nghĩa và chỉ có một cách đọc trong từ vựng ("tung ben" → từng bên,
+  kể cả trong câu đã có dấu); hints: bảng thứ trong tuần (thứ 3 = Tuesday = weekday 1 — học sinh từng lấy weekday 2),
+  "đứt hàng / cháy hàng" kích hoạt gợi ý tồn kho §5 (= tồn 0). Từ vựng chuẩn thêm "từng bên / từng loại / từng kênh".
+- Tái thực thi offline (`reexecute.py`, không LLM): vá ngoặc cho thêm 2 ứng viên ở câu tuổi nợ nhưng vẫn là bảng ⇒ không
+  đổi đáp án; không câu nào đổi. Prompt đổi (khoá = viết lại + mơ hồ + gợi ý, so với mã của từng run gốc): holdout 5, khó 6
+  (7 câu, 3 shop), public **6**/1000 (so với mã v37), bộ thử 0 ⇒ **job n1** (G4, 01:5x VN): 6 câu public (cờ của predict.sh,
+  có --abstain-unread) + 6 câu train (cờ của vx) trong một job ~25′.

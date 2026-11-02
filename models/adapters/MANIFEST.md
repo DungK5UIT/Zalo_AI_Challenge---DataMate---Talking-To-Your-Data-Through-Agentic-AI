@@ -43,3 +43,23 @@ examples, max-len 16000). Hard set +0.857 vs s14c-based s14j +0.932 → kept onl
 | Runs using it | s14m_hard, s14m_ho, s14m_public |
 
 Verify: `cd models/adapters/s14m && sha256sum -c SHA256SUMS`.
+
+## s14o — LoRA adapter, re-distillation with 2 teacher programs per question (candidate to replace s14m)
+
+| Field | Value |
+|---|---|
+| Path | `models/adapters/s14o/` (adapter_model.safetensors, adapter_config.json, README.md, train.log, data_counts.txt, SHA256SUMS) |
+| Source | Colab job `dm-s14o` (session `stage-tr3-dm-s14o`), fetched to `../_stage_tr3/runs/sft_s14o/adapter/`, copied to `runs/sft_s14o/adapter/` |
+| Trained | 2026-11-01 23:35 → 2026-11-02 ~07:40 VN, Colab GPU "G4" (NVIDIA RTX PRO 6000 Blackwell, 96 GiB, shared/slow that night); evals until ~10:30 |
+| Base model | `Qwen/Qwen3-14B` (HF Hub, main as of 2026-11-01) |
+| Method | `scripts/sft_train.py` via `scripts/colab_sft.sh` (code ea9659f): LoRA r=32, alpha=64, dropout 0, targets q/k/v/o/gate/up/down, lr 1e-4, accum 16, bf16, 1 epoch (262 steps), max-len 28000, seed 0 |
+| Training data | `scripts/sft_data.py --per-question 2` with the prompts of the current code (ea9659f hints incl. the first generic hint batch) on teacher runs `t38_0` + `t38_1` + `t31_train` + `pub31_hard` + `pub28_hard_all`; 7244 examples from 4048 questions, 4181 after excluding the 10 held-out shops (biz_104,108,111,117,118,120,121,123,128,130); per-shop counts in `data_counts.txt` |
+| Final loss | 0.0149 at step 262 (0.074–0.090 over steps 170–260) |
+| Size | adapter_model.safetensors 513,877,864 bytes (same shape as s14m; merged model 14,768,307,200 params ≤ 15B) |
+| sha256 adapter_model.safetensors | `9765604222f821ae480d4222b8f4a633441d4a878069c9e0238f0c7ffb194c05` |
+| sha256 adapter_config.json | `a64280cfcc01e0a45768cd53dd0b3c0b81cd4f054e63dff5eebbcaf93775fcec` |
+| Evaluation | hard set 426 (`scripts/ab.py` vs s14m): +0.9648 vs +0.9507 (+0.0141 ± 0.0120, 7 wins / 4 losses, control 0 lost, gate PASS); holdout 10 shops 1182: +0.9848 vs +0.9788 (+0.0059 ± 0.0050, 9 wins / 5 losses); public: 964/1000 as the 27B reference v32_ref27b_hints alone (s14m 958) — S1 met, adopted as the student |
+| Submissions using it | none yet |
+| Runs using it | s14o_hard, s14o_public, s14o_ho, s14q_pub / s14q_hard (rerun of the hint-batch questions with the current code) |
+
+Verify: `cd models/adapters/s14o && sha256sum -c SHA256SUMS`.

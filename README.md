@@ -84,7 +84,7 @@ Dữ liệu cuộc thi **không** nằm trong repo (xem `.gitignore`); đặt `t
 
 ## Tiến độ
 
-Cập nhật 02/11/2026 01:10 (chi tiết trong `research.md`, báo cáo đợt trong `work/REPORT_2026-10-30.md`).
+Cập nhật 02/11/2026 10:00 (chi tiết trong `research.md`, báo cáo đợt trong `work/REPORT_2026-10-30.md`).
 
 - [x] Phân tích đề, luật chấm, khác biệt train ↔ public test
 - [x] Loader + parser cho 44 shop train / public test; scorer theo luật chấm
@@ -132,7 +132,15 @@ Cập nhật 02/11/2026 01:10 (chi tiết trong `research.md`, báo cáo đợt 
 - [x] Soi chương trình học sinh ≠ 27B trên public ⇒ 3 luật generic nữa (hoa hồng thợ × tỉ lệ, 'nhập trừ bán', chính tả 'nheiu'); job Colab
       chạy lại 11 câu public + 3 câu bộ khó với học sinh s14m ⇒ **v33_s14m_student** trùng 27B 977/1000 (v32 971), ước +0.893
 - [x] LB 01/11 đêm: v32_ref27b_hints **+0.932**, v32_s14m_student **+0.888** (cả hai khớp ước tính)
+- [x] LB 02/11 sáng: học sinh (v34/v35) **+0.896** (ước +0.895–0.897, khớp); 27B tham chiếu vẫn +0.932
 - [x] Luật đợt 2 từ soi lệch (hơn/kém % = pct_change, NCC = tổng dòng, xe ≥2 lần = phiếu thu tiền, 'tền'), kiểm trên nhãn train (53/53, 6/6):
       chạy lại 33 câu public + 8 bộ khó ⇒ **v34_s14m_student** trùng 27B **981**/1000 (v32 971 = +0.888), 8/8 bộ khó vẫn đúng, ước +0.897 — **NÊN NỘP**
-- [ ] Chưng cất s14o qua đêm (2 chương trình/câu, job `dm-s14o` trên G4, kết quả sáng 02/11)
+- [x] Phiên A (nhánh `v3-A`, đêm 02/11): thước chung `scripts/ab.py` (so ghép cặp + cổng V3), cổng câu khó `plangate.py`, planner
+      `planner.py` (viết lại đề + khung JSON), bảng phiếu hai nhóm, `--mix-from`/`mix_runs.py`, harness `harness.py` (chay/xem/doc_luat/nop),
+      `--hard-branch`, `--branch-samples` — 277 test, mọi cờ mặc định tắt. 4 job Colab A100: planner và harness (3+3 và 6 mẫu) đều
+      **trượt cổng V3** trên holdout lẫn bộ khó (Δ −0.003…−0.021) dù từng mẫu nhánh tốt hơn ⇒ dừng nhánh câu khó cho học sinh
+      (`work/REPORT_2026-11-02.md`)
+- [x] Chưng cất s14o (2 chương trình/câu, 4181 ví dụ, job `dm-s14o` G4, sáng 02/11): bộ khó **+0.965** (s14m +0.951, +0.014 ± 0.012,
+      cổng V3 PASS), holdout **+0.985** (+0.979, +0.006 ± 0.005) ⇒ S1 đạt, s14o là học sinh mới. Public: chạy lại 44 câu (job `dm-s14q`)
+      ⇒ **v35_s14o_student** trùng 27B **979**/1000 (v34 981) — ngang v34 theo thước 27B, ước +0.895; v34 vẫn là bản chính, v35 nộp để đo nếu còn lượt
 - [ ] Docker `predict.sh` với model ≤ 15B: đã viết, chưa build thử (laptop còn 7,5 GB đĩa — cần máy khác ~60 GB trống)

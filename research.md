@@ -1077,3 +1077,109 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
     sau a1cd478): ts của đơn = dòng sớm nhất; biz_117 bản xáo giờ khớp tuyệt đối bản gốc (2,71); 41 shop thật có dòng: first == min
     ở mọi đơn ⇒ không đổi gì. 4 câu còn lại là đổi phiếu quanh ngưỡng (prompt khác vì thứ tự cột trong profile) — model, không phải
     pipeline.
+## Phiên A — nhánh v3-A (02/11 00:40 → ; kế hoạch `work/PROMPT_KE_HOACH_V3.md`, `work/PROMPT_DEM_NAY_A.md`)
+Mục tiêu: câu KHÓ (mẫu 0–2 bất đồng / lỗi / bị cổng / từ nhập nhằng / bảng thô) đi nhánh riêng — planner viết lại đề, hoặc harness
+có công cụ — rồi so hai nhóm 3 mẫu bằng bảng phiếu. Mọi cờ mặc định TẮT; không logic theo id; không chỉnh theo public.
+- **T3 `scripts/ab.py`** (84cbdd7): so ghép cặp hai run, σ bootstrap theo shop, cổng chung V3 (Δ ≥ +0.01 bộ chính, bộ kia ≥ −0.003,
+  control đúng→sai = 0, precision unanswerable không giảm, thời gian ≤ 1,5×). s14m vs s14c holdout +0.058 ± 0.009, bộ khó +0.019 ± 0.014.
+- **P1 `datamate/plangate.py` + `scripts/gate_report.py`** (76e4c3a): cổng sau mẫu 0–2, không nhãn. Đo offline trên log s14m:
+  holdout kích hoạt **64/1182 (5,4 %)**, bắt 2/3 câu sai/abstain cuối; bộ khó 40/426 (9,4 %), recall 0,58; public 13 %. Phần còn lại
+  là sai đồng thuận 6/6 — planner không cứu được theo thiết kế 3+3.
+- **P2 `datamate/planner.py`** (542077f): 1 lời gọi greedy cùng model, cùng prefix prompt, thay "Write the Python code" bằng yêu cầu
+  "Câu hỏi rõ nghĩa" + khung JSON (answerable, period H.*, filters, metric, agg, group_by, unit, answer_type, order/top_k, ambiguities).
+  JSON hỏng → đi đường cũ. Prompt mẫu 3–5 = prompt gốc + mục "Diễn giải câu hỏi (hints/rulebook thắng khi mâu thuẫn)".
+- **P3 bảng hai nhóm** (`agent.two_group_vote`): hai nhóm đều 3/3 và trùng → trả lời; chỉ một nhóm 3/3 → lấy nhóm đó; hai nhóm 3/3
+  khác nhau → abstain (chờ trọng tài IR); còn lại → gộp 6 phiếu như cũ (kể cả selector). Biến thể "pool" chỉ khác ở ca xung đột
+  (gộp 6 phiếu hoà 3-3 → nhóm A thắng) nên tính lại offline bằng `mix_runs.py --vote pool`.
+- **P4** `predict.py --mix-from <run>` tái dùng mẫu 0–2 từ log run cũ (chỉ planner + 3 mẫu mới tốn GPU) và `scripts/mix_runs.py`
+  ghép run nền + run lại một phần thành run đủ để `ab.py` so trên cả bộ (7c8fde5).
+- **H1–H3 `datamate/harness.py`** (8ef2658): vòng tác tử ≤ 6 lượt, mỗi lượt đúng một lệnh: ```python = `chay` (namespace bền: các cell
+  thành công chạy lại im lặng trước cell mới), `xem(bảng, cột, loc, n)` (dòng mẫu / distinct / value_counts), `doc_luat(chủ đề)`
+  (dòng rulebook + README chứa từ đó), `nop(đáp án)` (OK / CẢNH BÁO: cổng deterministic từ chối — phải nop lại y hệt để xác nhận /
+  LỖI). Hết lượt hoặc hết ngân sách ký tự mà chưa nop → không đáp án. `--hard-branch planner|harness|both` (both = harness nhận thêm
+  khung planner). 274 test xanh.
+- **Job `dm-p1`** (01:08 VN, A100 vì G4 hết chỗ; `_stage_p1` = code 7c8fde5 + adapter s14m + log s14m_ho/s14m_hard): planner trên
+  64 câu holdout + 40 câu bộ khó bị cổng, mẫu 0–2 tái dùng. **Job `dm-h1`** (01:15 VN, `_stage_h1` = code 8ef2658): harness và both
+  trên cùng 104 câu. Đánh giá: `mix_runs.py` → `ab.py` so với s14m_ho / s14m_hard (control = hardset_v1_ids.json:control_ids).
+- **Kết quả dm-p1** (01:08 → 01:44 VN, A100, 32,4′; planner trên 64 + 40 câu bị cổng). **Lỗi dàn job**: `kit/colab_run.py` KHÔNG
+  đóng gói `runs/` (SKIP_DIRS) nên `--mix-from ../runs/s14m_*` không thấy log ⇒ mẫu 0–2 được sinh LẠI (không tái dùng), cổng
+  chạy trên mẫu mới: 19/64 holdout và 15/40 bộ khó KHÔNG kích hoạt nữa (3 mẫu mới đồng thuận) — phần đó chỉ là σ_run. Lần sau để
+  log nền ở `work/prior/` (đã chép vào `_stage_p1`, `_stage_h1`).
+  Dù vậy, đọc riêng các câu có cổng kích hoạt: holdout 45 câu (planner parse được 39/45): abstain→đúng 2, sai→abstain 1 (ca
+  "conflict" q_5c01ed371d11: nhóm A 3/3 sai 8.978.400, nhóm planner 3/3 ĐÚNG 307.821.900 — bảng cho abstain đúng thiết kế),
+  nhưng đúng→abstain 2, đúng→sai 2 (q_998a15f3e0f0: khung "per base unit" ⇒ 740 thay 7.400; q_d282b4433107 khung answer_type=number
+  cho câu hỏi hai số), abstain→sai 1. Bộ khó 25 câu có cổng: sai→abstain 2, đúng→abstain 2, đúng→sai 3, abstain→sai 1, abstain→đúng 0.
+  `ab.py` cả bộ (gồm nhiễu mẫu mới): holdout **−0.0025 ± 0.0041** (bảng) / −0.0034 (pool); bộ khó **−0.0141 ± 0.0099** / −0.0164;
+  control đúng→sai 0; thời gian +5–9 %. **Cổng V3: FAIL.**
+  Vì sao: ba mẫu nhóm planner cùng đọc MỘT khung ⇒ chúng tương quan, "3/3 đồng thuận" rẻ hơn ba mẫu độc lập; khi khung đọc sai
+  (đơn vị, kiểu trả lời) cả nhóm sai cùng nhau và thắng nhóm A đang chia phiếu. Khung đúng thì mẫu gốc thường cũng đã đúng ≥ 2/3.
+- **Kết quả dm-h1 phần holdout** (01:15 → 02:05 VN, A100; harness trên 64 câu bị cổng, mẫu 0–2 cũng bị sinh lại vì lỗi runs/):
+  học sinh KHÔNG theo giao thức công cụ: 138 lượt harness, 803 lệnh `chay`, 0 `xem`/`doc_luat`, chỉ 2 lượt kết thúc bằng `nop`
+  hợp lệ. Kiểu mẫu: lượt 1 viết code đặt ANSWER (đúng), lượt 2 viết `nop({...})` TRONG khối ```python → NameError, lượt 3 đặt lại
+  ANSWER, lặp đến hết 6 lượt ⇒ 136/138 không đáp án ⇒ 15 câu đúng→abstain, holdout âm nặng. Dừng máy (phần hard/both vô nghĩa).
+  Sửa (f7bb1f3): khối ```python chỉ chứa một lệnh công cụ = lệnh đó; hết lượt chưa nop → ANSWER của cell thành công cuối được nộp
+  ngầm qua cùng kiểm tra nop (`implicit_nop`, CẢNH BÁO không xác nhận = không đáp án). Học sinh được chưng cất để viết MỘT chương
+  trình — harness với nó thực chất là "code + xem kết quả + sửa", không phải tác tử dùng công cụ; 27B mới có thể dùng xem/doc_luat (H4).
+- **Job `dm-h2`** (02:12 VN, `_stage_h2` = code f7bb1f3, log nền ở `work/prior/` để `--mix-from` thấy): harness (h2_*) và planner (p2_*)
+  trên cùng 104 câu bị cổng, mẫu 0–2 tái dùng thật — thước sạch cho cả hai nhánh.
+- **Kết quả dm-h2** (02:12 → 02:31 VN, A100, 38′; thước SẠCH: mẫu 0–2 tái dùng từ s14m, chỉ nhánh tốn GPU). `ab.py` cả bộ, so với s14m:
+  | nhánh | holdout 1182 (bảng / pool) | bộ khó 426 (bảng / pool) | control đúng→sai |
+  |---|---|---|---|
+  | harness 3+3 (h2) | **−0.0025 ± 0.0033** / −0.0017 | **−0.0117 ± 0.0102** / −0.0117 | 0 |
+  | planner 3+3 (p2) | **−0.0034 ± 0.0038** / −0.0042 | **−0.0047 ± 0.0081** / −0.0070 | 0 |
+  Cổng V3: cả bốn FAIL (Δ không ≥ +0.01; precision unanswerable 1.00 giữ nguyên; thời gian +3 %).
+  Nhưng TỪNG MẪU nhánh tốt hơn mẫu thường rõ (chỉ trên câu bị cổng; đúng / sai / lỗi+cổng):
+  holdout: thường 0,62 / 0,24 — planner **0,71 / 0,12** — harness 0,70 / 0,15; bộ khó: thường 0,50 / 0,24 — planner 0,58 / 0,15 — harness 0,56 / 0,26.
+  Harness nay dùng `nop` đúng (156 OK, 8 nộp ngầm), phần lớn 2 lượt (code → nop), vẫn 0 lần `xem`/`doc_luat`.
+  Luật quyết định offline trên câu bị cổng (điểm = đúng − sai; holdout 64 / bộ khó 40): nền 6 mẫu thường +49 / +29; run 3+3 +46 / +24
+  (harness), +45 / +27 (planner); mọi luật thử (bảng, pool, B≥2, B-lone, B≥2∧A≥1) ≤ +46 / +22; 3 mẫu thường một mình +41 / +21,
+  3 mẫu planner một mình +38 / +16, 3 mẫu harness một mình +44 / +21. ⇒ Thiết kế 3+3 thua vì nền đã có 6 mẫu + selector + lone;
+  3 mẫu nhánh tốt hơn 3 mẫu thường nhưng không thắng 6 mẫu thường. Ca điển hình: q_ab573a9432d1 nhóm A 3/3 đúng tên sản phẩm,
+  nhóm harness 3/3 trả SỐ lợi nhuận → "conflict" → abstain (mất 1 câu đúng; trọng tài kiểu trả lời là việc của IR/verify bên B).
+- **H5 `--branch-samples 6`** (b7174d4): câu bị cổng lấy 6 mẫu nhánh (mẫu đầu greedy), bỏ phiếu như thường trên 6 mẫu đó (mẫu 0–2
+  chỉ để qua cổng). Job `dm-h3` (02:40 VN, `_stage_h3`): p6_* (planner) và h6_* (harness) trên cùng 104 câu. Đây là phép thử cuối của
+  nhánh câu khó: nếu 6 mẫu nhánh không hơn 6 mẫu thường thì dừng hướng này.
+- **Kết quả dm-h3 phần planner 6 mẫu (H5)** (02:40 → 03:40 VN, A100): holdout **−0.0034 ± 0.0046** (13 câu đổi: sửa đúng 5 =
+  2 sai→đúng + 3 abstain→đúng; hỏng 7 = 4 đúng→sai + 3 đúng→abstain; thêm 1 unanswerable sai ⇒ precision unanswerable 0,96);
+  bộ khó **−0.0141 ± 0.0124** (sửa 3, hỏng 8; control 0). Cổng V3: FAIL cả hai. Từng mẫu planner trên holdout rất tốt (đúng 0,73 /
+  sai 0,09 so với 0,62 / 0,23) nhưng trên bộ khó KHÔNG hơn (0,54 / 0,24 so với 0,56 / 0,21): 6 mẫu cùng khung = sai tương quan,
+  đúng→sai 4 câu mỗi bộ đều là khung đọc sai (đơn vị, kiểu trả lời, lọc kê đơn). **Planner cho học sinh: dừng.**
+- **Kết quả dm-h3 phần harness 6 mẫu (H5), holdout**: **−0.0085 ± 0.0045** (15 câu đổi: sửa đúng 3, hỏng 10 = 6 đúng→abstain + 4 đúng→sai).
+  Từng mẫu harness-6: đúng 0,68 / sai 0,20 — không hơn mẫu thường (0,62 / 0,21) bao nhiêu; 384 lượt: 71 % là "code → nop" 2 lượt,
+  vẫn 0 lần `xem`/`doc_luat`, 72 lượt không đọc được lệnh. Cổng V3: FAIL. **Harness cho học sinh: dừng** (chờ h6_hard chỉ để đủ bảng).
+- **Kết quả dm-h3 phần harness 6 mẫu, bộ khó** (03:50 VN, job 69′): **−0.0211 ± 0.0112** (11 câu đổi: sửa 2 abstain→đúng + 1 sai→abstain,
+  hỏng 4 đúng→sai + 3 đúng→abstain + 1 abstain→sai; control 0). Từng mẫu 0,56 / 0,24 (nền 0,48 / 0,23). Cổng V3: FAIL.
+- **Kết luận Phiên A (04:00 VN)**: 6 cấu hình nhánh câu khó × 2 bộ, Δ từ −0.003 đến −0.021, không Δ dương ⇒ dừng planner và harness
+  cho học sinh; code giữ sau cờ (mặc định tắt). Lý do cốt lõi: (1) nền 6 mẫu + selector + lone đã tận dụng tốt sự đa dạng của mẫu
+  thường; (2) mẫu nhánh tốt hơn từng mẫu nhưng tương quan (cùng khung / cùng vòng lặp) nên đồng thuận của nó rẻ, sai thì sai cả nhóm;
+  (3) phần sai còn lại của học sinh là sai đồng thuận 6/6 — cần tri thức (luật/hint) hoặc trọng tài tất định (IR), không cần thêm mẫu.
+  Báo cáo: `work/REPORT_2026-11-02.md`. Bản nộp vẫn `v34_s14m_student`. Chờ `dm-s14o` (bước 130/262 lúc 03:39).
+
+### s14o — chưng cất 2 chương trình/câu (job `dm-s14o`, G4, 01/11 23:35 → 02/11 ~10:30 VN)
+- Train: 4181 ví dụ (7244 sinh ra, trừ 10 shop holdout), 262 bước, loss cuối 0,015 (trung bình đoạn cuối ~0,08); chậm hơn dự kiến
+  (1,5–3′/bước, G4 bị chia sẻ) nên bám lại job với ngân sách 420′ lúc 05:40 để eval không bị cắt ở 09:35.
+- **Bộ khó 426** (`ab.py` so với s14m, 08:00 VN): **+0.9648 vs +0.9507 (+0.0141 ± 0.0120, σ_shop 0.0077; 7 hơn / 4 kém)**; sai 6 vs 9,
+  abstain bằng nhau; control 200 câu đúng→sai 0; code chạy được 0,968 vs 0,957; thời gian −3 %. **Cổng V3: PASS** trên bộ khó.
+  Chờ public (trùng 27B) và holdout 1182 — S1: chỉ thay s14m nếu holdout cũng ≥ nền.
+- **Public 1000 của s14o** (08:35 VN; chạy với code ea9659f = CHƯA có đợt luật 2 của 02/11): một mình trùng 27B (v32_ref27b_hints)
+  **964**/1000, abstain 20, khác 16 (s14m một mình 958 / 25 / 17). Ghép theo luật cố định "run mới trả lời thắng" lên v34: 979
+  (v34 981): 7 câu về phía 27B, 9 câu rời 27B (3 câu bán số hộp 5→3, −121, unanswerable sai…) ⇒ trên public s14o KHÔNG hơn s14m+luật.
+  Biến thể chỉ điền 7 abstain của v34: 984 (3 câu trùng 27B 6/6, 6/6, 4/6; 1 câu lone 2/6 khác) — nhưng chọn luật ghép theo độ trùng
+  public là chọn theo public, chỉ ghi để tham khảo. Việc đúng: chạy lại 33 + 11 câu bị đổi prompt bằng s14o + code hiện tại
+  (`_stage_s14o`, `work/rerun_s14o_pub_ids.json`), rồi ghép đúng luật — chờ holdout trước (S1).
+- **Holdout 1182 của s14o** (08:55 VN): **+0.9848 vs s14m +0.9788 (+0.0059 ± 0.0050, σ_shop 0.0044; 9 hơn / 5 kém)**; sai 7 vs 10,
+  abstain 4 vs 5, precision unanswerable 1.00 cả hai, thời gian bằng nhau. Cổng V3 với holdout làm bộ chính: Δ < +0.01 (FAIL về độ lớn)
+  nhưng với bộ khó làm bộ chính thì PASS (+0.014) và holdout là "bộ kia" ≥ −0.003 ⇒ **S1 đạt: s14o ≥ s14m trên cả hai bộ**, nhận s14o
+  làm học sinh mới. Job `dm-s14q` (09:00 VN, `_stage_s14o` = adapter s14o + code HEAD 2fbde40): chạy lại 44 câu public + 11 câu bộ khó
+  bị đổi prompt bởi hai đợt luật (`work/rerun_s14o_*_ids.json`) → ghép **v35_s14o_student** = s14q_pub > s14o_public > v34.
+- **Kết quả dm-s14q** (09:23 → 09:44 VN, G4, 13,4′; lần 1 lỗi upload tạm thời, lần 2 chết theo watcher khi laptop hết RAM): 44 câu
+  public với s14o + code hiện tại: trùng 27B 40, abstain 3, khác 1 (v34 trên cùng 44: 41). 11 câu bộ khó: 11/11 đúng nhãn.
+  **`submissions/v35_s14o_student.jsonl`** = s14q_pub > s14o_public > v34: 998 trả lời / 2 abstain, trùng 27B **979**/1000
+  (v34 981; 20 câu đổi: 8 về phía 27B, 10 rời) ⇒ ước +0.895 ± 0.005 — **ngang v34 trên public** dù hơn trên bộ khó (+0.014) và
+  holdout (+0.006). Hai thước nhãn nói s14o tốt hơn một chút; thước 27B trên public nói hoà. Khuyến nghị: v34 vẫn là bản chính;
+  v35 nộp để đo nếu còn lượt (không chọn theo public, chỉ đo).
+
+### Điểm LB 02/11 sáng: học sinh **+0.896** (user báo; v34 ước +0.897, v35 ước +0.895 — chưa rõ bản nào, cả hai khớp ước tính).
+  Tham chiếu 27B vẫn +0.932 (v32_ref27b_hints). Khoảng cách học sinh ↔ 27B ≈ 0.036 ≈ 36 câu; 27B ↔ 1.000 ≈ 34 câu sai mà train (+1.000)
+  và 2.4T (trùng 829/830) không chỉ ra được ⇒ 27B bão hoà với lớp luật hiện tại; bản nộp cuối phải ≤15B nên việc đáng làm là thu hẹp
+  khoảng cách học sinh (36 câu), không phải đẩy 27B.

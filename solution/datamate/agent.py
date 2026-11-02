@@ -8,7 +8,7 @@ from collections import Counter
 
 from openai import OpenAI
 
-from . import entities, executor, fulllog, hints, normalize, prompt, unrecorded, verify as V
+from . import entities, executor, fulllog, harness, hints, normalize, plangate, planner, prompt, unrecorded, verify as V
 from .helpers import unaccent
 from .score import norm_str
 
@@ -277,6 +277,33 @@ def decided(cands, remaining, min_votes):
     return remaining <= n1  # an answer not seen yet comes later: it must pass n1 to win
 
 
+def _from_prior(logs, question):
+    """A sample rebuilt from a finished run's attempt logs of one seed (P4): the last attempt (a verify round
+    included) is the effective result. Returns (record or None, gate reason, the logs marked as reused)."""
+    last = logs[-1]
+    rec = None
+    if not last.get("error") and last.get("answer") is not None:
+        rec = month_answer(normalise(last["answer"]), question)
+    why = suspicious(rec, question) if rec is not None else None
+    return rec, why, [{**a, "reused": True} for a in logs]
+
+
+def two_group_vote(cands_a, cands_b, n_a, n_b):
+    """P3: the decision over two groups of samples (ordinary prompt / planner prompt).
+    Returns (verdict, record): "agree" (both unanimous and equal), "a" / "b" (only that group unanimous),
+    "conflict" (both unanimous but different: abstain), "split" (neither unanimous: the pooled vote decides)."""
+    def unanimous(cands, n):
+        return len(cands) == n and len({vote_key(c) for c in cands}) == 1
+    ua, ub = unanimous(cands_a, n_a), unanimous(cands_b, n_b)
+    if ua and ub:
+        return ("agree", cands_a[0]) if vote_key(cands_a[0]) == vote_key(cands_b[0]) else ("conflict", None)
+    if ua:
+        return "a", cands_a[0]
+    if ub:
+        return "b", cands_b[0]
+    return "split", None
+
+
 def messages(q, biz, rulebook, new_rules="", use_card=False, plan=False):
     """The generation prompt for question q of shop biz (system + user turns). biz["norm_vocab"] (predict.py
     --normalize) adds the question with its chat words spelled out (normalize.py, N1)."""
@@ -291,7 +318,8 @@ def messages(q, biz, rulebook, new_rules="", use_card=False, plan=False):
 
 def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_votes=1, temperature=0.7,
            early_stop=False, select_routes=(), lone=False, new_rules="", verify=False, use_caps=False,
-           use_card=False, plan=False, zero_unanimous=False, trace=None):
+           use_card=False, plan=False, zero_unanimous=False, trace=None, plan_gate=False, plan_vote="table",
+           prior=None, hard_branch="planner", branch_samples=0):
     """Return (submission_record, log_dict). `biz` has pickle path, readme and profile text.
 
     Sample 0 is greedy, the others are seeded samples at `temperature`. The most common answer wins; it is
@@ -312,8 +340,21 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
     zero_unanimous: a gated zero / empty answer is kept when at least min_votes samples gave that same zero and
     no sample gave anything else (instead of abstaining).
     trace: a fulllog.Trace that records every LLM call (full prompt and reply) and program run (full output).
+    plan_gate (P1/P2): after the first half of the samples, a question the gate calls hard (plangate.py: the
+    samples disagree / failed / were gated, ambiguous wording, raw tables) gets one planner call (planner.py)
+    and the remaining samples are written from the planner's prompt. Turns early_stop off.
+    plan_vote (P3): "table" = two-group decision (both groups unanimous and equal -> answer; one unanimous, the
+    other not -> the unanimous one; both unanimous but different -> abstain; else the pooled vote);
+    "pool" = the ordinary vote over all samples.
+    prior (P4): attempt logs of a finished run of the same question; its samples with seed < samples/2 are
+    reused instead of being generated again (only the planner samples cost GPU time).
+    hard_branch (H3): what the second half of a gated question runs: "planner" (samples from the planner's
+    prompt), "harness" (harness.py tool runs, one per sample), "both" (harness runs that also get the planner's
+    frame). The two-group vote compares that half with the first half.
+    branch_samples (H5): > 0 = a gated question is re-sampled this many times on the hard branch (first one greedy)
+    and decided by the ordinary rules over those samples ALONE; the first half only serves the gate.
     """
-    early_stop = early_stop and not select_routes and not lone
+    early_stop = early_stop and not select_routes and not lone and not plan_gate
     if trace is not None:
         llm = fulllog.Tracing(llm, trace)
     t0 = time.time()
@@ -326,43 +367,106 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
                      "final": rec, "elapsed_s": round(time.time() - t0, 2)}
     msgs = messages(q, biz, rulebook, new_rules, use_card, plan)
     log = {"id": q["id"], "business_id": q["business_id"], "question": q["question"], "attempts": []}
-    cands, zeros = [], []
-    for k in range(samples):
+    cands, zeros, group = [], [], []
+    n_first = samples // 2 if plan_gate else samples  # samples before the gate (0-2 of 6)
+    pmsgs = None  # the planner's prompt, once the gate fired and the planner answered
+    hard = False  # the second half runs the hard branch (its samples form the second vote group)
+    use_harness = hard_branch in ("harness", "both")
+    branch_only = plan_gate and branch_samples > 0
+    n_total = n_first + branch_samples if branch_only else samples
+    gated_g = []  # for each gated reason: did it come from the branch half
+    prior_by = {}
+    for a in prior or []:
+        prior_by.setdefault(a.get("seed"), []).append(a)
+    for k in range(n_total):
+        if plan_gate and k == n_first:
+            reasons = plangate.reasons(plangate.sample_records(log["attempts"], q["question"], range(n_first)),
+                                       q["question"], raw_tables=not biz.get("semantic"))
+            if reasons:
+                plog = {}
+                if hard_branch in ("planner", "both"):
+                    if trace is not None:
+                        trace.stage = "plan"
+                    try:
+                        pmsgs, plog = planner.plan(llm, msgs)
+                    except Exception as e:  # server error: the remaining samples use the ordinary prompt
+                        pmsgs, plog = None, {"error": f"{type(e).__name__}: {e}"}
+                hard = use_harness or pmsgs is not None or branch_only  # H5: an unparsed plan still re-samples
+                log["plan"] = {"reasons": reasons, "branch": hard_branch if hard else "none", **plog}
+            else:
+                log["plan"] = {"reasons": []}
+                if branch_only:
+                    break  # an easy question keeps the ordinary 6 samples (prior or generated)
         if trace is not None:
             trace.stage = f"sample {k}"
-        rec, logs = _attempt(llm, msgs, biz, calendar_path, q["as_of_date"], 0.0 if k == 0 else temperature, k,
-                             max_repairs, q["question"], trace)
-        rec = month_answer(rec, q["question"])
-        why = suspicious(rec, q["question"]) if rec is not None else None
-        if verify and (rec is None or why in VERIFY_REASONS) and logs[-1]["code"]:
-            if trace is not None:
-                trace.stage = f"verify {k}"
-            rec, why, vlog = _verify_round(llm, msgs, q, biz, calendar_path, rec, why, logs[-1], k, trace)
-            logs.append(vlog)
+        temp = 0.0 if k == 0 or (branch_only and hard and k == n_first) else temperature
+        if k < n_first and prior_by.get(k):
+            rec, why, logs = _from_prior(prior_by[k], q["question"])
+        elif hard and use_harness:
+            h = harness.Harness(llm, pmsgs or msgs, biz, calendar_path, q["as_of_date"], q["question"], rulebook,
+                                seed=k, temperature=temp, trace=trace)
+            rec, logs = h.run()
+            rec = month_answer(rec, q["question"])
+            why = suspicious(rec, q["question"]) if rec is not None else None
+        else:
+            rec, logs = _attempt(llm, pmsgs or msgs, biz, calendar_path, q["as_of_date"],
+                                 temp, k, max_repairs, q["question"], trace)
+            rec = month_answer(rec, q["question"])
+            why = suspicious(rec, q["question"]) if rec is not None else None
+            if verify and (rec is None or why in VERIFY_REASONS) and logs[-1]["code"]:
+                if trace is not None:
+                    trace.stage = f"verify {k}"
+                rec, why, vlog = _verify_round(llm, pmsgs or msgs, q, biz, calendar_path, rec, why, logs[-1], k,
+                                               trace)
+                logs.append(vlog)
+            if pmsgs is not None:
+                for lg in logs:
+                    lg["planner"] = True
         log["attempts"] += logs
         if rec is not None and not why:
             cands.append(rec)
+            group.append(k >= n_first)
         elif rec is not None:
             log.setdefault("gated", []).append(why)
+            gated_g.append(k >= n_first)
             if why in ZERO_REASONS:
-                zeros.append(rec)
+                zeros.append((k >= n_first, rec))
         if early_stop and decided(cands, samples - k - 1, min_votes):
             log["stopped_after"] = k + 1
             break
     log["candidates"] = cands
     rec = None
-    if cands:
+    conflict = False
+    n_vote, vote_attempts = samples, log["attempts"]
+    if branch_only and hard:  # H5: the branch samples alone decide, with the ordinary rules
+        cands = [c for c, g in zip(cands, group) if g]
+        zeros = [z for g, z in zeros if g]
+        if log.get("gated"):
+            log["gated"] = [w for g, w in zip(gated_g, log["gated"]) if g]
+        n_vote = branch_samples
+        vote_attempts = [a for a in log["attempts"] if a.get("planner") or a.get("harness")]
+        log["branch_only"] = branch_samples
+        log["candidates"] = cands
+        hard = False  # no two-group table
+    else:
+        zeros = [z for _, z in zeros]
+    if hard and plan_vote == "table":
+        verdict, rec = two_group_vote([c for c, g in zip(cands, group) if not g],
+                                      [c for c, g in zip(cands, group) if g], n_first, samples - n_first)
+        log["plan_vote"] = verdict
+        conflict = verdict == "conflict"
+    if cands and rec is None and not conflict:
         counts = Counter(vote_key(c) for c in cands)
         best, n = counts.most_common(1)[0]
-        log["votes"] = [n, samples]
-        if n >= min_votes or (lone and len(counts) == 1 and 3 * n >= samples):
+        log["votes"] = [n, n_vote]
+        if n >= min_votes or (lone and len(counts) == 1 and 3 * n >= n_vote):
             rec = next(c for c in cands if vote_key(c) == best)  # earliest sample, greedy first
-    if select_routes:
+    if select_routes and not conflict and log.get("plan_vote") not in ("agree", "a", "b"):
         from . import selector  # selector imports this module
         if trace is not None:
             trace.stage = "select"
         try:
-            sel, slog = selector.select(llm, msgs, log["attempts"], q["question"], samples, min_votes,
+            sel, slog = selector.select(llm, msgs, vote_attempts, q["question"], n_vote, min_votes,
                                         routes=select_routes)
             log["select"] = slog
             if slog["routed"] and not slog.get("fallback"):
@@ -373,8 +477,8 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
     # (Qwen3.8-27B on train: +20 points over the 28 such questions;
     # distilled Qwen3-14B on held-out shops +11 over 8))
     n_un = log.get("gated", []).count("unanswerable verdict")
-    if n_un >= min_votes and n_un >= (log.get("votes") or [0])[0]:
-        rec = {"type": "unanswerable", "reason": f"{n_un} of {samples} samples found the data does not answer it"}
+    if n_un >= min_votes and n_un >= (log.get("votes") or [0])[0] and not conflict:
+        rec = {"type": "unanswerable", "reason": f"{n_un} of {n_vote} samples found the data does not answer it"}
     # a zero / empty result is gated because it is almost always a computation that found nothing; but when every
     # valid sample found the same nothing and none found anything, it is the answer (27B on the labelled hard set:
     # 4 of 4 such questions right, "mấy mặt hàng ế" = 0, price change 0.0 %; one such abstain on public)

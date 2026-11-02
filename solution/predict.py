@@ -18,7 +18,7 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
 from datamate import agent, fulllog, manifest
-from datamate import card, entities, normalize, rulebook as rb, selector, semantic, unrecorded, vilex
+from datamate import card, entities, normalize, rulebook as rb, selector, semantic, unrecorded, vilex, vilex2
 from datamate.loader import load_cached, profile
 
 
@@ -123,6 +123,9 @@ def main():
                     help="the prompt also shows the question with chat / dialect / typo words spelled out, the words "
                          "with two readings, and the hints of the rewritten question (datamate/vilex.py; vocabulary = "
                          "this split's rulebook + READMEs + datamate/vilex_vocab.json built from train questions)")
+    ap.add_argument("--vilex2", action="store_true",
+                    help="--vilex plus tiers 1-2 of datamate/vilex2.py (NFC, VNI, tone placement / i-y, English words, "
+                         "number words and slang money as digits, more dialect words); implies --vilex")
     ap.add_argument("--plan", action="store_true",
                     help="E1.4: the code starts with comment lines fixing level / period / filters / unit / type")
     ap.add_argument("--normalize", action="store_true",
@@ -199,7 +202,7 @@ def main():
             if args.normalize:
                 biz["norm_vocab"] = normalize.vocabulary(rulebook, biz["readme"])
             businesses[b] = biz
-    lex = vilex.load(args.split) if args.vilex else None
+    lex = vilex2.load(args.split) if args.vilex2 else vilex.load(args.split) if args.vilex else None
     lock, n_done = threading.Lock(), [0]
 
     def work(q):

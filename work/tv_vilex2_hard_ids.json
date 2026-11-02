@@ -1,0 +1,32 @@
+{
+"rule": "tv_changed_ids.py ../train/train --flag vilex2 --ids ../work/hardset_v1_ids.json",
+"ids": [
+"q_08403edda3c7",
+"q_0e81c97f3e09",
+"q_1ff9e095834d",
+"q_353b11adef47",
+"q_3a6fd46da72a",
+"q_4161c903ad81",
+"q_435acb306c2e",
+"q_4c6b7e495690",
+"q_5abc31fde219",
+"q_5df5d47f81d7",
+"q_7b6e09c5839b",
+"q_7e974a3f4552",
+"q_8897bef8c60e",
+"q_8bcbcad795c4",
+"q_937cb5addd0b",
+"q_986ecd801ef5",
+"q_a7a02781f520",
+"q_b317bf80d30f",
+"q_ba9baa80d759",
+"q_cbd09f3b56dc",
+"q_cec26efee6e1",
+"q_e735d1d1fa90",
+"q_fe769cf4ec48"
+],
+"kinds": {
+"địa phương": 8,
+"tiếng Anh": 16
+}
+}

@@ -23,3 +23,11 @@ def test_unread_cases():
     assert semantic.unread({"lines": None, "orders": pd.DataFrame(), "repairs": None})
     assert not semantic.unread({"lines": None, "orders": None, "repairs": pd.DataFrame({"a": [1]})})  # repair shop
     assert not semantic.unread({"lines": None, "orders": pd.DataFrame({"a": [1]})})  # orders-only book
+
+
+def test_order_time_is_its_earliest_line_whatever_the_row_order():
+    rows = [["A", "2025-06-05", "Xong", "An", "Coca", 1, "lon", 10],   # the June sheet comes first in the file
+            ["B", "2025-06-01", "Xong", "Bình", "Coca", 1, "lon", 10],
+            ["A", "2025-05-30", "Xong", "An", "Bia Tiger", 1, "lon", 10]]
+    O = semantic.build(_T(rows), README)["orders"].set_index("order_id")
+    assert str(O.loc["A", "ts"].date()) == "2025-05-30"

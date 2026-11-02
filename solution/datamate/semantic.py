@@ -1391,7 +1391,9 @@ def _orders(lines):
     if "order_id" not in lines:
         return pd.DataFrame()
     g = lines.groupby("order_id", sort=False)
-    o = g.agg(ts=("ts", "first"), status=("status", "first"), counts=("counts", "first"),
+    # an order's time is its earliest line, not its first row: an order split over two monthly sheets otherwise
+    # changes month with the sheet order (perturb_shops order, biz_117); on every real shop first == min
+    o = g.agg(ts=("ts", "min"), status=("status", "first"), counts=("counts", "first"),
               revenue=("amount", "sum"), n_lines=("amount", "size"))
     for c in ["customer_key", "customer_id", "customer_name", "customer_group", "phone", "channel", "payment_method", "staff",
               "staff_name", "order_total", "goods_total", "order_discount", "shipping", "paid", "debt", "trade_in"]:

@@ -304,22 +304,32 @@ def two_group_vote(cands_a, cands_b, n_a, n_b):
     return "split", None
 
 
-def messages(q, biz, rulebook, new_rules="", use_card=False, plan=False):
+def messages(q, biz, rulebook, new_rules="", use_card=False, plan=False, vx=None):
     """The generation prompt for question q of shop biz (system + user turns). biz["norm_vocab"] (predict.py
-    --normalize) adds the question with its chat words spelled out (normalize.py, N1)."""
+    --normalize) adds the question with its chat words spelled out (normalize.py, N1); vx: vilex_view() or None
+    (--vilex)."""
     norm = normalize.normalize(q["question"], biz["norm_vocab"]) if biz.get("norm_vocab") else None
     return [{"role": "system", "content": prompt.system_prompt(rulebook, new_rules, plan)},
             {"role": "user", "content": prompt.user_prompt(biz["readme"], biz["profile"], q["question"],
                                                            q["as_of_date"], biz.get("sem_profile", ""),
                                                            entities.hint_text(q["question"], biz.get("vocab")),
                                                            card=biz.get("card", "") if use_card else "",
-                                                           normalized=norm)}]
+                                                           normalized=norm, vilex=vx)}]
+
+
+def vilex_view(lex, question):
+    """--vilex: the question with chat / dialect / typo words spelled out (datamate/vilex.py) and the hints of both
+    forms, as prompt.user_prompt takes them, plus what the log records."""
+    r = lex.rewrite(question)
+    text, added, dropped = hints.hint_union(question, r["text"])
+    return {"text": r["text"], "changes": r["changes"], "ambiguous": r["ambiguous"], "hints": text,
+            "added_hints": added, "dropped_candidates": dropped}
 
 
 def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_votes=1, temperature=0.7,
            early_stop=False, select_routes=(), lone=False, new_rules="", verify=False, use_caps=False,
            use_card=False, plan=False, zero_unanimous=False, trace=None, plan_gate=False, plan_vote="table",
-           prior=None, hard_branch="planner", branch_samples=0):
+           prior=None, hard_branch="planner", branch_samples=0, vilex=None):
     """Return (submission_record, log_dict). `biz` has pickle path, readme and profile text.
 
     Sample 0 is greedy, the others are seeded samples at `temperature`. The most common answer wins; it is
@@ -353,6 +363,8 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
     frame). The two-group vote compares that half with the first half.
     branch_samples (H5): > 0 = a gated question is re-sampled this many times on the hard branch (first one greedy)
     and decided by the ordinary rules over those samples ALONE; the first half only serves the gate.
+    vilex: a vilex.Lexicon (--vilex) or None: the prompt also shows the question with chat / dialect / typo words
+    spelled out, the words with two readings, and the hints of the rewritten question (vilex_view).
     """
     early_stop = early_stop and not select_routes and not lone and not plan_gate
     if trace is not None:
@@ -365,8 +377,11 @@ def answer(llm, q, biz, rulebook, calendar_path, max_repairs=1, samples=1, min_v
         rec = {"id": q["id"], "type": "unanswerable", "reason": f"the shop's files do not record {why}"}
         return rec, {"id": q["id"], "business_id": q["business_id"], "question": q["question"], "unrecorded": why,
                      "final": rec, "elapsed_s": round(time.time() - t0, 2)}
-    msgs = messages(q, biz, rulebook, new_rules, use_card, plan)
+    vx = vilex_view(vilex, q["question"]) if vilex is not None else None
+    msgs = messages(q, biz, rulebook, new_rules, use_card, plan, vx)
     log = {"id": q["id"], "business_id": q["business_id"], "question": q["question"], "attempts": []}
+    if vx is not None:
+        log["vilex"] = {k: vx[k] for k in ("text", "changes", "ambiguous", "added_hints", "dropped_candidates")}
     cands, zeros, group = [], [], []
     n_first = samples // 2 if plan_gate else samples  # samples before the gate (0-2 of 6)
     pmsgs = None  # the planner's prompt, once the gate fired and the planner answered

@@ -452,24 +452,51 @@ def money_amounts(question):
     return out
 
 
-def hint_text(question):
-    out = []
-    a = money_amounts(question)
-    if a:
-        out.append("Amounts in the question (in đồng): " + "; ".join(f'"{t}" = {v}' for t, v in a))
-    h = time_hints(question)
-    if h:
-        out.append("Time phrases found in the question (build every period with these H calls, never type dates "
-                   "by hand):\n" + "\n".join(f'- "{p}" -> {e}' for p, e in h))
-    if _TH_MONTH.search(unaccent(question.lower())):
-        out.append(_TH_MONTH_NOTE)
+def _hint_parts(question):
+    """The hints of a question as lists of items, one list per section of hint_text()."""
     words = set(re.findall(r"[a-z]+", unaccent(question.lower())))
-    telex = [(w, v) for w, v in _TELEX.items() if w in words]
     raw = set(re.findall(r"\w+", question.lower()))
-    telex += [(w, v) for w, v in _MISSPELT.items() if w in raw]
-    if telex:
-        out.append("Chat typing (telex keys left as letters, not names): " + ", ".join(f"'{w}' = '{v}'" for w, v in telex))
-    t = topic_hints(question)
-    if t:
-        out.append("How to compute this kind of question:\n" + "\n".join(f"- {x}" for x in t))
+    return {"amounts": money_amounts(question), "time": time_hints(question),
+            "th_month": [_TH_MONTH_NOTE] if _TH_MONTH.search(unaccent(question.lower())) else [],
+            "telex": [(w, v) for w, v in _TELEX.items() if w in words] + [(w, v) for w, v in _MISSPELT.items() if w in raw],
+            "topics": topic_hints(question)}
+
+
+def _render(parts):
+    out = []
+    if parts["amounts"]:
+        out.append("Amounts in the question (in đồng): " + "; ".join(f'"{t}" = {v}' for t, v in parts["amounts"]))
+    if parts["time"]:
+        out.append("Time phrases found in the question (build every period with these H calls, never type dates "
+                   "by hand):\n" + "\n".join(f'- "{p}" -> {e}' for p, e in parts["time"]))
+    out += parts["th_month"]
+    if parts["telex"]:
+        out.append("Chat typing (telex keys left as letters, not names): "
+                   + ", ".join(f"'{w}' = '{v}'" for w, v in parts["telex"]))
+    if parts["topics"]:
+        out.append("How to compute this kind of question:\n" + "\n".join(f"- {x}" for x in parts["topics"]))
     return "\n\n".join(out)
+
+
+def hint_text(question):
+    return _render(_hint_parts(question))
+
+
+# what makes two hint items the same hint: an amount by its value, a time phrase by its H call, the rest by text
+_SAME = {"amounts": lambda x: x[1], "time": lambda x: x[1], "th_month": lambda x: x, "telex": lambda x: x,
+         "topics": lambda x: x}
+
+
+def hint_union(question, rewritten):
+    """--vilex: the hints of the question plus the NEW hints of its rewritten form (chat / dialect / typo words
+    spelled out by datamate/vilex.py); a hint of the original is never lost. Returns (text, added, dropped), where
+    `dropped` = hints only the original triggers (kept in the text, listed for the log: maybe a word read wrongly)."""
+    p0, p1 = _hint_parts(question), _hint_parts(rewritten)
+    merged, added, dropped = {}, [], []
+    for k, same in _SAME.items():
+        seen0, seen1 = {same(x) for x in p0[k]}, {same(x) for x in p1[k]}
+        new = list({same(x): x for x in p1[k] if same(x) not in seen0}.values())
+        merged[k] = p0[k] + new
+        added += [(k, x) for x in new]
+        dropped += [(k, x) for x in p0[k] if same(x) not in seen1]
+    return _render(merged), added, dropped

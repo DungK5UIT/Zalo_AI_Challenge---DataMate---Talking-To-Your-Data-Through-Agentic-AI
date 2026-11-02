@@ -18,7 +18,7 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
 from datamate import agent, fulllog, manifest
-from datamate import card, entities, normalize, rulebook as rb, selector, semantic, unrecorded
+from datamate import card, entities, normalize, rulebook as rb, selector, semantic, unrecorded, vilex
 from datamate.loader import load_cached, profile
 
 
@@ -119,6 +119,10 @@ def main():
     ap.add_argument("--caps", action="store_true",
                     help="E1.2: unanswerable when the question needs a capability the shop's files lack (card.py)")
     ap.add_argument("--card", action="store_true", help="E1.2: show the shop's data card in the prompt")
+    ap.add_argument("--vilex", action="store_true",
+                    help="the prompt also shows the question with chat / dialect / typo words spelled out, the words "
+                         "with two readings, and the hints of the rewritten question (datamate/vilex.py; vocabulary = "
+                         "this split's rulebook + READMEs + datamate/vilex_vocab.json built from train questions)")
     ap.add_argument("--plan", action="store_true",
                     help="E1.4: the code starts with comment lines fixing level / period / filters / unit / type")
     ap.add_argument("--normalize", action="store_true",
@@ -195,6 +199,7 @@ def main():
             if args.normalize:
                 biz["norm_vocab"] = normalize.vocabulary(rulebook, biz["readme"])
             businesses[b] = biz
+    lex = vilex.load(args.split) if args.vilex else None
     lock, n_done = threading.Lock(), [0]
 
     def work(q):
@@ -215,7 +220,8 @@ def main():
                                         zero_unanimous=args.zero_unanimous, trace=trace,
                                         plan_gate=args.plan_gate, plan_vote=args.plan_vote,
                                         prior=prior_attempts(args.mix_from, q["id"]),
-                                        hard_branch=args.hard_branch, branch_samples=args.branch_samples)
+                                        hard_branch=args.hard_branch, branch_samples=args.branch_samples,
+                                        vilex=lex)
         except Exception as e:  # one broken question (LLM timeout, bad data) must not stop the other answers
             rec = {"id": q["id"], "type": "abstain"}
             log = {"id": q["id"], "final": rec, "error": f"{type(e).__name__}: {e}", "elapsed_s": None}

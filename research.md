@@ -1243,3 +1243,11 @@ có công cụ — rồi so hai nhóm 3 mẫu bằng bảng phiếu. Mọi cờ 
   **Cổng C: PASS** (biến thể +0.061 ≥ +0.01, kiểu kém nhất chat +0.013 ≥ −0.01; holdout +0.011 và bộ khó +0.012 ≥ −0.003; control 0;
   precision không giảm; thời gian ≤ 1.1×) ⇒ **bật `--vilex` trong `predict.sh`**. Việc tiếp: chạy lại 631 câu public có prompt đổi,
   ghép bản nộp mới theo luật cũ (run mới trả lời thắng), ghi số câu đổi + độ trùng 27B; không chọn theo public.
+- **predict.sh** (baa9e05): thêm `--zero-unanimous` và `--abstain-unread` (mọi bản nộp v34–v36 và mọi A/B đều chạy với chúng) cạnh
+  `--vilex`; Docker giờ chạy đúng cấu hình đã đo. Tắt một cờ: đặt biến thành một dấu cách (`ZERO_UNANIMOUS=" "`), không phải
+  rỗng (`${X:-…}` coi rỗng là chưa đặt — giống `CAPS` sẵn có).
+- **dm-vxpub** (20:24 → 20:59 VN, G4, 27.8′): 631 câu public có prompt đổi, s14o + v40 0a4c7e6 + cờ của v36 + `--vilex`.
+  **`submissions/v37_vilex_student.jsonl`** = vx_pub_on > v36 (luật "run mới trả lời thắng"): 998 trả lời / 2 bỏ; **9 câu đổi** so
+  với v36: 7 về phía 27B (chữ tắt "sp", "bnhiu", "dthu", "th này", "nượt", "rứa", câu không dấu "quan loi that"), 1 rời 27B
+  (q_6c4f…, câu không dấu "hsd … toi het"), 1 khác cả hai. Trùng 27B **987**/1000 (v36 981) ⇒ `private_check` +0.913 (v36 +0.904,
+  LB thật +0.900) ⇒ v37 ước **≈ +0.909 ± 0.005**. Không chọn theo public: v37 là bản đúng luật sau khi cờ qua cổng trên nhãn.

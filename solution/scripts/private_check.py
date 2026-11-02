@@ -16,6 +16,7 @@ Các lăng kính (lens), mỗi cái trả lời một câu hỏi:
                 ⇒ khoảng cách "ngành mới" đo trên chính public
   L3 nhãn     — trên train có nhãn (--labeled): PA bộ đối chứng (200 câu ngẫu nhiên, không lệch), bộ khó, theo shop có/không
                 nằm trong dữ liệu chưng cất (work/e2_holdout.json), bootstrap theo SHOP; precision theo số phiếu dẫn đầu
+                · theo NGÀNH (work/shop_groups.json mục train) và theo HỌ LỖI (--labels work/hardset_v1.jsonl)
   L4 tái lập  — hai lượt cùng cấu hình (--rerun A B): số câu đổi đáp án, |ΔPA| (có nhãn: chính xác; không: ước) so với 0.03
   L5 thời gian — (--timing RUN) phút thực của lượt chạy ⇒ ước private N câu so với 6 giờ (chừa 20%)
   L6 rulebook — đọc logs/_rulebook_diff.json của lượt chạy: rulebook split khác bản đã biết ở mục nào
@@ -208,6 +209,32 @@ def lens_public(a, groups):
     return base, gap_type, max(se_shop, se_q)
 
 
+def by_industry(ids, biz_of, groups_path):
+    """{industry: ids} from the 'train' section of work/shop_groups.json ('biz_104__cols' counts as biz_104)."""
+    if not groups_path or not os.path.exists(groups_path):
+        return {}
+    with open(groups_path, encoding="utf-8") as f:
+        types = {b: v.get("type", "?") for b, v in json.load(f).get("train", {}).items()}
+    out = defaultdict(list)
+    for i in ids:
+        out[types.get(biz_of[i].split("__")[0], "?")].append(i)
+    return dict(sorted(out.items()))
+
+
+def by_family(ids, labels_path):
+    """{error family: ids} from the hard-set labels (work/hardset_v1.jsonl: one row per id and category)."""
+    if not labels_path or not os.path.exists(labels_path):
+        return {}
+    fam = defaultdict(set)
+    for r in _jsonl(labels_path):
+        fam[r["id"]].add(r.get("category") or "?")
+    out = defaultdict(list)
+    for i in ids:
+        for c in sorted(fam.get(i, ())):
+            out[c].append(i)
+    return dict(sorted(out.items(), key=lambda kv: -len(kv[1])))
+
+
 def lens_labeled(a):
     hr("L3 · CÓ NHÃN (train) — đối chứng không lệch · bộ khó · shop trong / ngoài dữ liệu chưng cất")
     ans = {r["id"]: r for r in _jsonl(os.path.join(a.train_split, "answers.jsonl"))}
@@ -232,6 +259,10 @@ def lens_labeled(a):
             qi = [i for i in ids if pred(biz_of[i])]
             if qi:
                 print(f"{lab:<36} PA {mean(per[i] for i in qi):+.3f} ({len(qi)} câu)")
+        for title, part in (("ngành", by_industry(ids, biz_of, a.groups)), ("họ lỗi", by_family(ids, a.labels))):
+            if part:
+                print("  theo " + title + ": " + " · ".join(
+                    f"{g} {mean(per[i] for i in qi):+.3f} ({len(qi)})" for g, qi in part.items()))
     if logs:
         print("\nprecision theo số phiếu dẫn đầu (mọi câu có nhãn của lượt chạy):")
         buck = defaultdict(lambda: [0, 0])
@@ -320,6 +351,8 @@ def main():
     ap.add_argument("--train-split", default=os.path.join(ROOT, "train", "train"))
     ap.add_argument("--groups", default=os.path.join(ROOT, "work", "shop_groups.json"))
     ap.add_argument("--hard-ids", default=os.path.join(ROOT, "work", "hardset_v1_ids.json"))
+    ap.add_argument("--labels", default=os.path.join(ROOT, "work", "hardset_v1.jsonl"),
+                    help="nhãn họ lỗi của bộ khó (L3 in điểm theo họ lỗi; thiếu file thì bỏ qua)")
     ap.add_argument("--sft-holdout", default=os.path.join(ROOT, "work", "e2_holdout.json"))
     ap.add_argument("--n-private", type=int, default=1000, help="số câu private giả định (BTC chưa công bố)")
     ap.add_argument("--k-private", type=int, default=14, help="số shop private giả định")

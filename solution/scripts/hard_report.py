@@ -1,4 +1,5 @@
-"""Score one run, or compare two, by the error group and question kind of the hard set (work/hardset_v1.jsonl).
+"""Score one run, or compare two, by the error group and question kind of the hard set (work/hardset_v1.jsonl)
+and by the industry of the shop (work/shop_groups.json).
 
     python scripts/hard_report.py ../train/train ../runs/h1_27B [../runs/h2_27B] \
         --ids ../work/hardset_v1_ids.json --labels ../work/hardset_v1.jsonl
@@ -67,11 +68,24 @@ def load_run(run_dir, ids, refs):
     return out
 
 
-def groups_of(ids, id_sets, labels, refs):
-    """{group name: [ids]}: ALL, set:*, type:*, then category:* and kind:* from the hard-set labels."""
+def industries(split, groups_path):
+    """{id: industry} from the questions' shops and the 'train' section of work/shop_groups.json ({} if missing);
+    a rewritten shop 'biz_104__cols' (scripts/perturb_shops.py) counts as biz_104."""
+    if not groups_path or not os.path.exists(groups_path):
+        return {}
+    with open(groups_path, encoding="utf-8") as f:
+        types = {b: v.get("type", "?") for b, v in json.load(f).get("train", {}).items()}
+    return {q["id"]: types.get(q["business_id"].split("__")[0], "?")
+            for q in _jsonl(os.path.join(split, "questions.jsonl"))}
+
+
+def groups_of(ids, id_sets, labels, refs, industry=None):
+    """{group name: [ids]}: ALL, set:*, type:*, industry:*, then category:* and kind:* from the hard-set labels."""
     g = defaultdict(list)
     for i in ids:
         g["ALL"].append(i)
+        if industry and i in industry:
+            g["industry:" + industry[i]].append(i)
         for name, s in id_sets.items():
             if i in s:
                 g["set:" + name].append(i)
@@ -118,6 +132,8 @@ def main():
     ap.add_argument("--ids", required=True, help="ids file as predict.py --ids (a dict of lists gives the set names)")
     ap.add_argument("--labels", default="", help="hardset jsonl with category / kind per id")
     ap.add_argument("--min-n", type=int, default=5, help="hide groups smaller than this")
+    ap.add_argument("--groups", default=os.path.join(os.path.dirname(__file__), "..", "..", "work", "shop_groups.json"),
+                    help="shop -> industry (its 'train' section); groups industry:*")
     args = ap.parse_args()
     refs = {r["id"]: r for r in _jsonl(os.path.join(args.split, "answers.jsonl"))}
     id_sets = id_sets_of(args.ids)
@@ -127,7 +143,7 @@ def main():
         for r in _jsonl(args.labels):
             labels[r["id"]].append(r)
     runs = [load_run(r, ids, refs) for r in args.runs]
-    g = groups_of(ids, id_sets, labels, refs)
+    g = groups_of(ids, id_sets, labels, refs, industries(args.split, args.groups))
     names = [k for k in g if len(g[k]) >= args.min_n or k == "ALL" or k.startswith("set:")]
     if len(runs) == 1:
         print(f"run = {args.runs[0]}")

@@ -1042,3 +1042,8 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
   train 3000 câu đổi 48,3 %, đánh dấu 2,6 %; public 1000 câu đổi 51,1 %, đánh dấu 5,6 %; đọc tay 55 ví dụ ngẫu nhiên: không thấy
   sửa sai. Cờ `--normalize` (tắt) thêm dòng "Question with chat words spelled out" vào prompt; tắt cờ thì prompt y hệt (test).
   Chưa đo trên GPU (cần một job; tín hiệu `ambiguous` dùng được ngay cho lớp lọc của phiên A).
+- **C1 `roles._best_first`** (932cc98): check lần 2 (sau sửa script) `order` 76/80 — 4 câu gãy đều ở biz_123: xáo cột đưa
+  `TinhTrangHDDT` (trạng thái hoá đơn điện tử) lên trước `TinhTrang` ⇒ "cột đầu tiên của vai trò thắng" chọn nhầm cột status.
+  Sửa: khi một vai trò có nhiều cột, cột chắc nhất đứng đầu (README mô tả > khớp nguyên tên `_BY_NAME` > tên ngắn hơn), không phụ
+  thuộc thứ tự cột. Quét 44 shop train + public: chỉ 1 bảng đổi cột được chọn (biz_123 `san_pham`, cột ghi chú), bảng chuẩn L/O/X
+  giống hệt trước; biz_123 bản xáo giờ khớp tuyệt đối bản gốc. 310 test pass. C1b (từ điển tên cột tiếng Anh) hoãn: chờ số của dm-t1.

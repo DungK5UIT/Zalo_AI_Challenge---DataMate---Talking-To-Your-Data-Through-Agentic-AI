@@ -1291,3 +1291,20 @@ mọi luật là hiện tượng chung của tiếng Việt có nguồn (từ đ
   --vilex`, 6 mẫu, workers 16) trên một split gộp `work/tiengviet/all` (3169 câu = suite 1674 + stab 1495); câu gốc để so = `vx_ho_on_mix`.
   Stage `../_stage_tv` 523 MB (adapter 514 MB). Chú ý: Colab đang có 2 phiên G4 `zac26-*` của dự án khác chạy cùng lúc (20 unit/giờ),
   balance 265 unit lúc phóng.
+
+### Bước 2a — cờ `--vilex2` (tầng 1–2; a425788, mặc định TẮT; `datamate/vilex2.py`, `tests/test_vilex2.py` 36 test)
+- Thứ tự: NFC + giải mã VNI trước (vilex cũ không đọc được), rồi bảng chữ cũ, rồi phần còn lại trên kết quả của nó (kiểu đặt dấu /
+  i-y quy về chữ có trong từ vựng; tiếng Anh → nghĩa (từ điển; sale hai nghĩa chỉ bị nghi); địa phương thêm coi giúp / lẹ / mướn /
+  xài / hư / ổng / bả / tụi; số bằng chữ và tỏi / tỉ đồng / chục / tá → chữ số). Làm phần tiếng Anh TRƯỚC bảng chữ cũ thì "kiểm tra"
+  bị bảng cũ đọc lại thành "kiểm trả" (câu không dấu) — soi 80 câu holdout/khó mới thấy; cũng thấy "2025 tỉ lệ" → 2 nghìn tỉ,
+  "Enterogermina 2 tỷ/5ml" → tiền ⇒ tỉ/tỷ chỉ khi đứng trước đồng / trở / là / cuối câu, không sau số của ngày / năm; lít / xị
+  bỏ (lít = lít thật trong tạp hoá / VLXD; bảng cũ đã đoán sẵn); k / tr / củ / triệu để nguyên vì gợi ý Amounts đã đọc.
+- `--vilex` một mình: byte-identical (sha256 normalize() của 3000 câu train, `tests/data/vilex_norm_sha.json`). Cờ tắt: predict.sh
+  `${VILEX2:-}` rỗng.
+- Prompt đổi khi bật (`scripts/tv_changed_ids.py`, `work/tv_vilex2_*_ids.json`): holdout **59**/1182 (tiếng Anh 44, địa phương 17),
+  bộ khó **23**/426, bộ thử **463**/1674 (VNI 192, tiếng Anh 121, unicode 100, số bằng chữ 58, kiểu đặt dấu 57, địa phương 31,
+  i/y 23), bộ ổn định **454**/1495. Tiền lóng của bộ thử (55k, 1tr5, 53 củ) đã được gợi ý Amounts đọc từ trước ⇒ không đổi prompt.
+- **Job tv2** (G4, 22:57 VN →, `_stage_tv2` 703 MB): `--vilex2` chỉ trên các câu prompt đổi (suite + stab 917 câu trong split gộp;
+  holdout + khó 66 câu trong split train rút gọn 15 shop), rồi ghép `mix_runs.py` lên tv_all / vx_ho_on_mix / vx_hard_on_mix.
+  Cổng: hiện tượng liên quan Δ ≥ +0.01; holdout & khó Δ ≥ −0.003; không ngành nào tụt > 0.01; control đúng→sai 0; precision
+  unanswerable không giảm; thời gian ≤ 1.3×.

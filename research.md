@@ -1452,3 +1452,14 @@ User: "không cần merge, cứ làm cho tốt tới sáng". Không còn tầng 
   Luật từ vựng cho chữ đa nghĩa theo ngữ cảnh ("cháy hàng") phải thử trên câu có nhãn trước, không suy từ từ điển.
 ### Điểm LB 03/11 sáng: **v38_n2_rules +0.914** (user nộp; ước +0.913 ± 0.005 — khớp; v37 +0.912 ⇒ +0.002 = ~2 câu, đúng 4 câu đổi).
 Khoảng cách tới 27B (+0.932) còn 0.018 ≈ 18 câu, toàn lỗi mô hình (gợi ý đã có, học sinh không nghe).
+
+## Đêm 03/11 (tiếp) — dùng nốt unit: re-vote 12 mẫu + chưng cất on-policy (user: "unit cứ dùng nốt, Docker để sau")
+- **Job rv12** (G4, 02:5x VN, ~25′): 62 câu public mà v38 bỏ (2) hoặc phiếu thắng ≤ 3/6 (30) hoặc ≤ 4 mẫu hợp lệ (30) —
+  chọn theo phiếu của chính mô hình, không nhìn 27B — chạy lại 12 mẫu, cờ predict.sh. Ghép: run mới thắng (nhiều mẫu hơn).
+- **Job s14r** (G4, 03:0x VN, ngân sách 500′, một job): (1) s14o + mã hiện tại trả lời 1818 câu train của 20 shop ngoài holdout
+  (`runs/stu_train`, --vilex2); (2) `sft_data --vilex2 --primary-first`: mỗi câu lấy 1 chương trình ĐÚNG của chính học sinh,
+  câu nào nó không có chương trình đúng thì lấy ≤ 2 của thầy (t38_0, t38_1, t31_train) — prompt huấn luyện = prompt predict.sh
+  gửi (có dòng viết lại vilex/vilex2), trước đây học sinh học prompt không có dòng này; (3) LoRA r32, 1 epoch từ Qwen3-14B gốc;
+  (4) eval ho 1182 + khó 426 + public 1000 cùng cờ. Giả thuyết: học sinh bỏ gợi ý vì học prompt lệch với lúc chạy; học chương
+  trình của chính nó dưới prompt thật + thầy ở chỗ nó sai sẽ giảm lỗi "không nghe gợi ý". Cổng: holdout ≥ tv2c_ho_mix +0.9932
+  − 0.003, khó ≥ +0.9795 − 0.003, public trùng 27B ≥ 988.

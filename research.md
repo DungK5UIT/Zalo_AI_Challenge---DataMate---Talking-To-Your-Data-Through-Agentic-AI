@@ -1047,3 +1047,10 @@ có công cụ — rồi so hai nhóm 3 mẫu bằng bảng phiếu. Mọi cờ 
   thường; (2) mẫu nhánh tốt hơn từng mẫu nhưng tương quan (cùng khung / cùng vòng lặp) nên đồng thuận của nó rẻ, sai thì sai cả nhóm;
   (3) phần sai còn lại của học sinh là sai đồng thuận 6/6 — cần tri thức (luật/hint) hoặc trọng tài tất định (IR), không cần thêm mẫu.
   Báo cáo: `work/REPORT_2026-11-02.md`. Bản nộp vẫn `v34_s14m_student`. Chờ `dm-s14o` (bước 130/262 lúc 03:39).
+
+### s14o — chưng cất 2 chương trình/câu (job `dm-s14o`, G4, 01/11 23:35 → 02/11 ~10:30 VN)
+- Train: 4181 ví dụ (7244 sinh ra, trừ 10 shop holdout), 262 bước, loss cuối 0,015 (trung bình đoạn cuối ~0,08); chậm hơn dự kiến
+  (1,5–3′/bước, G4 bị chia sẻ) nên bám lại job với ngân sách 420′ lúc 05:40 để eval không bị cắt ở 09:35.
+- **Bộ khó 426** (`ab.py` so với s14m, 08:00 VN): **+0.9648 vs +0.9507 (+0.0141 ± 0.0120, σ_shop 0.0077; 7 hơn / 4 kém)**; sai 6 vs 9,
+  abstain bằng nhau; control 200 câu đúng→sai 0; code chạy được 0,968 vs 0,957; thời gian −3 %. **Cổng V3: PASS** trên bộ khó.
+  Chờ public (trùng 27B) và holdout 1182 — S1: chỉ thay s14m nếu holdout cũng ≥ nền.

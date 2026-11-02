@@ -177,7 +177,7 @@ _TOPICS = [
      "Repair jobs: slips that did a job = R[H.job_mask(R, '<job>')] (canonical words: vá, ruột, nhớt, nhớt láp, "
      "sửa điện, bảo dưỡng, vệ sinh nồi, rửa, bóng đèn, ắc quy, lốp, bugi, phanh, xích); count slips (rows) or "
      "distinct plates as asked; warranty slips are not counted as doing the job (rulebook)."),
-    (r"ton kho|trong kho|kho con|con ton|het hang|dut hang|chay hang|ton cuoi|hang ton|gia tri (hang )?ton|"
+    (r"ton kho|trong kho|kho con|con ton|het hang|dut hang|ton cuoi|hang ton|gia tri (hang )?ton|"
      r"con (lai |ton )?(bao nhieu|bn|bnhiu|may|nhieu) (lon|hop|cai|vien|chai|thung|cay|cuon|goi|kg|tui|bao|bich|vi|ong|"
      r"chiec|bo|san pham|mat hang|hang|thanh|tam|met|m|binh|lo|tuyp|xe|phan|dia|to|con|ly|ke|mieng)\b|"
      r"(hop|thung|vi|loc|cay|cuon|xe|bao|tui|goi|bo) (chan|nguyen)\b",

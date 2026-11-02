@@ -370,21 +370,9 @@ class Lexicon2:
         changes += num
         return re.sub(r"\s+", " ", t).strip() if changes else t, changes, amb
 
-    # plain words whose readings change what is asked (each vs all): shown as ambiguous, never picked by frequency
-    PLAIN_AMBIGUOUS = {"moi": ["mỗi", "mọi", "mới"]}
-
     def normalize(self, q):
         t, c1 = self.pre(q)
         r = self.lex.normalize(t)
-        keep = []
-        for tok, new, kind in r["changes"]:
-            alts = self.PLAIN_AMBIGUOUS.get(tok.lower())
-            if alts and new in alts:                                      # the old pass guessed one reading: undo it
-                r["text"] = re.sub(r"(?<!\w)" + re.escape(new) + r"(?!\w)", tok, r["text"], count=1)
-                r["ambiguous"].append((tok, alts))
-            else:
-                keep.append((tok, new, kind))
-        r["changes"] = keep
         t2, c2, amb = self.post(r["text"])
         return {"text": t2, "changes": c1 + r["changes"] + c2, "ambiguous": r["ambiguous"] + amb}
 

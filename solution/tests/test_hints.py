@@ -240,3 +240,4 @@ def test_weekday_mapping_and_out_of_stock_hints():
     h = hints.hint_text("Hết ngày hôm nay tiệm đang đứt hàng mấy mặt hàng?")
     assert "Out-of-stock at the end of a day" in h                       # 'đứt hàng' triggers the rulebook §5 stock hint
     assert "Out-of-stock at the end of a day" not in hints.hint_text("tháng này mặt hàng nào bán ế nhất")
+    assert "Out-of-stock at the end of a day" not in hints.hint_text("tháng này món nào cháy hàng nhất")   # cháy hàng = sells out

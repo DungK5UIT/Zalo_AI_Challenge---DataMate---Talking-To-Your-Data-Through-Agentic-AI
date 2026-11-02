@@ -1015,3 +1015,30 @@ Chưa làm (thấp): báo cáo ca `BaoCaoCa`, giá vốn trong K, từ điển v
   (cũ đúng 10 / abstain 5 / sai 6; 18 câu có ít nhất một nhóm đúng) ⇒ một bộ chọn hoàn hảo cũng chỉ được ≈ +0,014; bộ khó 14 câu,
   12 có nhóm đúng. Trục "chọn lại phiếu chia" gần như hết dư địa với s14m — phần sai còn lại là câu 6/6 đồng ý sai (như public).
 - Việc tiếp (sáng 03/11): T1 `perturb_shops.py` (shop giả lạ), T2 điểm theo ngành/họ lỗi, N1 `normalize.py`.
+
+### Phiên B sáng 02/11 (làm sớm phần 03/11) — T1 shop giả lạ, T2 điểm theo ngành / họ lỗi, N1 chuẩn hoá câu (nhánh `v3-B`)
+- **T1 `scripts/perturb_shops.py`** (91fe65a, edfcd72, b17ab34): 10 shop holdout × 4 kiểu → `work/la/` (4728 câu, id `<id>__<kiểu>`,
+  nhãn giữ nguyên; không commit — là dữ liệu train). Kiểu: `cols` tên cột → từ đồng nghĩa + bỏ dấu (camelCase POS → tiếng Anh:
+  `TongThanhToan` → `TotalPayment`), README đổi theo; `fmt` CSV→XLSX, XLSX→CSV (sổ tháng → 1 CSV/tháng, sheet danh sách → 1 CSV/sheet),
+  SQLite→XLSX; `order` xáo cột (một thứ tự cho mỗi header) + đổi tên/thứ tự sheet (giữ năm-tháng); `money` tiền ghi chữ ("120k",
+  "1tr250", "1.250.000đ", "1,250,000 VND" — đều đọc lại đúng số bằng `parse.to_num`, test) + số lượng kèm đơn vị ("3 thùng").
+  `check`: chạy lại chương trình đúng cũ của s14m_ho (8/shop, 80 chương trình) trên bản gốc và bản biến đổi qua loader + semantic +
+  executor. Lần 1 `order` đổi 34/80 — **lỗi của script** (mỗi sheet tháng xáo một kiểu ⇒ loader không ghép được tháng ⇒ L chỉ còn 1
+  tháng); sửa thành một hoán vị / header ⇒ L của biz_118/128/130 khớp tuyệt đối bản gốc (số dòng, tổng tiền). `fmt` 80/80, `money`
+  80/80 giữ nguyên đáp án. `cols`: 72/80, gãy đúng ở **biz_123** (8/8): tên cột POS không còn trong từ điển `roles._BY_NAME` và
+  README POS không mô tả từng cột ⇒ `roles.assign` mất order_id/qty/amount ⇒ **L = None** (đường bảng thô). Đây là gãy thật của
+  pipeline (C1), nhưng KHÔNG sửa bằng chính bảng từ đồng nghĩa của perturb (dạy theo đề); chờ dm-t1 xem model gãy ở đâu.
+- Job **`dm-t1`** (G4, stage `_stage_t1` đặt ở ổ C: vì **ổ D: đầy — 0 GB trống** lúc 08:55): s14m + code v34 (`--min-votes 3
+  --select split --lone --caps --zero-unanimous`, như s14m_ho) trên `work/la` → `runs/v3_base_la`, holdout gốc → `v3_base_ho`, bộ khó
+  → `v3_base_hard`. Lần 1 (08:58) hỏng ngay (run_t1.sh không được ghi vì `cp` lỗi đầy đĩa), chạy lại 09:15.
+- **T2** (9f30cd1): `work/shop_groups.json` thêm mục `train` (ngành 30 shop gán tay từ tên hàng: tạp hoá 101–103,107–109; đồ uống
+  104–106,111,112; VLXD 113–118; nhà thuốc 119–124; quán ăn 125–130; 110 không rõ). `hard_report.py` thêm nhóm `industry:*`;
+  `private_check.py` L3 in điểm theo ngành và theo họ lỗi (`--labels work/hardset_v1.jsonl`). s14m_hard: tạp hoá +1,000 (79) ·
+  VLXD +0,972 (72) · quán ăn +0,967 (60) · đồ uống +0,965 (85) · **nhà thuốc +0,891 (128)** — nhà thuốc là ngành yếu nhất.
+- **N1 `datamate/normalize.py`** (b013f9a): viết tắt chat (dthu, bnhiu, hqua, đc, z, trc…), chính tả chat có dấu (nhứt, kòn, ngừi…),
+  phím telex sót (`cuwar`→cửa, `thangs`→tháng, `dduwowcj`→được) — telex chỉ nhận khi từ ra có trong từ vựng (rulebook + README +
+  danh sách từ thường); chữ hai nghĩa chỉ đánh dấu (`th` tháng/thì, `k` không/nghìn, `củ`, `mô`, `hd`). Thử "đoán từ gần nhất (1 ký
+  tự)" rồi **bỏ**: từ vựng nhỏ ⇒ chiếm→chiết, muối→cuối, chẵn→chín, 500đ→000đ trên train. Đo (`scripts/normalize_report.py`):
+  train 3000 câu đổi 48,3 %, đánh dấu 2,6 %; public 1000 câu đổi 51,1 %, đánh dấu 5,6 %; đọc tay 55 ví dụ ngẫu nhiên: không thấy
+  sửa sai. Cờ `--normalize` (tắt) thêm dòng "Question with chat words spelled out" vào prompt; tắt cờ thì prompt y hệt (test).
+  Chưa đo trên GPU (cần một job; tín hiệu `ambiguous` dùng được ngay cho lớp lọc của phiên A).

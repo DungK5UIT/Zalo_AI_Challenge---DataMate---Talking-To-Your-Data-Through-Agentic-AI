@@ -1054,3 +1054,9 @@ có công cụ — rồi so hai nhóm 3 mẫu bằng bảng phiếu. Mọi cờ 
 - **Bộ khó 426** (`ab.py` so với s14m, 08:00 VN): **+0.9648 vs +0.9507 (+0.0141 ± 0.0120, σ_shop 0.0077; 7 hơn / 4 kém)**; sai 6 vs 9,
   abstain bằng nhau; control 200 câu đúng→sai 0; code chạy được 0,968 vs 0,957; thời gian −3 %. **Cổng V3: PASS** trên bộ khó.
   Chờ public (trùng 27B) và holdout 1182 — S1: chỉ thay s14m nếu holdout cũng ≥ nền.
+- **Public 1000 của s14o** (08:35 VN; chạy với code ea9659f = CHƯA có đợt luật 2 của 02/11): một mình trùng 27B (v32_ref27b_hints)
+  **964**/1000, abstain 20, khác 16 (s14m một mình 958 / 25 / 17). Ghép theo luật cố định "run mới trả lời thắng" lên v34: 979
+  (v34 981): 7 câu về phía 27B, 9 câu rời 27B (3 câu bán số hộp 5→3, −121, unanswerable sai…) ⇒ trên public s14o KHÔNG hơn s14m+luật.
+  Biến thể chỉ điền 7 abstain của v34: 984 (3 câu trùng 27B 6/6, 6/6, 4/6; 1 câu lone 2/6 khác) — nhưng chọn luật ghép theo độ trùng
+  public là chọn theo public, chỉ ghi để tham khảo. Việc đúng: chạy lại 33 + 11 câu bị đổi prompt bằng s14o + code hiện tại
+  (`_stage_s14o`, `work/rerun_s14o_pub_ids.json`), rồi ghép đúng luật — chờ holdout trước (S1).

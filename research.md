@@ -1076,3 +1076,41 @@ có công cụ — rồi so hai nhóm 3 mẫu bằng bảng phiếu. Mọi cờ 
   Tham chiếu 27B vẫn +0.932 (v32_ref27b_hints). Khoảng cách học sinh ↔ 27B ≈ 0.036 ≈ 36 câu; 27B ↔ 1.000 ≈ 34 câu sai mà train (+1.000)
   và 2.4T (trùng 829/830) không chỉ ra được ⇒ 27B bão hoà với lớp luật hiện tại; bản nộp cuối phải ≤15B nên việc đáng làm là thu hẹp
   khoảng cách học sinh (36 câu), không phải đẩy 27B.
+
+### Bảng chữ tiếng Việt `--vilex` (02/11 tối, nhánh `vilex`; work/PROMPT_VILEX.md)
+- **Code** (2a07aba, 6741ad2, 7df47de): `datamate/vilex.py` = bản nháp `work/vi_lex/vilex.py`, hành vi giữ nguyên; từ vựng dựng
+  lúc chạy từ rulebook + README của split + sổ tay EXTRA + `datamate/vilex_vocab.json` (chữ có dấu và cặp chữ có dấu của câu hỏi
+  TRAIN, `scripts/build_vilex_vocab.py`). Chạy lại `eval_train.py` / `make_variants.py` trên module mới: bảng số và
+  `train_variants.jsonl` **giống từng byte** `ket_qua_*.txt` (lệch 0). Bật cờ: dưới dòng Question thêm câu viết lại (khi có chữ đổi)
+  và các chữ hai nghĩa; gợi ý = gợi ý câu gốc ∪ gợi ý mới của câu viết lại (`hints.hint_union`, không bao giờ mất gợi ý cũ; gợi ý
+  chỉ câu gốc bật được log ở `vilex.dropped_candidates`). Tắt cờ: prompt y hệt (test so sha256 50 prompt train chụp trước khi sửa).
+  Bảng chữ 0,11 ms/câu, nạp 0,33 s. ViLexNorm / ViDia2Std / visonorm không vào `solution/`.
+- **Bộ đo**: `work/vi_lex/split_variants` = 900 câu (150 × 6 kiểu) của 10 shop holdout, seed 0, đáp án = câu gốc. Prompt đổi khi
+  bật cờ: holdout 636/1182, bộ khó 249/426 (control 120/200), public 631/1000, biến thể 874/900 (`work/vx_*_ids.json`).
+  Rò từ vựng (câu gốc của 10 shop holdout nằm trong từ vựng): bỏ chúng ra thì 37/900 câu biến thể và 26/636 câu holdout viết lại
+  khác; số câu khôi phục đúng gần như không đổi ⇒ dùng từ vựng đầy đủ, ghi lại.
+- **Job dm-vilex** (G4, 18:37 → 20:19 VN, 103′; học sinh s14o, cờ v34 như s14o_ho / s14o_hard): biến thể tắt / bật cờ (900),
+  holdout và bộ khó bật / tắt cờ CHỈ trên câu có prompt đổi, ghép bằng `mix_runs.py` lên s14o_ho / s14o_hard. Bản tắt cờ trên cùng
+  tập con là đối chứng cùng code (s14o_* chạy code cũ hơn) — cổng đọc theo cặp sạch "mix on vs mix off".
+
+  | bộ | n | tắt | bật | Δ ± SE | σ_shop | bật hơn / kém | ghi chú |
+  |---|---|---|---|---|---|---|---|
+  | biến thể: bỏ dấu | 150 | +0.9600 | +1.0000 | +0.040 ± 0.023 | 0.020 | 3 / 0 | gốc +1.000 |
+  | biến thể: chat | 150 | +0.9867 | +1.0000 | +0.013 ± 0.013 | 0.012 | 1 / 0 | gốc +0.993 |
+  | biến thể: miền Trung | 150 | +0.9267 | +0.9867 | +0.060 ± 0.025 | 0.017 | 6 / 0 | gốc +0.993 |
+  | biến thể: miền Nam | 150 | +0.9467 | +1.0000 | +0.053 ± 0.026 | 0.036 | 4 / 0 | gốc +1.000 |
+  | biến thể: gõ sót telex | 150 | +0.8667 | +1.0000 | +0.133 ± 0.037 | 0.026 | 13 / 0 | gốc +1.000 |
+  | biến thể: bỏ dấu + chat | 150 | +0.9333 | +1.0000 | +0.067 ± 0.028 | 0.029 | 6 / 0 | gốc +0.993 |
+  | **biến thể: tất cả** | 900 | +0.9367 | +0.9978 | **+0.061 ± 0.011** | 0.013 | 33 / 0 | gốc +0.997 |
+  | holdout 1182 (ghép) | 1182 | +0.9822 | +0.9932 | **+0.011 ± 0.005** | 0.003 | 9 / 2 | sai 8 → 2; vs s14o_ho +0.0085 |
+  | bộ khó 426 (ghép) | 426 | +0.9671 | +0.9789 | **+0.012 ± 0.010** | 0.009 | 5 / 2 | control 200: đúng→sai 0; vs s14o_hard +0.014 |
+
+  Precision unanswerable 1.00 ở mọi bộ (36 / 26 / 900-bộ), thời gian 22.4 vs 22.5 s (holdout), 25.2 vs 24.8 s (bộ khó), 23.8 vs
+  23.5 s (biến thể) ⇒ ≤ 1.02×. **Độ mong manh** (bước 6, biến thể tắt cờ so với câu gốc trong s14o_ho): −0.060 tất cả; gõ sót
+  telex −0.133, bỏ dấu + chat −0.060, miền Trung −0.067, miền Nam −0.053, bỏ dấu −0.040, chat −0.007 ⇒ bật cờ lấy lại gần hết
+  (bật − gốc +0.001). Học sinh mong manh nhất với telex và tiếng địa phương; không cần dạy lại khi đã có bảng chữ.
+  Holdout: 9 câu thắng, 2 câu viết lại khác nếu bỏ rò từ vựng (q_3fe3…, q_d93c…) ⇒ cận dưới ≈ +0.004, vẫn ≥ −0.003. Thua: "ly size
+  M" (2 câu, câu viết lại đúng — nhiễu mẫu?), "tieenf → tiền" (đúng). Cần soi: "lo" → "lô" thay vì "lọ" ở q_4d35… (thắng dù sai chữ).
+  **Cổng C: PASS** (biến thể +0.061 ≥ +0.01, kiểu kém nhất chat +0.013 ≥ −0.01; holdout +0.011 và bộ khó +0.012 ≥ −0.003; control 0;
+  precision không giảm; thời gian ≤ 1.1×) ⇒ **bật `--vilex` trong `predict.sh`**. Việc tiếp: chạy lại 631 câu public có prompt đổi,
+  ghép bản nộp mới theo luật cũ (run mới trả lời thắng), ghi số câu đổi + độ trùng 27B; không chọn theo public.

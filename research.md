@@ -1251,3 +1251,10 @@ có công cụ — rồi so hai nhóm 3 mẫu bằng bảng phiếu. Mọi cờ 
   với v36: 7 về phía 27B (chữ tắt "sp", "bnhiu", "dthu", "th này", "nượt", "rứa", câu không dấu "quan loi that"), 1 rời 27B
   (q_6c4f…, câu không dấu "hsd … toi het"), 1 khác cả hai. Trùng 27B **987**/1000 (v36 981) ⇒ `private_check` +0.913 (v36 +0.904,
   LB thật +0.900) ⇒ v37 ước **≈ +0.909 ± 0.005**. Không chọn theo public: v37 là bản đúng luật sau khi cờ qua cổng trên nhãn.
+
+### Điểm LB 02/11 khuya: **v37_vilex_student +0.912** (user báo; ước +0.909 ± 0.005, công thức độ trùng +0.913 — khớp, lệch −0.001).
+  Học sinh ≤15B tốt nhất (v36 +0.900 → v37 +0.912 = +12 câu; `--vilex` +0.012 trên public ≈ đúng mức đo trên holdout +0.011).
+  Khoảng cách tới tham chiếu 27B (+0.932): 0.020 ≈ 20 câu. `private_check` (v37, LB thật): lạc quan +0.912 [0.894, 0.930],
+  trung tâm +0.899 [0.882, 0.917] (ngành mới kém +0.043: dev_014 +0.810, dev_012 +0.883), bi quan +0.871 [0.854, 0.889].
+  Tái lập |ΔPA| 0.002 (≤ 0.03). Docker CHƯA build — rủi ro số 1 (image hỏng ⇒ private = 0). L5 không đo được thời gian từ
+  v40_public (log không có mốc giờ); dm-v40 đo được 7336 câu / 193′ trên G4 ⇒ ≈ 26′ / 1000 câu.

@@ -1450,3 +1450,5 @@ User: "không cần merge, cứ làm cho tốt tới sáng". Không còn tầng 
   trùng 27B **988**/1000 (v37 987) ⇒ ước ≈ +0.913 ± 0.005 (v37 ước +0.909, LB thật +0.912). Chưa nộp (user chưa bảo).
 - Bài học: một luật "đánh dấu mơ hồ" chỉ tốt khi mô hình không có gợi ý nào khác; ở đây nó ghi đè gợi ý đã đúng.
   Luật từ vựng cho chữ đa nghĩa theo ngữ cảnh ("cháy hàng") phải thử trên câu có nhãn trước, không suy từ từ điển.
+### Điểm LB 03/11 sáng: **v38_n2_rules +0.914** (user nộp; ước +0.913 ± 0.005 — khớp; v37 +0.912 ⇒ +0.002 = ~2 câu, đúng 4 câu đổi).
+Khoảng cách tới 27B (+0.932) còn 0.018 ≈ 18 câu, toàn lỗi mô hình (gợi ý đã có, học sinh không nghe).

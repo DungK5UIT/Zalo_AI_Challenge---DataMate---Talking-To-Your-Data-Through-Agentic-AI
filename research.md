@@ -1060,3 +1060,8 @@ có công cụ — rồi so hai nhóm 3 mẫu bằng bảng phiếu. Mọi cờ 
   Biến thể chỉ điền 7 abstain của v34: 984 (3 câu trùng 27B 6/6, 6/6, 4/6; 1 câu lone 2/6 khác) — nhưng chọn luật ghép theo độ trùng
   public là chọn theo public, chỉ ghi để tham khảo. Việc đúng: chạy lại 33 + 11 câu bị đổi prompt bằng s14o + code hiện tại
   (`_stage_s14o`, `work/rerun_s14o_pub_ids.json`), rồi ghép đúng luật — chờ holdout trước (S1).
+- **Holdout 1182 của s14o** (08:55 VN): **+0.9848 vs s14m +0.9788 (+0.0059 ± 0.0050, σ_shop 0.0044; 9 hơn / 5 kém)**; sai 7 vs 10,
+  abstain 4 vs 5, precision unanswerable 1.00 cả hai, thời gian bằng nhau. Cổng V3 với holdout làm bộ chính: Δ < +0.01 (FAIL về độ lớn)
+  nhưng với bộ khó làm bộ chính thì PASS (+0.014) và holdout là "bộ kia" ≥ −0.003 ⇒ **S1 đạt: s14o ≥ s14m trên cả hai bộ**, nhận s14o
+  làm học sinh mới. Job `dm-s14q` (09:00 VN, `_stage_s14o` = adapter s14o + code HEAD 2fbde40): chạy lại 44 câu public + 11 câu bộ khó
+  bị đổi prompt bởi hai đợt luật (`work/rerun_s14o_*_ids.json`) → ghép **v35_s14o_student** = s14q_pub > s14o_public > v34.

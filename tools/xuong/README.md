@@ -13,6 +13,8 @@ python -m tools.xuong.train_import work/xuong/p1_alignment_v2                   
 python -m tools.xuong.pilot --occupations 5 --kinds 4 --per-projection 50 --out work/xuong/pilot   # P2
 python -m tools.xuong.corpus --shops-per-occupation 2 --per-projection 40 --out work/xuong/corpus --shard 0/6   # P3, 6 tiến trình song song
 python -m tools.xuong.corpus --shops-per-occupation 2 --per-projection 40 --out work/xuong/corpus --merge        # rồi gộp: khử trùng, chia tập, báo
+python -m tools.xuong.student_pass train work/xuong/p1_alignment_v4 --out work/xuong/student_train.json      # P4: chương trình kiểu học sinh đúng nhãn train?
+python -m tools.xuong.student_pass corpus work/xuong/corpus                                                   # P4: chạy lại trên kho -> samples_student.jsonl
 python -m tools.xuong.sft_export work/xuong/corpus --split train_syn --out work/xuong/sft_syn.jsonl           # P4 dữ liệu (prompt đúng lúc chạy)
 python tools/xuong/stage_colab.py ../_stage_x                                                                  # gói gọn để upload Colab
 ```
@@ -32,6 +34,9 @@ python tools/xuong/stage_colab.py ../_stage_x                                   
 | `lexicon_vi.py`, `surface_vi.py`, `render_vi.py` | P2: IR → câu tiếng Việt, 9 họ bề mặt, mỗi cách nói ghi nguồn. |
 | `batch_exec.py` | Chạy nhiều chương trình của một sổ trong MỘT tiến trình con, tái dùng nguyên văn `executor._CHILD` (đầu nạp một lần, đuôi mỗi job); lỗi/timeout → rơi về `executor.run` từng job. |
 | `corpus.py` | P3: kế hoạch chia tập → sinh mọi nghề × kiểu sổ (có `--shard i/N` + `--merge`) → chỉ giữ KHỚP → khử trùng/trần → thư mục split kiểu DataMate cho từng tập (predict/ab chạy được). |
+| `student.py`, `student_pass.py` | P4: IR → chương trình NGẮN kiểu thầy (≈ 7 dòng: chú thích nghĩa, `p = ...`, mask, giá trị, làm tròn; câu không trả lời được có `if <thiếu dữ liệu>: ANSWER = unanswerable`). Chỉ giữ chương trình chạy qua executor thật và khớp đáp án (`KHỚP`); bị kiểm tra runtime chặn → `BỊ_CHẶN`, bỏ. |
+| `p5_gates.py` | P5: so s14x với s14o trên ho / hard / tv / sealed bằng `ab.py`, áp cổng riêng từng tập (Δ, ngành, control, độ chính xác "không trả lời được", thời gian ≤ 1,3×) + bảng theo ngành / họ / kiểu sổ / bề mặt. |
+| `mismatches.py` | Gom mẫu không KHỚP theo trạng thái × họ × kiểu sổ để soi. |
 | `sft_export.py` | P4: mẫu KHỚP → ví dụ chat với ĐÚNG prompt học sinh thấy (`agent.messages` + `vilex2`). |
 | `sft_continue.py`, `colab_s14x.sh`, `stage_colab.py` | P4: học tiếp từ adapter s14o (kiểm loss bước 0, optimizer mới, trộn cũ/mới, dừng khi dev cũ trôi, manifest); kịch bản Colab preflight/smoke/full/baseline + eval; gói thư mục gọn. |
 

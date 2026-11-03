@@ -10,18 +10,14 @@ pass (`student_pass.py`) keeps a sample for training only when this program ALSO
     compile_student(ir, frame="L", unanswerable="§7: book does not record staff")
 `frame` is the sales table the shop's book gives: "L" (lines) or "O" (orders only: revenue column, no products).
 """
+import json
+
 from .compiler import period_code, COLUMNS
 from .forbidden import require
 
 MONEY = {"revenue", "gross_profit", "net_profit", "purchase_spend", "debt_at", "debt_added", "debt_repaid"}
 GROUP_KEY = {"product": "product_key", "customer": "customer_key", "staff": "staff", "order": "order_id"}
 GROUP_NAME = {"product": "product_name", "customer": "customer_name", "staff": "staff", "order": "order_id"}
-MEANING = {"revenue": "revenue of counted lines", "qty_base": "quantity in base units", "qty_in_unit": "quantity in base units of one unit",
-           "order_count": "number of counted orders", "customer_count": "number of distinct customers",
-           "avg_order_value": "revenue / counted orders", "gross_profit": "revenue - qty * line cost",
-           "net_profit": "gross profit - expense book", "purchase_spend": "purchase slips", "debt_at": "unpaid order totals at end of day",
-           "debt_added": "new credit left unpaid on the purchase day", "debt_repaid": "credit paid after the purchase day",
-           "cancel_rate": "% cancelled among all orders placed", "cancelled_count": "cancelled orders by order date"}
 FIELD_COLUMN = {"staff": "staff", "channel": "channel", "payment": "payment_method", "customer": "customer_key",
                 "customer_group": "customer_group", "group": "group", "base_unit": "base_unit", "active_ingredient": "active_ingredient",
                 "cost": "cost"}
@@ -101,7 +97,7 @@ def _sales_lines(ir, t):
         out += [f"g = {src}.groupby({key})[{col!r}].{agg}"]
         if ir.aggregation == "count_where":
             op = {"gt": ">", "ge": ">=", "lt": "<", "le": "<=", "eq": "=="}[ir.threshold_op]
-            out += [f"value = int((g {op} {ir.threshold!r}).sum())", "ANSWER = {'type': 'number', 'answer': value}"]
+            out += [f"value = int((g {op} {ir.threshold!r}).sum())", 'ANSWER = {"type": "number", "answer": value}']
             return out
         out += ["top = sorted(g.index, key=lambda k: (-g[k], str(k)))"]   # ties: code ascending (§3)
         if names and names != GROUP_KEY[ir.group_by]:
@@ -112,9 +108,9 @@ def _sales_lines(ir, t):
         if ir.aggregation == "argmax":
             shape = "date" if ir.group_by == "day" else "string"
             first = pick.replace("k", "top[0]") if pick != "k" else "top[0]"
-            out += [f"ANSWER = {{'type': {shape!r}, 'answer': {first}}}"]
+            out += [f'ANSWER = {{"type": "{shape}", "answer": {first}}}']
         else:
-            out += [f"ANSWER = {{'type': 'list', 'answer': [{pick} for k in top[:{ir.k}]]}}"]
+            out += [f'ANSWER = {{"type": "list", "answer": [{pick} for k in top[:{ir.k}]]}}']
         return out
     expr = _value(ir.metric, "d", amount)
     if ir.aggregation == "mean_per":
@@ -130,29 +126,29 @@ def _sales_lines(ir, t):
         out += [f"t = {t}[{_mask(ir, t, 'p', 'denominator')}]", f"value = value / {_value(ir.metric, 't', amount)} * 100"]
     shape = "percent" if ir.output_shape == "percent" else "number"
     rounded = "value" if ir.aggregation == "pct_change" else _rounded(ir)
-    out += [f"ANSWER = {{'type': {shape!r}, 'answer': {rounded}}}"]
+    out += [f'ANSWER = {{"type": "{shape}", "answer": {rounded}}}']
     return out
 
 
 def _body(ir, t):
     m = ir.metric
     if m == "purchase_spend":
-        return ["value = H.purchase_spend(N, p)", f"ANSWER = {{'type': 'number', 'answer': {_rounded(ir)}}}"]
+        return ["value = H.purchase_spend(N, p)", f'ANSWER = {{"type": "number", "answer": {_rounded(ir)}}}']
     if m == "debt_at":
-        return ["value = H.debt_at(O, P, p).owed.sum()", f"ANSWER = {{'type': 'number', 'answer': {_rounded(ir)}}}"]
+        return ["value = H.debt_at(O, P, p).owed.sum()", f'ANSWER = {{"type": "number", "answer": {_rounded(ir)}}}']
     if m in {"debt_added", "debt_repaid"}:
         col = "new_debt" if m == "debt_added" else "repaid"
-        return [f"value = H.debt_flows(O, P, p).{col}.sum()", f"ANSWER = {{'type': 'number', 'answer': {_rounded(ir)}}}"]
+        return [f"value = H.debt_flows(O, P, p).{col}.sum()", f'ANSWER = {{"type": "number", "answer": {_rounded(ir)}}}']
     if m == "net_profit":
         return ["d = L[L.counts & H.in_period(L.ts, p)]", "value = (d.amount - d.qty * d.cost).sum() - H.expenses(E, p)",
-                f"ANSWER = {{'type': 'number', 'answer': {_rounded(ir)}}}"]
+                f'ANSWER = {{"type": "number", "answer": {_rounded(ir)}}}']
     if m in {"cancel_rate", "cancelled_count"}:
         # §1: every order placed in the period, any status; cancelled by status (compared on the whole O table)
         terms = ["H.in_period(O.ts, p)"] + [_cond(f, "O") for f in ir.filters]
         out = [f"m = {' & '.join(terms)}", "cancelled = m & (O.status == 'cancelled')"]
         if m == "cancelled_count":
-            return out + ["value = O.loc[cancelled, 'order_id'].nunique()", "ANSWER = {'type': 'number', 'answer': int(value)}"]
-        return out + ["value = cancelled.sum() / m.sum() * 100", "ANSWER = {'type': 'percent', 'answer': round(value, 2)}"]
+            return out + ["value = O.loc[cancelled, 'order_id'].nunique()", 'ANSWER = {"type": "number", "answer": int(value)}']
+        return out + ["value = cancelled.sum() / m.sum() * 100", 'ANSWER = {"type": "percent", "answer": round(value, 2)}']
     return _sales_lines(ir, t)
 
 
@@ -192,8 +188,9 @@ def compile_student(ir, frame="L", unanswerable=None):
     require(ir)
     if frame not in {"L", "O"}:
         raise ValueError(frame)
-    head = [f"# {MEANING.get(ir.metric, ir.metric)}; {ir.aggregation}" + (f" by {ir.group_by}" if ir.group_by else ""),
-            f"p = {period_code(ir.period)}"]
+    # no leading comment line: 92 % of the teacher programs open with `p = H....` (a "# revenue; ..." header made the
+    # smoke-run student write `L.revenue`); ANSWER dicts use double quotes like the teacher's
+    head = [f"p = {period_code(ir.period)}"]
     if ir.comparison is not None:
         head.append(f"p2 = {period_code(ir.comparison)}")
     body = _body(ir, frame)
@@ -203,6 +200,6 @@ def compile_student(ir, frame="L", unanswerable=None):
     condition, why = _guard(ir, t, unanswerable)
     if frame == "O" and "product" in unanswerable:
         body = _body(ir, "L")          # the else branch is the code for a book that has lines
-    lines = head + [f"if {condition}:", f"    ANSWER = {{'type': 'unanswerable', 'reason': {why!r}}}", "else:"]
+    lines = head + [f"if {condition}:", f'    ANSWER = {{"type": "unanswerable", "reason": {json.dumps(why, ensure_ascii=False)}}}', "else:"]
     lines += ["    " + x for x in body]
     return "\n".join(lines) + "\n"

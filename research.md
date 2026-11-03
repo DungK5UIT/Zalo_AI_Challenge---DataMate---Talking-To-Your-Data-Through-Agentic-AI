@@ -1625,3 +1625,21 @@ Khoảng cách tới 27B (+0.932) còn 0.018 ≈ 18 câu, toàn lỗi mô hình 
   adapter bước 25 so với s14o trên cùng id — chưa chạy).
 - Sự cố máy: 23:5x Claude Code tắt hai tiến trình theo dõi Colab vì laptop thiếu RAM (còn 4,5/23,7 GB). Đã kéo kết quả smoke về tay
   (`colab_run.py fetch`) và tắt máy smoke. Máy `s14o-base` vẫn chạy trên Colab (đang ở bộ tv ~987/1674), chưa kéo kết quả.
+
+### P4 — đo hành vi adapter bước 25 + tìm gốc (04/11 01:19 → 02:30; user: "tiềm năng thì cứ chạy tiếp", "cứ hoàn thiện kế hoạch")
+- Máy `s14o-base` lần 1 bị Colab thu hồi trước khi kéo kết quả (tiến trình theo dõi đã bị tắt vì laptop thiếu RAM) ⇒ mất ~1,5 h / ~15 unit;
+  chạy lại `s14o-base2` (thứ tự ho → hard → tv → sealed).
+- Adapter bước 25 (cùng cờ v38) trên 200 câu holdout (`work/xuong_smoke_ids.json`), so `runs/s14o_ho` (s14o, cờ cũ — chỉ để định hướng):
+  PA **0,935 vs 0,980** (Δ −0,045 ± 0,027, σ_shop 0,034; B> 2, A> 9), bỏ trống 5/200, mẫu chạy được code **87,6 % vs 97,8 %**, 35 s vs 23 s/câu.
+  ⇒ dev tụt THẬT, không chỉ ở loss. Không dùng adapter này.
+- Lỗi chính của adapter bước 25: 36 mẫu không ra khối code (lặp dòng tới hết độ dài), 28 `AttributeError` (`L[m].revenue` — cột `revenue`
+  chỉ có ở bảng O), 11 FeeLines.
+- Gốc: dữ liệu tổng hợp lệch PHONG CÁCH thầy dù cùng prompt: 100 % chương trình tổng hợp mở bằng dòng chú thích `# revenue of counted
+  lines; total` (thầy 8 %; 92 % thầy mở bằng `p = H....`), dict ANSWER nháy đơn (thầy nháy kép). Loss bước 0 trên dev tổng hợp 1,37 (vs 0,05
+  dữ liệu cũ) là học một lối viết mới ⇒ kéo lối cũ trôi (dev cũ ×2) và chữ "revenue" trong dòng đầu mồi `L.revenue`.
+- Sửa ở `tools/xuong/student.py` (không đụng solution/): bỏ dòng chú thích đầu, ANSWER nháy kép như thầy. Kiểm lại: train thật
+  **1355/1355** đúng nhãn; 225 test xanh; chạy lại kho rồi xuất lại `sft_syn`.
+- Kho chạy lại với chương trình kiểu mới: **15895 KHỚP, 49 BỊ_CHẶN, 1 LỆCH** (y như trước). Xuất lại: sft_syn 6496 (100 % mở bằng `p = `,
+  0 % chú thích, 100 % ANSWER nháy kép), dev_comp 1157, dev_occ 1097; bản cũ giữ ở `work/xuong/sft_v1/`.
+- Smoke 2 (`s14x-smoke2`, 04/11 ~02:40): dữ liệu mới + lr **1,5e-5** + tỉ lệ cũ **0,6** (đổi cấu hình theo lời user cho chạy tiếp), 100 bước,
+  bộ chặn trôi dev cũ giữ 1,25×, rồi 200 câu holdout.

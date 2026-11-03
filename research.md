@@ -1655,3 +1655,25 @@ Khoảng cách tới 27B (+0.932) còn 0.018 ≈ 18 câu, toàn lỗi mô hình 
   ⇒ quên kỹ năng ngoài vùng phủ của xưởng ngay từ 400 ví dụ; chạy lâu hơn chỉ quên thêm. Cổng holdout đòi Δ ≥ −0,003 ⇒ không chạy full.
 - `p5_gates.py`: thêm bộ đọc log riêng (`ab.load_run` chỉ đọc `q_*.json`, id tổng hợp không có tiền tố đó).
 - Để báo cáo trả lời "xưởng có giúp ở chỗ nó nên giúp không", chạy bộ P5 đủ 4 tập cho ứng viên tốt nhất (`s14x2-p5`, ADAPTER smoke 2 bước 25).
+- s14o trên sealed_syn (0,761) là bản đồ chỗ yếu khi gặp sổ/nghề lạ (PA theo nhóm, +1 đúng / 0 bỏ / −1 sai):
+  - kiểu sổ: csv_pos_lines 0,69 · csv_orders_only 0,70 · lines+catalog+purchases 0,71 · excel theo tháng 0,73 · sqlite 0,81 · chép tay 0,81 ·
+    sàn TMĐT 0,81 · đơn + thu tiền tách 0,83;
+  - họ: qty_in_unit **0,36** · customer_count 0,71 · revenue 0,72 (sai nhiều nhất khi có lọc hình thức thanh toán / ca / "không kể") ·
+    cancel_rate 0,72 · … · debt_at 1,00; câu trả lời được 0,714 vs không trả lời được 0,918;
+  - bề mặt: miền Trung 0,69 · rào đón 0,70 · miền Bắc 0,70 · miền Nam 0,72 · chat 0,77 · chuẩn 0,81 · không dấu 0,84.
+- Khuyết điểm bộ sinh câu (P2): 21/1635 câu sealed dùng "T7 / t3" cho THÁNG (`month_no_year`), trùng nghĩa "thứ 7 / thứ 3" ⇒ mơ hồ cả với người;
+  s14o PA 0,10 trên nhóm này vs 0,77 phần còn lại. Cần bỏ cách nói đó khỏi `surface_vi` (chưa sửa: kho đã niêm phong, sửa là đổi tập sealed).
+
+### P5 — cổng cho ứng viên tốt nhất (smoke 2, bước 25) vs s14o cùng cờ v38: KHÔNG ĐẠT ⇒ giữ v38 (04/11 04:09 → 06:35, job `s14x2-p5`)
+`python -m tools.xuong.p5_gates --a-tag s14o_base --b-tag s14x2_s25 --out tools/xuong/reports/2026-11-04_p5_s14x2_s25.json`
+
+| tập | n | s14o | s14x | Δ ± SE | σ_shop | B>/A> | cổng | kết quả |
+|---|---|---|---|---|---|---|---|---|
+| ho | 1182 | 0,9898 | 0,9780 | −0,0118 ± 0,0051 | 0,0056 | 3/12 | ≥ −0,003, ngành ≥ −0,01 | không đạt (VLXD −0,025, nhà thuốc −0,020) |
+| hard | 426 | 0,9812 | 0,9554 | −0,0258 ± 0,0112 | 0,0091 | 2/9 | như trên + control 0 | không đạt (control mất 0; nhà thuốc −0,047) |
+| tv | 1674 | 0,9946 | 0,9809 | −0,0137 ± 0,0044 | 0,0076 | 3/22 | ≥ +0,01 | không đạt (tiền lóng −0,24, mốc gồm/không −0,17, số bằng chữ −0,06, Hán-Việt −0,05); prec unanswerable 1,00 → 0,94 |
+| sealed | 1635 | 0,7609 | 0,7670 | +0,0061 ± 0,0096 | 0,0084 | 64/63 | ≥ +0,02 | không đạt, chưa kết luận (|Δ| < 2σ_shop) |
+
+- Thời gian/câu +12–27 % (dưới trần 1,3×). sealed theo họ: số khách +0,11, qty_in_unit +0,06, tỉ lệ huỷ +0,04 nhưng thu nợ −0,17, lãi ròng −0,13.
+- Quyết định: **giữ v38**, không chạy lại public, không đổi bản nộp; solution/ không đổi. Báo cáo: `work/bao_cao/2026-11-04_xuong_ket_qua.html`.
+- Unit Colab đã dùng cho P4/P5: ~1000 → ~880 (preflight, 2 smoke, 2 eval adapter, 2 lần mốc s14o — lần 1 mất, P5 ứng viên).

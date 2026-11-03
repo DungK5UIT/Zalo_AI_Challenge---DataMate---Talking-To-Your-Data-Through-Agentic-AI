@@ -1,0 +1,1346 @@
+{
+ "sets": [
+  {
+   "set": "ho",
+   "run_a": "D:\\Claude\\ai-foundation\\Zalo - Ai - Challenge  - 2\\runs\\s14o_base_ho",
+   "run_b": "D:\\Claude\\ai-foundation\\Zalo - Ai - Challenge  - 2\\runs\\s14x2_s25_ho",
+   "n": 1182,
+   "PA_A": 0.9898477157360406,
+   "PA_B": 0.9780033840947546,
+   "delta": -0.011844331641285956,
+   "se": 0.0050665816335564405,
+   "sigma_shop": 0.0056091396601009175,
+   "wins": 3,
+   "losses": 12,
+   "abstain_A": 0.00338409475465313,
+   "abstain_B": 0.008460236886632826,
+   "wrong_A": 4,
+   "wrong_B": 8,
+   "unans_precision_A": 1.0,
+   "unans_n_A": 26,
+   "unans_precision_B": 1.0,
+   "unans_n_B": 26,
+   "ran_A": 0.9797019162526615,
+   "ran_B": 0.9618352743089659,
+   "time_A": 22.408243944636677,
+   "time_B": 25.270423509075194,
+   "control_n": 0,
+   "control_lost": [],
+   "changed": [
+    [
+     "q_12952a011018",
+     1,
+     -1
+    ],
+    [
+     "q_1a79715010d5",
+     1,
+     -1
+    ],
+    [
+     "q_2a79a2115ada",
+     -1,
+     0
+    ],
+    [
+     "q_2d2d91435d5d",
+     0,
+     1
+    ],
+    [
+     "q_3596852d6b89",
+     1,
+     -1
+    ],
+    [
+     "q_3d33c5ce3a37",
+     1,
+     0
+    ],
+    [
+     "q_4d3555daf049",
+     1,
+     -1
+    ],
+    [
+     "q_4ec4fbaa445b",
+     1,
+     -1
+    ],
+    [
+     "q_52f2fe6eb997",
+     1,
+     0
+    ],
+    [
+     "q_7804abc7e4f4",
+     -1,
+     1
+    ],
+    [
+     "q_9ffe32ff8c39",
+     1,
+     0
+    ],
+    [
+     "q_a72c4fccfdbd",
+     1,
+     -1
+    ],
+    [
+     "q_ab573a9432d1",
+     1,
+     0
+    ],
+    [
+     "q_bd457fe4921c",
+     1,
+     0
+    ],
+    [
+     "q_f07d1a553011",
+     1,
+     0
+    ]
+   ],
+   "groups": {
+    "industry": {
+     "VLXD": {
+      "n": 236,
+      "delta": -0.025423728813559324
+     },
+     "nhà thuốc": {
+      "n": 354,
+      "delta": -0.01977401129943503
+     },
+     "quán ăn": {
+      "n": 236,
+      "delta": -0.00423728813559322
+     },
+     "tạp hoá": {
+      "n": 119,
+      "delta": 0.01680672268907563
+     },
+     "đồ uống": {
+      "n": 237,
+      "delta": -0.008438818565400843
+     }
+    }
+   },
+   "gate": {
+    "delta": false,
+    "unanswerable_precision": true,
+    "time": true,
+    "industry": false
+   },
+   "pass": false,
+   "verdict": "KHÔNG ĐẠT"
+  },
+  {
+   "set": "hard",
+   "run_a": "D:\\Claude\\ai-foundation\\Zalo - Ai - Challenge  - 2\\runs\\s14o_base_hard",
+   "run_b": "D:\\Claude\\ai-foundation\\Zalo - Ai - Challenge  - 2\\runs\\s14x2_s25_hard",
+   "n": 426,
+   "PA_A": 0.9812206572769953,
+   "PA_B": 0.9553990610328639,
+   "delta": -0.025821596244131457,
+   "se": 0.011201245255988654,
+   "sigma_shop": 0.009146125863349905,
+   "wins": 2,
+   "losses": 9,
+   "abstain_A": 0.004694835680751174,
+   "abstain_B": 0.01643192488262911,
+   "wrong_A": 3,
+   "wrong_B": 6,
+   "unans_precision_A": 1.0,
+   "unans_n_A": 36,
+   "unans_precision_B": 1.0,
+   "unans_n_B": 36,
+   "ran_A": 0.9630705394190872,
+   "ran_B": 0.9324104234527687,
+   "time_A": 25.199128205128204,
+   "time_B": 29.36776923076923,
+   "control_n": 200,
+   "control_lost": [],
+   "changed": [
+    [
+     "q_12952a011018",
+     1,
+     -1
+    ],
+    [
+     "q_1a79715010d5",
+     -1,
+     0
+    ],
+    [
+     "q_3d33c5ce3a37",
+     1,
+     0
+    ],
+    [
+     "q_498456d33c36",
+     1,
+     0
+    ],
+    [
+     "q_4d3555daf049",
+     1,
+     -1
+    ],
+    [
+     "q_52f2fe6eb997",
+     1,
+     0
+    ],
+    [
+     "q_a72c4fccfdbd",
+     1,
+     -1
+    ],
+    [
+     "q_ab998f9ea093",
+     1,
+     0
+    ],
+    [
+     "q_bd457fe4921c",
+     1,
+     0
+    ],
+    [
+     "q_d99a85034d64",
+     0,
+     1
+    ],
+    [
+     "q_fe769cf4ec48",
+     1,
+     -1
+    ]
+   ],
+   "groups": {
+    "industry": {
+     "VLXD": {
+      "n": 72,
+      "delta": -0.041666666666666664
+     },
+     "không rõ (hoá đơn không chi tiết)": {
+      "n": 2,
+      "delta": 0.0
+     },
+     "nhà thuốc": {
+      "n": 128,
+      "delta": -0.046875
+     },
+     "quán ăn": {
+      "n": 60,
+      "delta": -0.016666666666666666
+     },
+     "tạp hoá": {
+      "n": 79,
+      "delta": 0.0
+     },
+     "đồ uống": {
+      "n": 85,
+      "delta": -0.011764705882352941
+     }
+    }
+   },
+   "gate": {
+    "delta": false,
+    "unanswerable_precision": true,
+    "time": true,
+    "industry": false,
+    "control": true
+   },
+   "pass": false,
+   "verdict": "KHÔNG ĐẠT"
+  },
+  {
+   "set": "tv",
+   "run_a": "D:\\Claude\\ai-foundation\\Zalo - Ai - Challenge  - 2\\runs\\s14o_base_tv",
+   "run_b": "D:\\Claude\\ai-foundation\\Zalo - Ai - Challenge  - 2\\runs\\s14x2_s25_tv",
+   "n": 1674,
+   "PA_A": 0.9946236559139785,
+   "PA_B": 0.980884109916368,
+   "delta": -0.013739545997610514,
+   "se": 0.004418800577052799,
+   "sigma_shop": 0.007636255110216726,
+   "wins": 3,
+   "losses": 22,
+   "abstain_A": 0.0005973715651135006,
+   "abstain_B": 0.009557945041816009,
+   "wrong_A": 4,
+   "wrong_B": 8,
+   "unans_precision_A": 1.0,
+   "unans_n_A": 15,
+   "unans_precision_B": 0.9411764705882353,
+   "unans_n_B": 17,
+   "ran_A": 0.9671457905544147,
+   "ran_B": 0.9422539284681385,
+   "time_A": 22.467637130801688,
+   "time_B": 26.709330922242312,
+   "control_n": 0,
+   "control_lost": [],
+   "changed": [
+    [
+     "q_028dcfb561ea__themrao",
+     1,
+     -1
+    ],
+    [
+     "q_04128078842a__vni",
+     -1,
+     1
+    ],
+    [
+     "q_09ac426d8fa6__sobangchu",
+     1,
+     0
+    ],
+    [
+     "q_09ac426d8fa6__vni",
+     1,
+     0
+    ],
+    [
+     "q_0f7a713a9a4e__hanviet",
+     1,
+     -1
+    ],
+    [
+     "q_0f7a713a9a4e__tuhoi",
+     1,
+     0
+    ],
+    [
+     "q_28beeec0f60a__sobangchu",
+     1,
+     0
+    ],
+    [
+     "q_2a79a2115ada__sobangchu",
+     1,
+     0
+    ],
+    [
+     "q_2d2d91435d5d__moc",
+     1,
+     0
+    ],
+    [
+     "q_433b302bf6a8__dongnghia",
+     -1,
+     1
+    ],
+    [
+     "q_6983f7ef59e6__sobangchu",
+     1,
+     -1
+    ],
+    [
+     "q_7b7616deecc0__sobangchu",
+     1,
+     0
+    ],
+    [
+     "q_a0aa88c9c8d7__dongnghia",
+     1,
+     0
+    ],
+    [
+     "q_a2dca8d2acc3__hanviet",
+     1,
+     0
+    ],
+    [
+     "q_ab573a9432d1__bac",
+     1,
+     0
+    ],
+    [
+     "q_afedc107ddb1__vni",
+     1,
+     0
+    ],
+    [
+     "q_b2d6d7e451ac__themrao",
+     1,
+     0
+    ],
+    [
+     "q_bd457fe4921c__bodau",
+     1,
+     0
+    ],
+    [
+     "q_bd457fe4921c__vni",
+     1,
+     0
+    ],
+    [
+     "q_d8aed0de270b__hanviet",
+     1,
+     -1
+    ],
+    [
+     "q_d8aed0de270b__tienlong",
+     1,
+     -1
+    ],
+    [
+     "q_e35d8fac5233__nfd",
+     1,
+     0
+    ],
+    [
+     "q_e5e5db2bef00__dongnghia",
+     -1,
+     1
+    ],
+    [
+     "q_f07d1a553011__tienlong",
+     1,
+     -1
+    ],
+    [
+     "q_f2fa231f8444__moc",
+     1,
+     -1
+    ]
+   ],
+   "groups": {
+    "industry": {
+     "VLXD": {
+      "n": 350,
+      "delta": -0.04285714285714286
+     },
+     "nhà thuốc": {
+      "n": 377,
+      "delta": -0.029177718832891247
+     },
+     "quán ăn": {
+      "n": 326,
+      "delta": -0.003067484662576687
+     },
+     "tạp hoá": {
+      "n": 252,
+      "delta": 0.015873015873015872
+     },
+     "đồ uống": {
+      "n": 369,
+      "delta": 0.0
+     }
+    },
+    "kind": {
+     "bac": {
+      "n": 45,
+      "delta": -0.022222222222222223
+     },
+     "bochungu": {
+      "n": 76,
+      "delta": 0.0
+     },
+     "bodau": {
+      "n": 100,
+      "delta": -0.01
+     },
+     "borao": {
+      "n": 100,
+      "delta": 0.0
+     },
+     "daotrattu": {
+      "n": 100,
+      "delta": 0.0
+     },
+     "daucu": {
+      "n": 58,
+      "delta": 0.0
+     },
+     "dongnghia": {
+      "n": 100,
+      "delta": 0.03
+     },
+     "english": {
+      "n": 100,
+      "delta": 0.0
+     },
+     "hanviet": {
+      "n": 100,
+      "delta": -0.05
+     },
+     "iy": {
+      "n": 56,
+      "delta": 0.0
+     },
+     "moc": {
+      "n": 18,
+      "delta": -0.16666666666666666
+     },
+     "nam": {
+      "n": 100,
+      "delta": 0.0
+     },
+     "nfd": {
+      "n": 100,
+      "delta": -0.01
+     },
+     "sobangchu": {
+      "n": 96,
+      "delta": -0.0625
+     },
+     "sosanh": {
+      "n": 8,
+      "delta": 0.0
+     },
+     "telex": {
+      "n": 100,
+      "delta": 0.0
+     },
+     "themrao": {
+      "n": 100,
+      "delta": -0.03
+     },
+     "tienlong": {
+      "n": 17,
+      "delta": -0.23529411764705882
+     },
+     "trung": {
+      "n": 100,
+      "delta": 0.0
+     },
+     "tuhoi": {
+      "n": 100,
+      "delta": -0.01
+     },
+     "vni": {
+      "n": 100,
+      "delta": -0.01
+     }
+    }
+   },
+   "gate": {
+    "delta": false,
+    "unanswerable_precision": false,
+    "time": true
+   },
+   "pass": false,
+   "verdict": "KHÔNG ĐẠT (chưa kết luận: |Δ| < 2σ_shop)"
+  },
+  {
+   "set": "sealed",
+   "run_a": "D:\\Claude\\ai-foundation\\Zalo - Ai - Challenge  - 2\\runs\\s14o_base_sealed",
+   "run_b": "D:\\Claude\\ai-foundation\\Zalo - Ai - Challenge  - 2\\runs\\s14x2_s25_sealed",
+   "n": 1635,
+   "PA_A": 0.7608562691131499,
+   "PA_B": 0.7669724770642202,
+   "delta": 0.0061162079510703364,
+   "se": 0.009555547390287949,
+   "sigma_shop": 0.008402141594831783,
+   "wins": 64,
+   "losses": 63,
+   "abstain_A": 0.03486238532110092,
+   "abstain_B": 0.05688073394495413,
+   "wrong_A": 167,
+   "wrong_B": 144,
+   "unans_precision_A": 0.8877805486284289,
+   "unans_n_A": 401,
+   "unans_precision_B": 0.887434554973822,
+   "unans_n_B": 382,
+   "ran_A": 0.86924624304816,
+   "ran_B": 0.8340277777777778,
+   "time_A": 22.087877838684417,
+   "time_B": 27.980736677115985,
+   "control_n": 0,
+   "control_lost": [],
+   "changed": [
+    [
+     "gas_nuoc_s13000__csv_orders_only_0012",
+     1,
+     0
+    ],
+    [
+     "gas_nuoc_s13000__csv_orders_only_0020",
+     0,
+     1
+    ],
+    [
+     "gas_nuoc_s13000__csv_orders_only_0037",
+     1,
+     0
+    ],
+    [
+     "gas_nuoc_s13000__excel_monthly_sheets_0003",
+     1,
+     0
+    ],
+    [
+     "gas_nuoc_s13000__excel_monthly_sheets_0015",
+     -1,
+     1
+    ],
+    [
+     "gas_nuoc_s13000__excel_monthly_sheets_0020",
+     -1,
+     0
+    ],
+    [
+     "gas_nuoc_s13000__excel_monthly_sheets_0023",
+     -1,
+     1
+    ],
+    [
+     "gas_nuoc_s13000__excel_monthly_sheets_0028",
+     0,
+     1
+    ],
+    [
+     "gas_nuoc_s13000__excel_monthly_sheets_0031",
+     -1,
+     0
+    ],
+    [
+     "gas_nuoc_s13000__handwritten_copy_0000",
+     1,
+     -1
+    ],
+    [
+     "gas_nuoc_s13000__handwritten_copy_0008",
+     0,
+     1
+    ],
+    [
+     "gas_nuoc_s13000__handwritten_copy_0010",
+     -1,
+     1
+    ],
+    [
+     "gas_nuoc_s13000__handwritten_copy_0036",
+     1,
+     0
+    ],
+    [
+     "gas_nuoc_s13000__lines_plus_catalog_plus_purchases_0000",
+     1,
+     -1
+    ],
+    [
+     "gas_nuoc_s13000__lines_plus_catalog_plus_purchases_0013",
+     -1,
+     0
+    ],
+    [
+     "gas_nuoc_s13000__lines_plus_catalog_plus_purchases_0035",
+     0,
+     1
+    ],
+    [
+     "gas_nuoc_s13000__marketplace_export_0001",
+     -1,
+     0
+    ],
+    [
+     "gas_nuoc_s13000__marketplace_export_0039",
+     1,
+     -1
+    ],
+    [
+     "gas_nuoc_s13000__orders_plus_payments_split_0009",
+     -1,
+     1
+    ],
+    [
+     "gas_nuoc_s13000__orders_plus_payments_split_0019",
+     1,
+     0
+    ],
+    [
+     "gas_nuoc_s13000__sqlite_multi_table_0013",
+     -1,
+     1
+    ],
+    [
+     "gas_nuoc_s13000__sqlite_multi_table_0015",
+     1,
+     0
+    ],
+    [
+     "gas_nuoc_s13000__sqlite_multi_table_0032",
+     1,
+     0
+    ],
+    [
+     "gas_nuoc_s13001__csv_orders_only_0009",
+     1,
+     0
+    ],
+    [
+     "gas_nuoc_s13001__csv_pos_lines_0005",
+     1,
+     0
+    ],
+    [
+     "gas_nuoc_s13001__csv_pos_lines_0006",
+     1,
+     0
+    ],
+    [
+     "gas_nuoc_s13001__csv_pos_lines_0019",
+     1,
+     -1
+    ],
+    [
+     "gas_nuoc_s13001__csv_pos_lines_0035",
+     0,
+     1
+    ],
+    [
+     "gas_nuoc_s13001__excel_monthly_sheets_0009",
+     -1,
+     1
+    ],
+    [
+     "gas_nuoc_s13001__excel_monthly_sheets_0018",
+     1,
+     0
+    ],
+    [
+     "gas_nuoc_s13001__handwritten_copy_0013",
+     1,
+     -1
+    ],
+    [
+     "gas_nuoc_s13001__lines_plus_catalog_plus_purchases_0026",
+     1,
+     0
+    ],
+    [
+     "gas_nuoc_s13001__lines_plus_catalog_plus_purchases_0029",
+     1,
+     0
+    ],
+    [
+     "gas_nuoc_s13001__lines_plus_catalog_plus_purchases_0033",
+     -1,
+     1
+    ],
+    [
+     "gas_nuoc_s13001__lines_plus_catalog_plus_purchases_0037",
+     0,
+     1
+    ],
+    [
+     "gas_nuoc_s13001__marketplace_export_0012",
+     1,
+     0
+    ],
+    [
+     "gas_nuoc_s13001__marketplace_export_0015",
+     1,
+     0
+    ],
+    [
+     "gas_nuoc_s13001__marketplace_export_0035",
+     -1,
+     1
+    ],
+    [
+     "gas_nuoc_s13001__orders_plus_payments_split_0030",
+     0,
+     1
+    ],
+    [
+     "gas_nuoc_s13001__sqlite_multi_table_0013",
+     0,
+     1
+    ],
+    [
+     "gas_nuoc_s13001__sqlite_multi_table_0020",
+     -1,
+     1
+    ],
+    [
+     "gas_nuoc_s13001__sqlite_multi_table_0022",
+     -1,
+     1
+    ],
+    [
+     "gas_nuoc_s13002__csv_orders_only_0023",
+     1,
+     0
+    ],
+    [
+     "gas_nuoc_s13002__csv_orders_only_0025",
+     -1,
+     1
+    ],
+    [
+     "gas_nuoc_s13002__csv_orders_only_0031",
+     1,
+     0
+    ],
+    [
+     "gas_nuoc_s13002__csv_orders_only_0035",
+     -1,
+     0
+    ],
+    [
+     "gas_nuoc_s13002__csv_pos_lines_0024",
+     -1,
+     0
+    ],
+    [
+     "gas_nuoc_s13002__csv_pos_lines_0027",
+     -1,
+     1
+    ],
+    [
+     "gas_nuoc_s13002__excel_monthly_sheets_0004",
+     1,
+     -1
+    ],
+    [
+     "gas_nuoc_s13002__excel_monthly_sheets_0006",
+     1,
+     -1
+    ],
+    [
+     "gas_nuoc_s13002__excel_monthly_sheets_0009",
+     -1,
+     0
+    ],
+    [
+     "gas_nuoc_s13002__excel_monthly_sheets_0039",
+     -1,
+     1
+    ],
+    [
+     "gas_nuoc_s13002__handwritten_copy_0003",
+     1,
+     -1
+    ],
+    [
+     "gas_nuoc_s13002__handwritten_copy_0025",
+     1,
+     -1
+    ],
+    [
+     "gas_nuoc_s13002__marketplace_export_0022",
+     1,
+     0
+    ],
+    [
+     "gas_nuoc_s13002__marketplace_export_0026",
+     1,
+     0
+    ],
+    [
+     "gas_nuoc_s13002__orders_plus_payments_split_0017",
+     1,
+     0
+    ],
+    [
+     "gas_nuoc_s13002__sqlite_multi_table_0006",
+     1,
+     0
+    ],
+    [
+     "gas_nuoc_s13002__sqlite_multi_table_0007",
+     -1,
+     0
+    ],
+    [
+     "gas_nuoc_s13002__sqlite_multi_table_0024",
+     -1,
+     0
+    ],
+    [
+     "gas_nuoc_s13002__sqlite_multi_table_0034",
+     1,
+     0
+    ],
+    [
+     "giao_hang_s21000__csv_orders_only_0017",
+     1,
+     -1
+    ],
+    [
+     "giao_hang_s21000__csv_orders_only_0036",
+     0,
+     1
+    ],
+    [
+     "giao_hang_s21000__csv_orders_only_0037",
+     -1,
+     0
+    ],
+    [
+     "giao_hang_s21000__csv_orders_only_0038",
+     0,
+     -1
+    ],
+    [
+     "giao_hang_s21000__csv_pos_lines_0009",
+     1,
+     -1
+    ],
+    [
+     "giao_hang_s21000__csv_pos_lines_0024",
+     0,
+     1
+    ],
+    [
+     "giao_hang_s21000__csv_pos_lines_0029",
+     -1,
+     1
+    ],
+    [
+     "giao_hang_s21000__csv_pos_lines_0035",
+     1,
+     0
+    ],
+    [
+     "giao_hang_s21000__excel_monthly_sheets_0003",
+     0,
+     -1
+    ],
+    [
+     "giao_hang_s21000__excel_monthly_sheets_0004",
+     -1,
+     0
+    ],
+    [
+     "giao_hang_s21000__excel_monthly_sheets_0005",
+     -1,
+     0
+    ],
+    [
+     "giao_hang_s21000__excel_monthly_sheets_0026",
+     -1,
+     1
+    ],
+    [
+     "giao_hang_s21000__excel_monthly_sheets_0032",
+     0,
+     1
+    ],
+    [
+     "giao_hang_s21000__handwritten_copy_0004",
+     -1,
+     1
+    ],
+    [
+     "giao_hang_s21000__lines_plus_catalog_plus_purchases_0001",
+     1,
+     0
+    ],
+    [
+     "giao_hang_s21000__lines_plus_catalog_plus_purchases_0003",
+     -1,
+     0
+    ],
+    [
+     "giao_hang_s21000__lines_plus_catalog_plus_purchases_0009",
+     -1,
+     0
+    ],
+    [
+     "giao_hang_s21000__lines_plus_catalog_plus_purchases_0032",
+     1,
+     0
+    ],
+    [
+     "giao_hang_s21000__marketplace_export_0002",
+     0,
+     -1
+    ],
+    [
+     "giao_hang_s21000__marketplace_export_0006",
+     1,
+     0
+    ],
+    [
+     "giao_hang_s21000__marketplace_export_0015",
+     1,
+     0
+    ],
+    [
+     "giao_hang_s21000__marketplace_export_0027",
+     0,
+     1
+    ],
+    [
+     "giao_hang_s21000__orders_plus_payments_split_0003",
+     0,
+     1
+    ],
+    [
+     "giao_hang_s21000__orders_plus_payments_split_0013",
+     1,
+     0
+    ],
+    [
+     "giao_hang_s21000__sqlite_multi_table_0019",
+     1,
+     0
+    ],
+    [
+     "giao_hang_s21000__sqlite_multi_table_0033",
+     0,
+     1
+    ],
+    [
+     "giao_hang_s21001__csv_orders_only_0001",
+     1,
+     0
+    ],
+    [
+     "giao_hang_s21001__csv_orders_only_0021",
+     1,
+     0
+    ],
+    [
+     "giao_hang_s21001__csv_orders_only_0026",
+     0,
+     1
+    ],
+    [
+     "giao_hang_s21001__csv_pos_lines_0002",
+     -1,
+     1
+    ],
+    [
+     "giao_hang_s21001__excel_monthly_sheets_0024",
+     1,
+     0
+    ],
+    [
+     "giao_hang_s21001__handwritten_copy_0037",
+     -1,
+     0
+    ],
+    [
+     "giao_hang_s21001__lines_plus_catalog_plus_purchases_0000",
+     -1,
+     0
+    ],
+    [
+     "giao_hang_s21001__lines_plus_catalog_plus_purchases_0009",
+     1,
+     0
+    ],
+    [
+     "giao_hang_s21001__lines_plus_catalog_plus_purchases_0017",
+     -1,
+     1
+    ],
+    [
+     "giao_hang_s21001__lines_plus_catalog_plus_purchases_0030",
+     1,
+     -1
+    ],
+    [
+     "giao_hang_s21001__orders_plus_payments_split_0008",
+     -1,
+     0
+    ],
+    [
+     "giao_hang_s21001__orders_plus_payments_split_0019",
+     -1,
+     1
+    ],
+    [
+     "giao_hang_s21001__orders_plus_payments_split_0038",
+     1,
+     0
+    ],
+    [
+     "giao_hang_s21001__sqlite_multi_table_0003",
+     1,
+     0
+    ],
+    [
+     "giao_hang_s21001__sqlite_multi_table_0012",
+     1,
+     -1
+    ],
+    [
+     "giao_hang_s21001__sqlite_multi_table_0038",
+     -1,
+     1
+    ],
+    [
+     "giao_hang_s21002__csv_orders_only_0013",
+     -1,
+     0
+    ],
+    [
+     "giao_hang_s21002__csv_pos_lines_0006",
+     0,
+     -1
+    ],
+    [
+     "giao_hang_s21002__csv_pos_lines_0012",
+     -1,
+     1
+    ],
+    [
+     "giao_hang_s21002__csv_pos_lines_0013",
+     0,
+     1
+    ],
+    [
+     "giao_hang_s21002__csv_pos_lines_0017",
+     -1,
+     1
+    ],
+    [
+     "giao_hang_s21002__csv_pos_lines_0020",
+     1,
+     0
+    ],
+    [
+     "giao_hang_s21002__csv_pos_lines_0030",
+     1,
+     0
+    ],
+    [
+     "giao_hang_s21002__csv_pos_lines_0035",
+     -1,
+     1
+    ],
+    [
+     "giao_hang_s21002__excel_monthly_sheets_0006",
+     -1,
+     0
+    ],
+    [
+     "giao_hang_s21002__excel_monthly_sheets_0014",
+     0,
+     1
+    ],
+    [
+     "giao_hang_s21002__excel_monthly_sheets_0021",
+     0,
+     1
+    ],
+    [
+     "giao_hang_s21002__handwritten_copy_0011",
+     1,
+     0
+    ],
+    [
+     "giao_hang_s21002__handwritten_copy_0024",
+     0,
+     -1
+    ],
+    [
+     "giao_hang_s21002__handwritten_copy_0038",
+     0,
+     -1
+    ],
+    [
+     "giao_hang_s21002__lines_plus_catalog_plus_purchases_0014",
+     -1,
+     1
+    ],
+    [
+     "giao_hang_s21002__lines_plus_catalog_plus_purchases_0015",
+     1,
+     0
+    ],
+    [
+     "giao_hang_s21002__lines_plus_catalog_plus_purchases_0039",
+     1,
+     0
+    ],
+    [
+     "giao_hang_s21002__marketplace_export_0019",
+     -1,
+     0
+    ],
+    [
+     "giao_hang_s21002__marketplace_export_0034",
+     1,
+     -1
+    ],
+    [
+     "giao_hang_s21002__orders_plus_payments_split_0008",
+     1,
+     0
+    ],
+    [
+     "giao_hang_s21002__orders_plus_payments_split_0010",
+     -1,
+     0
+    ],
+    [
+     "giao_hang_s21002__orders_plus_payments_split_0017",
+     1,
+     -1
+    ],
+    [
+     "giao_hang_s21002__sqlite_multi_table_0022",
+     0,
+     -1
+    ],
+    [
+     "giao_hang_s21002__sqlite_multi_table_0028",
+     0,
+     1
+    ]
+   ],
+   "groups": {
+    "family": {
+     "avg_order_value": {
+      "n": 78,
+      "delta": 0.0
+     },
+     "cancel_rate": {
+      "n": 74,
+      "delta": 0.04054054054054054
+     },
+     "cancelled_count": {
+      "n": 75,
+      "delta": 0.0
+     },
+     "customer_count": {
+      "n": 80,
+      "delta": 0.1125
+     },
+     "debt_added": {
+      "n": 45,
+      "delta": 0.044444444444444446
+     },
+     "debt_at": {
+      "n": 53,
+      "delta": -0.018867924528301886
+     },
+     "debt_repaid": {
+      "n": 41,
+      "delta": -0.17073170731707318
+     },
+     "gross_profit": {
+      "n": 116,
+      "delta": -0.02586206896551724
+     },
+     "net_profit": {
+      "n": 24,
+      "delta": -0.125
+     },
+     "order_count": {
+      "n": 189,
+      "delta": 0.015873015873015872
+     },
+     "purchase_spend": {
+      "n": 59,
+      "delta": 0.0
+     },
+     "qty_base": {
+      "n": 120,
+      "delta": 0.03333333333333333
+     },
+     "qty_in_unit": {
+      "n": 66,
+      "delta": 0.06060606060606061
+     },
+     "revenue": {
+      "n": 615,
+      "delta": -0.0016260162601626016
+     }
+    },
+    "projection_kind": {
+     "csv_orders_only": {
+      "n": 201,
+      "delta": -0.009950248756218905
+     },
+     "csv_pos_lines": {
+      "n": 202,
+      "delta": 0.0297029702970297
+     },
+     "excel_monthly_sheets": {
+      "n": 208,
+      "delta": 0.057692307692307696
+     },
+     "handwritten_copy": {
+      "n": 209,
+      "delta": -0.028708133971291867
+     },
+     "lines_plus_catalog_plus_purchases": {
+      "n": 211,
+      "delta": 0.004739336492890996
+     },
+     "marketplace_export": {
+      "n": 200,
+      "delta": -0.03
+     },
+     "orders_plus_payments_split": {
+      "n": 201,
+      "delta": 0.004975124378109453
+     },
+     "sqlite_multi_table": {
+      "n": 203,
+      "delta": 0.019704433497536946
+     }
+    },
+    "occupation": {
+     "Gas, nước bình": {
+      "n": 827,
+      "delta": 0.0036275695284159614
+     },
+     "Giao hàng": {
+      "n": 808,
+      "delta": 0.008663366336633664
+     }
+    },
+    "surface": {
+     "central": {
+      "n": 189,
+      "delta": 0.010582010582010581
+     },
+     "chat": {
+      "n": 182,
+      "delta": -0.03296703296703297
+     },
+     "hedged": {
+      "n": 185,
+      "delta": 0.016216216216216217
+     },
+     "no_accent": {
+      "n": 183,
+      "delta": 0.01092896174863388
+     },
+     "north": {
+      "n": 182,
+      "delta": 0.04395604395604396
+     },
+     "reordered": {
+      "n": 171,
+      "delta": -0.005847953216374269
+     },
+     "south": {
+      "n": 177,
+      "delta": 0.011299435028248588
+     },
+     "standard": {
+      "n": 176,
+      "delta": 0.0
+     },
+     "telex_typo": {
+      "n": 190,
+      "delta": 0.0
+     }
+    }
+   },
+   "gate": {
+    "delta": false,
+    "unanswerable_precision": false,
+    "time": true
+   },
+   "pass": false,
+   "verdict": "KHÔNG ĐẠT (chưa kết luận: |Δ| < 2σ_shop)"
+  }
+ ],
+ "pass": false
+}

@@ -153,7 +153,8 @@ def convert(shop):
 def main():
     from .align_train import ROOT, SEALED
     from datamate.score import is_correct  # scoring only; independent converter and oracle never call datamate
-    out = ROOT / "work/xuong/p1_alignment"
+    import sys
+    out = ROOT / (sys.argv[1] if len(sys.argv) > 1 else "work/xuong/p1_alignment")
     records = [json.loads(s) for s in (out / "records.jsonl").read_text(encoding="utf-8").splitlines()]
     eligible = {r["id"] for r in records}
     qs = {q["id"]: q for q in map(json.loads, (ROOT / "train/train/questions.jsonl").read_text(encoding="utf-8").splitlines())

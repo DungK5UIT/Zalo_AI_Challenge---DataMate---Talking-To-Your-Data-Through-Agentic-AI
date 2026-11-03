@@ -1,0 +1,35 @@
+{
+  "date": "2026-11-03",
+  "phase": "preliminary_resource_check_only_not_training_preflight",
+  "gpu": {
+    "name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "memory_total_mib": 8188,
+    "memory_free_mib_at_check": 7957,
+    "cuda_available": true,
+    "device_count": 1
+  },
+  "adapter": {
+    "path": "models/adapters/s14o/adapter",
+    "present": true,
+    "weight_bytes": 513877864,
+    "base_model_name_or_path": "Qwen/Qwen3-14B",
+    "rank": 32,
+    "alpha": 64
+  },
+  "old_sft_data": {
+    "status": "not_found_in_checked_local_paths",
+    "checked": ["work/sft*", "runs/sft_s14o", "models/adapters/s14o"],
+    "different_file_present": "work/sft_onpolicy.jsonl",
+    "note": "The on-policy s14r file is not identified as the original dm-s14o dataset. Do not substitute it silently. Backup archives have not been extracted or exhaustively searched."
+  },
+  "baseline_200_example_eval_loss": {
+    "status": "not_found_in_adapter_artifacts",
+    "note": "train.log reports training losses, not an evaluation loss on the fixed 200 old examples required by the request."
+  },
+  "training": {
+    "steps_run": 0,
+    "manifest": null,
+    "sample_mix_measured": null,
+    "reason": "No validated synthetic corpus yet; original old SFT data and 200-example loss reference are unresolved; the existing all-CUDA bf16 14B training path cannot fit the local 8 GB GPU. No cloud job or configuration sweep was started."
+  }
+}

@@ -32,8 +32,8 @@ def _rows(book, ir, period, as_of, calendar, side="numerator"):
     if ir.metric == "qty_in_unit":
         from .ir import Filter
         filters = (*filters, Filter("base_unit", (ir.unit,)))
-    needed = {f.field for f in (*filters, *exclusions)}
-    needed |= {ir.group_by} if ir.group_by and ir.group_by != "order" else set()
+    needed = {"product" if f.field == "product_name" else f.field for f in (*filters, *exclusions)}
+    needed |= {ir.group_by} if ir.group_by and ir.group_by not in {"order", "day"} else set()
     if not needed <= book.recorded:
         raise Unanswerable("§7: required filter/group field not recorded: " + ", ".join(sorted(needed - book.recorded)))
     rows = []
@@ -46,7 +46,7 @@ def _rows(book, ir, period, as_of, calendar, side="numerator"):
         hour = datetime.fromisoformat(sale.ts).hour
         row = {"product": product.id, "product_name": product.name, "group": product.group,
                "base_unit": product.base_unit, "active_ingredient": product.active_ingredient,
-               "order": sale.id, "customer": sale.customer, "customer_name": sale.customer_name,
+               "order": sale.id, "day": day(sale.ts).isoformat(), "customer": sale.customer, "customer_name": sale.customer_name,
                "customer_group": sale.customer_group if sale.customer else "", "channel": sale.channel,
                "payment": sale.payment, "staff": sale.staff, "fee": product.fee,
                "shift": "morning" if 6 <= hour < 14 else "afternoon" if 14 <= hour < 22 else "outside",
@@ -98,6 +98,21 @@ def _total(book, ir, period, as_of, calendar, side="numerator"):
         raise Unanswerable("§7: book does not record " + ", ".join(sorted(needed - book.recorded)))
     if e <= day(book.coverage_start) or s > day(book.coverage_end):
         raise Unanswerable("§7: period is entirely outside recorded coverage")
+    if ir.metric in {"cancel_rate", "cancelled_count"}:
+        # §1: cancelled orders by order date; the rate is a percent of every order placed in the period.
+        statuses, rows = book.statuses(), []
+        for sale in book.sales().values():
+            if not s <= day(sale.ts) < e:
+                continue
+            row = {"channel": sale.channel, "payment": sale.payment, "staff": sale.staff, "customer": sale.customer,
+                   "customer_group": sale.customer_group if sale.customer else ""}
+            if all((row[f.field] in f.values) == (f.op == "in") for f in ir.filters):
+                rows.append(statuses[sale.id] == "cancelled")
+        if ir.metric == "cancelled_count":
+            return Decimal(sum(rows))
+        if not rows:
+            raise Unsupported("§1 cancel rate over zero orders is not defined")
+        return Decimal(sum(rows)) / Decimal(len(rows)) * 100
     if ir.metric == "purchase_spend":
         slips = {x.purchase_id: money(x.purchase_total) for x in book.events
                  if isinstance(x, StockReceived) and not x.cancelled and s <= day(x.ts) < e}
@@ -168,7 +183,8 @@ def answer(ir, book, as_of, calendar=()):
                 names = [groups[key][0].get(ir.group_by + "_name", key) for key, _ in ranked[:ir.k if ir.aggregation == "topk" else 1]]
                 if ir.aggregation == "argmax" and not names:
                     raise Unsupported("argmax of an empty set is not defined")
-                return {"type": "list" if ir.aggregation == "topk" else "string", "answer": names if ir.aggregation == "topk" else names[0]}
+                kind = "list" if ir.aggregation == "topk" else "date" if ir.group_by == "day" else "string"
+                return {"type": kind, "answer": names if ir.aggregation == "topk" else names[0]}
         places = 2 if ir.output_shape == "percent" or ir.metric not in MONEY else 0
         if ir.aggregation == "count_where":
             places = 0

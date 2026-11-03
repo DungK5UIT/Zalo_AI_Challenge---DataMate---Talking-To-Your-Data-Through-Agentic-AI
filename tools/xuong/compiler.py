@@ -1,7 +1,7 @@
 """IR to ordinary student code on L/O/P/N/E and H, never on a clean ledger."""
 from .forbidden import require
 
-COLUMNS = {"product": "product_key", "customer": "customer_key", "group": "group", "staff": "staff",
+COLUMNS = {"product": "product_key", "product_name": "product_name", "customer": "customer_key", "group": "group", "staff": "staff",
            "payment": "payment_method", "channel": "channel", "customer_group": "customer_group",
            "base_unit": "base_unit", "active_ingredient": "active_ingredient"}
 
@@ -67,6 +67,23 @@ def compile_ir(ir):
             body += ["need(L, ['ts', 'counts', 'amount', 'qty', 'cost'])", "need(E, ['ts', 'amount'])", "coverage(L, p)",
                      "d = L[L.counts & H.in_period(L.ts, p)]", "if d.cost.isna().any(): raise MissingData('Missing line cost (§7)')",
                      "return (d.amount - d.qty * d.cost).sum() - H.expenses(E, p)"]
+    elif metric == "cancelled_count":
+        cols = {"ts", "status", "order_id"} | {COLUMNS[f.field] for f in ir.filters}
+        body += ["# §1: cancelled orders by order date; an order is cancelled by its status, not by a return",
+                 f"need(O, {sorted(cols)!r})", "coverage(O, p)", "d = O[H.in_period(O.ts, p) & (O.status == 'cancelled')].copy()"]
+        num = [_filter(f) for f in ir.filters]
+        if num:
+            body += ["d = d[" + " & ".join(num) + "]"]
+        body += ["return d.order_id.nunique()"]
+    elif metric == "cancel_rate":
+        cols = {"ts", "status", "order_id"} | {COLUMNS[f.field] for f in ir.filters}
+        body += ["# §1: percent of cancelled orders among ALL orders placed in the period (every status)",
+                 f"need(O, {sorted(cols)!r})", "coverage(O, p)", "d = O[H.in_period(O.ts, p)].copy()"]
+        num = [_filter(f) for f in ir.filters]
+        if num:
+            body += ["d = d[" + " & ".join(num) + "]"]
+        body += ["if not len(d): raise ValueError('Undefined rate over zero orders')",
+                 "return (d.status == 'cancelled').sum() / len(d) * 100"]
     else:
         cols = {"ts", "counts", "order_id", "amount"}
         cols |= {COLUMNS[f.field] for f in (*ir.filters, *ir.denominator_filters, *(x.predicate for x in ir.exclusions)) if f.field != "shift"}
@@ -79,7 +96,7 @@ def compile_ir(ir):
         if metric == "customer_count" or ir.mean_per == "customer":
             cols.add("customer_key")
         if ir.group_by:
-            cols.add({"product": "product_key", "customer": "customer_key", "staff": "staff", "order": "order_id"}[ir.group_by])
+            cols.add({"product": "product_key", "customer": "customer_key", "staff": "staff", "order": "order_id", "day": "ts"}[ir.group_by])
         if ir.group_by == "product":
             cols |= {"fee", "product_name"}
         if ir.group_by == "customer":
@@ -104,8 +121,10 @@ def compile_ir(ir):
         else:
             body += ["d['_value'] = d." + ("qty_base" if metric in {"qty_base", "qty_in_unit"} else "amount")]
         if ir.group_by:
-            key = {"product": "product_key", "customer": "customer_key", "staff": "staff", "order": "order_id"}[ir.group_by]
-            name = {"product": "product_name", "customer": "customer_name", "staff": "staff", "order": "order_id"}[ir.group_by]
+            key = {"product": "product_key", "customer": "customer_key", "staff": "staff", "order": "order_id", "day": "_day"}[ir.group_by]
+            name = {"product": "product_name", "customer": "customer_name", "staff": "staff", "order": "order_id", "day": "_day"}[ir.group_by]
+            if ir.group_by == "day":
+                body += ["d['_day'] = d.ts.dt.strftime('%Y-%m-%d')  # one group per order date (§1)"]
             body += [f"d = d[d[{key!r}].notna()]", f"g = d.groupby({key!r})"]
             expression = "g.order_id.nunique()" if metric == "order_count" else "g._value.sum()"
             body += [f"values = {expression}"]

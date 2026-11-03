@@ -1,0 +1,58 @@
+{
+  "eligible_questions": 1818,
+  "sealed_shops_excluded": [
+    "biz_104",
+    "biz_108",
+    "biz_111",
+    "biz_117",
+    "biz_118",
+    "biz_120",
+    "biz_121",
+    "biz_123",
+    "biz_128",
+    "biz_130"
+  ],
+  "supported": 546,
+  "families": {
+    "revenue/total/-": {
+      "total": 423,
+      "supported": 423,
+      "correct": 399,
+      "runtime_error": 0,
+      "wrong": 24
+    },
+    "unsupported": {
+      "total": 1272,
+      "supported": 0,
+      "correct": 0,
+      "runtime_error": 0,
+      "wrong": 0
+    },
+    "order_count/total/-": {
+      "total": 111,
+      "supported": 111,
+      "correct": 100,
+      "runtime_error": 0,
+      "wrong": 11
+    },
+    "qty_base/total/-": {
+      "total": 12,
+      "supported": 12,
+      "correct": 12,
+      "runtime_error": 0,
+      "wrong": 0
+    }
+  },
+  "gate": {
+    "pass": false,
+    "failures": [
+      "revenue/total/-: compiler accuracy below 99%",
+      "order_count/total/-: compiler accuracy below 99%",
+      "qty_base/total/-: fewer than 20 examples; no recorded property-test evidence"
+    ]
+  },
+  "oracle_on_train": {
+    "status": "not_run",
+    "reason": "No independently audited raw-train-to-event converter yet; do not use semantic as oracle truth"
+  }
+}

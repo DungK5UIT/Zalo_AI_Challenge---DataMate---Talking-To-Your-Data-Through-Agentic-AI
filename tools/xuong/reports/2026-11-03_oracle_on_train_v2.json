@@ -1,0 +1,104 @@
+{
+  "shops": {
+    "biz_101": {
+      "converted": true,
+      "events": 78929
+    },
+    "biz_102": {
+      "converted": false,
+      "reason": "independent converter supports one flat CSV only"
+    },
+    "biz_103": {
+      "converted": false,
+      "reason": "independent converter supports one flat CSV only"
+    },
+    "biz_105": {
+      "converted": false,
+      "reason": "independent converter supports one flat CSV only"
+    },
+    "biz_106": {
+      "converted": false,
+      "reason": "independent converter supports one flat CSV only"
+    },
+    "biz_107": {
+      "converted": false,
+      "reason": "independent converter supports one flat CSV only"
+    },
+    "biz_109": {
+      "converted": false,
+      "reason": "independent converter supports one flat CSV only"
+    },
+    "biz_110": {
+      "converted": false,
+      "reason": "flat CSV lacks required explicit column descriptions"
+    },
+    "biz_112": {
+      "converted": false,
+      "reason": "independent converter supports one flat CSV only"
+    },
+    "biz_113": {
+      "converted": false,
+      "reason": "independent converter supports one flat CSV only"
+    },
+    "biz_114": {
+      "converted": false,
+      "reason": "unsupported status: đã lấy"
+    },
+    "biz_115": {
+      "converted": false,
+      "reason": "independent converter supports one flat CSV only"
+    },
+    "biz_116": {
+      "converted": false,
+      "reason": "independent converter supports one flat CSV only"
+    },
+    "biz_119": {
+      "converted": false,
+      "reason": "independent converter supports one flat CSV only"
+    },
+    "biz_122": {
+      "converted": false,
+      "reason": "independent converter supports one flat CSV only"
+    },
+    "biz_124": {
+      "converted": false,
+      "reason": "independent converter supports one flat CSV only"
+    },
+    "biz_125": {
+      "converted": false,
+      "reason": "unsupported status: Đã hoàn thành"
+    },
+    "biz_126": {
+      "converted": false,
+      "reason": "independent converter supports one flat CSV only"
+    },
+    "biz_127": {
+      "converted": false,
+      "reason": "independent converter supports one flat CSV only"
+    },
+    "biz_129": {
+      "converted": false,
+      "reason": "independent converter supports one flat CSV only"
+    }
+  },
+  "families": {
+    "order_count/total/-": {
+      "n": 8,
+      "correct": 8
+    },
+    "revenue/total/-": {
+      "n": 15,
+      "correct": 15
+    },
+    "revenue/argmax/day": {
+      "n": 4,
+      "correct": 4
+    },
+    "qty_base/argmax/product": {
+      "n": 2,
+      "correct": 2
+    }
+  },
+  "evaluated": 29,
+  "pass": true
+}

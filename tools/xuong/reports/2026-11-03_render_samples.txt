@@ -1,0 +1,42 @@
+# 40 rendered questions, mixed families, seed 2026, fixtures tests/xuong/render_fixtures.py (as_of 2026-06-15)
+# family | IR family | threshold/period | question
+central    | gross_profit/total/-         | tet | Tết 2026 lãi gộp được bao nhiêu hè?
+no_accent  | revenue/pct_change/-         | this_month | Tinh giup tang truong tien hang thang nay so voi thang truoc la bao nhieu phan tram?
+hedged     | order_count/topk/staff       | month | Làm ơn liệt kê 2 nhân viên chốt nhiều đơn nhất tháng 6/2025 với?
+hedged     | revenue/share_percent/-      | month | Anh/chị cho em hỏi tỉ trọng của doanh thu nhóm Đồ uống trong tổng doanh thu trên Online tháng 6/2025 là bao nhiêu phần trăm nhé?
+reordered  | qty_base/argmax/product      | month | Tháng 6/2025, sản phẩm nào bán nhiều nhất?
+reordered  | revenue/share_percent/-      | month | Tháng 6/2025 doanh thu nhóm hàng Đồ uống (trừ sản phẩm Nước cam) chiếm bao nhiêu phần trăm tổng doanh thu?
+no_accent  | revenue/mean_per/-           | month | gia tri trung binh mot don hang thang 6/2025 la bao nhieu a?
+no_accent  | revenue/argmax/day           | month | Thang 6/2025 doanh thu cao nhat vao ngay nao?
+reordered  | revenue/argmax/day           | month | Tháng 6/2025, ngày nào bán được nhiều tiền nhất?
+south      | debt_repaid/total/-          | this_week | Tuần này tính đến bữa nay khách trả bớt nhiêu nè?
+central    | qty_base/topk/product        | month | T6/2025 3 mặt hàng nhóm Đồ uống hot nhất là những mặt hàng mô rứa?
+hedged     | qty_base/count_where/order   | month ge | Nhờ bạn đếm số đơn hàng tháng 6/2025 mà số lượng (đơn vị cơ bản) từ 10 trở lên ạ?
+central    | revenue/count_where/order    | month eq | Tháng 6/2025 có bao nhiêu đơn hàng có doanh thu đúng 50.000 đồng rứa?
+north      | revenue/pct_change/-         | tet | Tiền bán ra mùa Tết 2026 so khoảng trước Tết năm 2026 tăng hay giảm bao nhiêu phần trăm thế?
+north      | purchase_spend/total/-       | today | Tổng tiền các phiếu nhập trong hôm nay là bao nhiêu thế?
+central    | revenue/count_where/order    | month le | Số đơn 6/2025 có giá trị tối đa 2 triệu đồng là bao nhiêu rứa?
+no_accent  | qty_base/total/-             | month | cho hoi so luong ban ra quy ve don vi co ban cac mat hang co don vi co ban la lon thang 6/2025 la bao nhieu?
+hedged     | revenue/share_percent/-      | month | Mình muốn hỏi tỉ trọng của doanh thu nhóm hàng Đồ uống (bỏ món Nước cam) trong tổng doanh thu tháng 6/2025 là bao nhiêu phần trăm nha?
+south      | gross_profit/total/-         | tet | Mùa Tết 2026 lời gộp nhiêu tiền vậy ta?
+reordered  | gross_profit/count_where/order | month gt | Tháng 6/2025, số đơn hàng có lãi gộp trên 345.678 đ là bao nhiêu?
+north      | order_count/diff/-           | month | Số hoá đơn T6/2025 so với tháng 5 năm 2025 hơn hay kém bao nhiêu đơn nhỉ?
+reordered  | revenue/share_percent/-      | month | Tháng 6/2025, mình muốn hỏi tiền hàng nhóm hàng Đồ uống chiếm bao nhiêu phần trăm tổng tiền hàng bán qua Online?
+standard   | revenue/argmax/staff         | month | Nhân viên nào bán giỏi nhất tháng 6/2025?
+chat       | qty_base/argmax/product      | month | T6/2025 món nào bán đc nhìu nhất ta
+hedged     | revenue/count_where/order    | month le | Cho hỏi số đơn hàng tháng 6/2025 có tiền hàng tối đa 2tr là bao nhiêu ạ?
+south      | avg_order_value/total/-      | last_n_days | Doanh thu bình quân mỗi đơn 7 ngày gần đây được nhiêu nè?
+telex_typo | revenue/total/-              | month | thangs 6/2025 tiền bán dduwowcj bao nhiêu, loại sản phẩm Sting dâu 330ml?
+reordered  | gross_profit/total/-         | tet | Xem giúp lãi gộp được bao nhiêu dịp Tết năm 2026?
+hedged     | revenue/count_where/order    | month le | Nhờ bạn đếm số đơn hàng tháng 6/2025 mà tiền hàng từ 2 triệu đồng trở xuống nhé?
+north      | revenue/total/-              | month | T6/2025 doanh thu khách nhóm thân thiết được bao nhiêu ạ?
+hedged     | revenue/mean_per/-           | month | Cho tôi biết trung bình mỗi khách tháng 6/2025 mua hết bao nhiêu tiền nha?
+south      | revenue/argmax/staff         | month | Nhân viên bán hàng nào có doanh thu cao nhất 6/2025 nè?
+north      | revenue/total/-              | before_tet | Tiền bán đợt trước Tết 2026 là bao nhiêu thế?
+reordered  | purchase_spend/total/-       | today | Tổng tiền các phiếu nhập được bao nhiêu hôm nay?
+reordered  | qty_base/topk/product        | month | Tháng 6/2025, liệt kê 3 món nhóm Đồ uống hot nhất?
+north      | debt_added/total/-           | yesterday | Ghi nợ thêm bao nhiêu tiền hôm qua thế?
+hedged     | revenue/total/-              | month | E hỏi tiền hàng không tính nhóm Bánh kẹo tháng 6/2025 được bao nhiêu nhé?
+south      | revenue/diff/-               | this_month | Tháng này tính đến bữa nay đem so với tháng trước (cùng số ngày) tiền bán ra tăng hay giảm nhiêu tiền vậy ta?
+standard   | revenue/topk/day             | month | Cho tôi biết 3 ngày thu về nhiều tiền nhất tháng 6/2025 là những ngày nào?
+reordered  | revenue/total/-              | month | Tháng 6/2025, nhóm Đồ uống thu về bao nhiêu tiền?

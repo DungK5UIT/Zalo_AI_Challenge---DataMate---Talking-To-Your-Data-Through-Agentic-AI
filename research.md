@@ -1483,3 +1483,22 @@ Khoảng cách tới 27B (+0.932) còn 0.018 ≈ 18 câu, toàn lỗi mô hình 
   từ s14o (STUDENT=/tmp/student đã gộp, lr thấp) với dữ liệu on-policy, ~3 h G4 + eval 1,5 h ≈ 50 unit — kỳ vọng nhỏ
   (holdout s14o đã +0.993 với prompt vilex2), nên tôi KHÔNG chạy mà giữ unit cho kiểm tra Docker (bắt buộc, hạn 16/11).
 - Tổng đêm: rv12 7 + 4 unit (bỏ), s14r ~55 unit (trượt), s14r_ev ~12 unit. Bản nộp vẫn **v38_n2_rules (+0.914 LB)**.
+
+## Xưởng tiệm giả — nhánh `xuong` (03/11/2026 chiều → ; `work/PROMPT_XUONG_v3.md`)
+
+### P1 nền — ĐẠT (03/11 ~19:30 VN; `tools/xuong/reports/2026-11-03_alignment_v2.json`)
+- Nền P1 có sẵn từ db3ffdf (ir/ledger/oracle/compiler/validator/align_train, 36 test) nhưng cổng trượt: ánh xạ AST chỉ nhận
+  546/1818 câu, biz_110 (sổ chỉ có tổng đơn) sai 35 câu do records cũ; chạy lại code HEAD: 546/546 đúng.
+- Viết lại bộ ánh xạ thành `mapper.py` (duyệt AST ký hiệu: Frame/Mask/Column/Measure/Grouped; không eval, không nhìn nhãn, mọi
+  câu lệnh phải được tiêu thụ). Thêm vào IR/oracle/compiler theo rulebook: `cancel_rate`, `cancelled_count` (§1), xếp hạng theo
+  ngày (§1, ra `date`), lọc `product_name`, `count_where` theo khách/mặt hàng với mốc dưới dương, lãi gộp từ `qty×cost` (§5),
+  nợ/thu nợ/tiền nhập/lãi ròng qua `H.debt_at/debt_flows/purchase_spend/expenses`.
+- **Kết quả**: 1818 câu train (20 shop ngoài holdout) → **1355 ánh xạ (74,5 %)**, compiler đúng nhãn **1355/1355** trên 22 họ;
+  13 họ ≥ 20 câu đều 100 %; 9 họ < 20 câu nhận qua `FAMILY_TESTS` (126 test pytest xanh, JUnit mới hơn mã). 463 câu chưa hỗ trợ
+  (nợ theo khách/tuổi nợ 25+, hàng ế, bảng thô T 32, giá bán, "mỗi bên" nhiều ý, kê đơn, size, 69 câu không có chương trình thầy đúng).
+- Oracle trên train: chỉ biz_101 chuyển được bằng bộ chuyển độc lập (một CSV phẳng) → 29/29 đúng nhãn (revenue, order_count,
+  argmax/day, argmax product). 19 shop còn lại không chuyển độc lập được → oracle kiểm bằng thuộc tính (tests/xuong/test_oracle,
+  test_families: huỷ/trả một phần/tách dòng/đổi đơn vị/xáo dòng/ngoài kỳ/trả nợ/biên kỳ/trên-từ/ngày-nhất/ca/ngưỡng).
+- Chuẩn bị P2/P3 song song: `sampler.py` (IR từ từ vựng sổ + câu unanswerable §7), `splits.py` (kế hoạch chia trước khi sinh;
+  sealed = toàn bộ tiệm của nghề niêm phong, kiểu sổ + skeleton niêm phong CHỈ xuất hiện ở đó; khử trùng, trần skeleton, báo đa dạng),
+  `pilot.py` (driver), `render_vi.py` + `lexicon_vi.py` + `surface_vi.py` (agent: 9 họ bề mặt, ~330 cách nói có nguồn, 56 test).

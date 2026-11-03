@@ -4,9 +4,9 @@ from .periods import resolve
 METRICS = {"revenue": "§1", "order_count": "§1", "qty_base": "§3", "qty_in_unit": "§3",
            "customer_count": "§3", "avg_order_value": "§3", "gross_profit": "§5", "net_profit": "§5",
            "purchase_spend": "§5", "debt_at": "§4", "debt_added": "§4", "debt_repaid": "§4",
-           "stock_at": "§5"}
-SALES = {"revenue", "order_count", "qty_base", "qty_in_unit", "customer_count", "avg_order_value", "gross_profit"}
-FIELDS = {"product", "group", "channel", "payment", "staff", "customer", "customer_group", "shift", "status",
+           "stock_at": "§5", "cancel_rate": "§1", "cancelled_count": "§1"}
+SALES = {"revenue", "order_count", "qty_base", "qty_in_unit", "customer_count", "avg_order_value", "gross_profit", "cancel_rate", "cancelled_count"}
+FIELDS = {"product", "product_name", "group", "channel", "payment", "staff", "customer", "customer_group", "shift", "status",
           "active_ingredient", "base_unit"}
 
 
@@ -68,6 +68,12 @@ def check(ir):
         return "balances require an end-of-day up_to period"
     if ir.metric == "stock_at":
         return "stock metric awaits an explicit opening-balance/adjustment projection contract"
+    if ir.metric == "cancel_rate" and (ir.aggregation != "total" or ir.exclusions or ir.output_shape != "percent"
+                                       or any(f.field not in {"channel", "payment", "staff", "customer", "customer_group"} for f in ir.filters)):
+        return "§1 cancel rate is a plain percent of all orders placed in the period (order-level filters only)"
+    if ir.metric == "cancelled_count" and (ir.aggregation != "total" or ir.exclusions
+                                           or any(f.field not in {"channel", "payment", "staff", "customer", "customer_group"} for f in ir.filters)):
+        return "§1 cancelled orders are counted plainly by order date (order-level filters only)"
     if ir.metric == "net_profit" and ir.period.kind not in {"month", "month_no_year", "last_month"}:
         return "§5 defines net profit for a whole month"
     if ir.metric == "qty_in_unit" and not ir.unit:
@@ -75,7 +81,7 @@ def check(ir):
     if ir.metric != "qty_in_unit" and ir.unit:
         return "unit would be ignored"
     grouped = ir.aggregation in {"topk", "argmax", "count_where"}
-    if grouped and ir.group_by not in {"product", "customer", "staff", "order"}:
+    if grouped and ir.group_by not in {"product", "customer", "staff", "order", "day"}:
         return "grouping key required"
     if not grouped and ir.group_by:
         return "grouping would be ignored"
@@ -83,11 +89,14 @@ def check(ir):
         return "grouped metric not implemented"
     if ir.aggregation in {"topk", "argmax"} and (ir.group_by == "order" or ir.k < 1):
         return "ranking needs named objects and positive k"
+    if ir.group_by == "day" and (ir.aggregation not in {"argmax", "topk"} or ir.metric not in {"revenue", "order_count", "qty_base"}):
+        return "per-day grouping supports ranking of revenue/order_count/qty_base only"
     if ir.aggregation == "count_where" and (ir.threshold_op not in {"gt", "ge", "lt", "le", "eq"}
                                            or ir.threshold is None):
         return "numeric threshold and explicit boundary operator required"
     if ir.aggregation == "count_where" and ir.group_by != "order":
-        return "count_where for catalog/customer populations awaits an explicit zero-activity universe"
+        if ir.group_by not in {"customer", "product"} or ir.threshold_op not in {"gt", "ge"} or ir.threshold < (1 if ir.threshold_op == "ge" else 0):
+            return "count_where over customers/products needs a positive lower bound (zero-activity objects are not in the book)"
     if ir.aggregation != "count_where" and (ir.threshold_op or ir.threshold is not None):
         return "threshold would be ignored"
     if ir.aggregation == "mean_per":
@@ -96,6 +105,10 @@ def check(ir):
     elif ir.mean_per:
         return "mean denominator would be ignored"
     expected = {"topk": "list_ordered", "argmax": "string", "pct_change": "percent", "share_percent": "percent"}.get(ir.aggregation, "number")
+    if ir.metric == "cancel_rate":
+        expected = "percent"
+    if ir.group_by == "day" and ir.aggregation == "argmax":
+        expected = "date"
     if ir.output_shape != expected:
         return "output shape incompatible with aggregation"
     return None

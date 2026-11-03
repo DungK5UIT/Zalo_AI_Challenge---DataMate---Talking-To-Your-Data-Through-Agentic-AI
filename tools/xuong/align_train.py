@@ -6,7 +6,6 @@ The sealed business list is applied before opening teacher logs or inspecting qu
 import argparse
 import ast
 from collections import Counter, defaultdict
-from dataclasses import dataclass, replace
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -20,134 +19,7 @@ from .validator import prepare, run, is_correct, ROOT
 SEALED = frozenset("biz_104 biz_108 biz_111 biz_117 biz_118 biz_120 biz_121 biz_123 biz_128 biz_130".split())
 
 
-@dataclass(frozen=True)
-class Mask:
-    period: Period | None = None
-    filters: tuple = ()
-    valid: bool = False
-
-    def combine(self, other):
-        if not isinstance(other, Mask):
-            raise Unsupported("mask is not a supported conjunction")
-        if self.period and other.period and self.period != other.period:
-            raise Unsupported("multiple periods in a single mask")
-        return Mask(self.period or other.period, self.filters + other.filters, self.valid or other.valid)
-
-
-@dataclass(frozen=True)
-class Frame:
-    name: str
-    mask: Mask = Mask()
-
-
-@dataclass(frozen=True)
-class Column:
-    frame: Frame
-    name: str
-
-
-COLUMN_FILTERS = {"product_code": "product", "product_key": "product", "customer_key": "customer",
-                  "group": "group", "customer_group": "customer_group", "channel": "channel",
-                  "payment_method": "payment", "staff": "staff", "base_unit": "base_unit",
-                  "active_ingredient": "active_ingredient"}
-
-
-def map_program(code):
-    """Map a closed, small expression grammar. Any unconsumed statement rejects the whole program."""
-    env = {"L": Frame("L"), "O": Frame("O"), "AS_OF": "AS_OF"}
-
-    def measure(column, fn):
-        frame = column.frame
-        if not frame.mask.valid or not frame.mask.period:
-            raise Unsupported("missing explicit valid-order/date mask")
-        metric = {("L", "amount", "sum"): "revenue", ("O", "revenue", "sum"): "revenue",
-                  ("L", "qty_base", "sum"): "qty_base", ("L", "order_id", "nunique"): "order_count",
-                  ("O", "order_id", "nunique"): "order_count", ("L", "customer_key", "nunique"): "customer_count",
-                  ("O", "customer_key", "nunique"): "customer_count"}.get((frame.name, column.name, fn))
-        if metric is None:
-            raise Unsupported("unsupported aggregate expression")
-        return IR(metric, frame.mask.period, filters=frame.mask.filters)
-
-    def visit(n):
-        if isinstance(n, ast.Constant):
-            return n.value
-        if isinstance(n, ast.Name) and n.id in env:
-            return env[n.id]
-        if isinstance(n, (ast.List, ast.Tuple)):
-            return tuple(visit(x) for x in n.elts)
-        if isinstance(n, ast.Attribute):
-            base = visit(n.value)
-            if isinstance(base, Frame):
-                return Mask(valid=True) if n.attr == "counts" else Column(base, n.attr)
-        if isinstance(n, ast.BinOp) and isinstance(n.op, ast.BitAnd):
-            left, right = visit(n.left), visit(n.right)
-            if isinstance(left, Mask):
-                return left.combine(right)
-        if isinstance(n, ast.Compare) and len(n.ops) == 1 and isinstance(n.ops[0], (ast.Eq, ast.NotEq)):
-            col, value = visit(n.left), visit(n.comparators[0])
-            if isinstance(col, Column) and col.name in COLUMN_FILTERS and isinstance(value, (str, int, float)):
-                return Mask(filters=(Filter(COLUMN_FILTERS[col.name], (value,), "not_in" if isinstance(n.ops[0], ast.NotEq) else "in"),))
-        if isinstance(n, ast.Subscript):
-            if isinstance(n.value, ast.Attribute) and n.value.attr == "loc":
-                frame = visit(n.value.value)
-                mask, col = visit(n.slice)
-                if isinstance(frame, Frame) and isinstance(mask, Mask) and isinstance(col, str):
-                    return Column(Frame(frame.name, frame.mask.combine(mask)), col)
-            base, index = visit(n.value), visit(n.slice)
-            if isinstance(base, Frame):
-                if isinstance(index, Mask):
-                    return Frame(base.name, base.mask.combine(index))
-                if isinstance(index, str):
-                    return Mask(valid=True) if index == "counts" else Column(base, index)
-        if isinstance(n, ast.Call) and not n.keywords:
-            if isinstance(n.func, ast.Name) and n.func.id in {"int", "float", "round"}:
-                if len(n.args) not in {1, 2} or (len(n.args) == 2 and (n.func.id != "round" or visit(n.args[1]) != 0)):
-                    raise Unsupported("unsupported rounding wrapper")
-                return visit(n.args[0])
-            if isinstance(n.func, ast.Name) and n.func.id == "len" and len(n.args) == 1:
-                frame = visit(n.args[0])
-                if isinstance(frame, Frame) and frame.name == "O":
-                    return measure(Column(frame, "order_id"), "nunique")
-            if isinstance(n.func, ast.Attribute):
-                name = n.func.attr
-                if isinstance(n.func.value, ast.Name) and n.func.value.id == "H":
-                    args = tuple(visit(a) for a in n.args)
-                    if name == "in_period" and len(args) == 2 and isinstance(args[0], Column) and args[0].name == "ts" and isinstance(args[1], Period):
-                        return Mask(period=args[1])
-                    if name in {"today", "yesterday", "this_month", "last_month", "this_week", "last_week", "year_to_date", "prev_month_same_days"} and args == ("AS_OF",):
-                        return Period(name)
-                    if name in {"last_n_days", "month_no_year"} and len(args) == 2 and args[1] == "AS_OF":
-                        return Period(name, args[:1])
-                    if name in {"month", "quarter", "year", "day", "days"} and all(isinstance(a, (int, str)) for a in args):
-                        return Period("range" if name == "days" else name, args)
-                base = visit(n.func.value)
-                if name == "copy" and isinstance(base, Frame) and not n.args:
-                    return base
-                if name in {"sum", "nunique"} and isinstance(base, Column) and not n.args:
-                    return measure(base, name)
-                if name == "isin" and isinstance(base, Column) and base.name in COLUMN_FILTERS and len(n.args) == 1:
-                    values = visit(n.args[0])
-                    if isinstance(values, tuple) and all(isinstance(v, (str, int, float)) for v in values):
-                        return Mask(filters=(Filter(COLUMN_FILTERS[base.name], values),))
-        if isinstance(n, ast.Dict):
-            return {visit(k): visit(v) for k, v in zip(n.keys, n.values)}
-        raise Unsupported("unsupported AST: " + ast.dump(n, include_attributes=False)[:160])
-
-    try:
-        tree = ast.parse(code)
-        for statement in tree.body:
-            if isinstance(statement, ast.Assign) and len(statement.targets) == 1 and isinstance(statement.targets[0], ast.Name):
-                env[statement.targets[0].id] = visit(statement.value)
-            else:
-                raise Unsupported("unsupported statement: " + type(statement).__name__)
-        result = env.get("ANSWER")
-        if not isinstance(result, dict) or set(result) != {"type", "answer"} or result["type"] != "number" or not isinstance(result["answer"], IR):
-            raise Unsupported("answer is not a supported scalar measure")
-        ir = result["answer"]
-        require(ir)
-        return ir
-    except (KeyError, TypeError, SyntaxError, AttributeError, ValueError) as exc:
-        raise Unsupported(str(exc)) from exc
+from .mapper import map_program  # noqa: E402  (closed symbolic grammar; see mapper.py)
 
 
 def evaluate_gate(families, property_families=()):
@@ -167,23 +39,55 @@ def evaluate_gate(families, property_families=()):
     return {"pass": not failures, "failures": failures}
 
 
+# Families with fewer than 20 train questions are accepted only through these property tests (tests/xuong).
+COMMON = ("test_split_line_and_convert_unit_and_shuffle", "test_stock_identity_and_ids",
+          "test_independent_raw_import_with_dedup_return_and_blanks", "test_mapper_rejects_label_fitting_shapes")
+FAMILY_TESTS = {
+    "qty_base/total/-": COMMON + ("test_real_loader_executor[qty_base-extra3]",),
+    "cancel_rate/total/-": COMMON + ("test_cancel_rate_and_cancelled_count_use_every_order_by_order_date", "test_real_loader_new_families[ir0]"),
+    "cancelled_count/total/-": COMMON + ("test_cancel_rate_and_cancelled_count_use_every_order_by_order_date", "test_real_loader_new_families[ir1]"),
+    "revenue/argmax/day": COMMON + ("test_day_argmax_shift_filter_and_staff_ranking", "test_real_loader_new_families[ir2]"),
+    "revenue/argmax/staff": COMMON + ("test_day_argmax_shift_filter_and_staff_ranking", "test_real_loader_new_families[ir3]"),
+    "revenue/argmax/customer": COMMON + ("test_day_argmax_shift_filter_and_staff_ranking", "test_real_loader_new_families[ir4]"),
+    "order_count/count_where/customer": COMMON + ("test_count_where_over_customers_and_products_and_product_name_filter", "test_real_loader_new_families[ir5]"),
+    "order_count/count_where/product": COMMON + ("test_count_where_over_customers_and_products_and_product_name_filter", "test_real_loader_new_families[ir6]"),
+    "qty_base/count_where/product": COMMON + ("test_count_where_over_customers_and_products_and_product_name_filter", "test_real_loader_new_families[ir6]"),
+    "gross_profit/total/-": COMMON + ("test_count_where_over_customers_and_products_and_product_name_filter", "test_real_loader_new_families[ir9]",
+                                      "test_weighted_cost_is_not_average_of_prices_or_profit_recomputation"),
+    "revenue/count_where/order": COMMON + ("test_threshold_inclusive_and_strict", "test_real_loader_executor[revenue-extra8]"),
+    "revenue/share_percent/-": COMMON + ("test_shares_comparisons_ranking", "test_real_loader_new_families[ir10]"),
+    "revenue/pct_change/-": COMMON + ("test_shares_comparisons_ranking", "test_real_loader_new_families[ir11]"),
+    "revenue/diff/-": COMMON + ("test_shares_comparisons_ranking", "test_real_loader_new_families[ir12]"),
+    "qty_base/argmax/product": COMMON + ("test_shares_comparisons_ranking", "test_real_loader_new_families[ir13]"),
+    "qty_base/topk/product": COMMON + ("test_shares_comparisons_ranking", "test_real_loader_executor[qty_base-extra9]"),
+    "revenue/topk/customer": COMMON + ("test_shares_comparisons_ranking", "test_real_loader_new_families[ir14]"),
+    "avg_order_value/total/-": COMMON + ("test_hand_computed_totals", "test_real_loader_executor[avg_order_value-extra6]"),
+    "customer_count/total/-": COMMON + ("test_hand_computed_totals", "test_real_loader_executor[customer_count-extra2]"),
+    "debt_at/total/-": COMMON + ("test_hand_computed_totals", "test_outside_period_and_debt_payment_not_revenue"),
+    "debt_repaid/total/-": COMMON + ("test_hand_computed_totals", "test_outside_period_and_debt_payment_not_revenue"),
+    "debt_added/total/-": COMMON + ("test_hand_computed_totals", "test_outside_period_and_debt_payment_not_revenue"),
+    "purchase_spend/total/-": COMMON + ("test_hand_computed_totals",),
+    "net_profit/total/-": COMMON + ("test_hand_computed_totals", "test_missing_data_not_zero"),
+}
+
+
 def property_evidence(path):
-    """Require a successful, current JUnit report with the specific quantity invariants."""
+    """Accept a family only from a successful, current JUnit report that contains all of its listed tests."""
     if not path or not Path(path).is_file():
         return (), {"accepted": False, "reason": "JUnit evidence not supplied"}
     path = Path(path)
     root = ET.parse(path).getroot()
     cases = root.findall(".//testcase")
     successful = {c.attrib["name"] for c in cases if not any(c.find(t) is not None for t in ("failure", "error", "skipped"))}
-    required = {"test_split_line_and_convert_unit_and_shuffle", "test_stock_identity_and_ids",
-                "test_real_loader_executor[qty_base-extra3]", "test_independent_raw_import_with_dedup_return_and_blanks"}
     sources = [*sorted((ROOT / "tools/xuong").glob("*.py")), *sorted((ROOT / "tests/xuong").glob("*.py"))]
     stale = [str(p.relative_to(ROOT)) for p in sources if p.stat().st_mtime > path.stat().st_mtime]
-    accepted = bool(cases) and len(successful) == len(cases) and required <= successful and not stale
-    return (("qty_base/total/-",) if accepted else ()), {
-        "accepted": accepted, "path": str(path), "sha256": sha256(path.read_bytes()).hexdigest(),
-        "tests": len(cases), "stale_sources": stale,
-        "missing_cases": sorted(required - successful)}
+    all_green = bool(cases) and len(successful) == len(cases) and not stale
+    accepted = tuple(sorted(f for f, tests in FAMILY_TESTS.items() if all_green and set(tests) <= successful))
+    return accepted, {
+        "accepted": bool(accepted), "path": str(path), "sha256": sha256(path.read_bytes()).hexdigest(),
+        "tests": len(cases), "failed_or_skipped": len(cases) - len(successful), "stale_sources": stale,
+        "families_with_evidence": list(accepted),
+        "families_missing_tests": {f: sorted(set(t) - successful) for f, t in FAMILY_TESTS.items() if f not in accepted}}
 
 
 def main():
@@ -191,10 +95,27 @@ def main():
     parser.add_argument("--runs", nargs="+", default=["runs/t38_0", "runs/t38_1", "runs/t31_train"])
     parser.add_argument("--out", default="work/xuong/p1_alignment")
     parser.add_argument("--tests-xml", default="work/xuong/p1_tests.xml")
+    parser.add_argument("--regate", action="store_true", help="recompute the gate of an existing records.jsonl with the current property evidence")
     args = parser.parse_args()
     split = ROOT / "train/train"  # deliberately no arbitrary split/test override
     out = Path(args.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
+    if args.regate:
+        records = [json.loads(l) for l in (out / "records.jsonl").read_text(encoding="utf-8").splitlines()]
+        families = defaultdict(lambda: Counter(total=0, supported=0, correct=0, runtime_error=0, wrong=0))
+        for r in records:
+            fam = families[r["family"]]
+            fam["total"] += 1
+            if r["supported"]:
+                fam["supported"] += 1
+                fam["correct" if r["correct"] else "runtime_error" if r.get("error") else "wrong"] += 1
+        checked_families, evidence = property_evidence(args.tests_xml)
+        report = json.loads((out / "summary.json").read_text(encoding="utf-8"))
+        report.update(families=dict(families), gate=evaluate_gate(families, checked_families), property_evidence=evidence,
+                      source_sha256={str(p.relative_to(ROOT)): sha256(p.read_bytes()).hexdigest() for p in sorted((ROOT / "tools/xuong").glob("*.py"))})
+        (out / "summary.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(json.dumps({"families": report["families"], "gate": report["gate"], "property_evidence": evidence}, ensure_ascii=False, indent=1))
+        return
     questions = [q for q in map(json.loads, (split / "questions.jsonl").read_text(encoding="utf-8").splitlines()) if q["business_id"] not in SEALED]
     ids = {q["id"] for q in questions}
     refs = {r["id"]: r for r in map(json.loads, (split / "answers.jsonl").read_text(encoding="utf-8").splitlines()) if r["id"] in ids}

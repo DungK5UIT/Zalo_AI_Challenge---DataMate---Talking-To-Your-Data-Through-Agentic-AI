@@ -61,6 +61,26 @@ def audit_sales(book, semantic, ir=None):
         found = lines[(lines.order_id.astype(str) == e.sale_id) & (lines.product_code.astype(str) == e.product)]
         if len(found) and (found.ts != __import__('pandas').Timestamp(sale.ts)).any():
             issues.append(f"order date differs: {e.sale_id}")
+    if ir and ir.metric in {"cancel_rate", "cancelled_count"}:
+        # §1 cancel metrics read every order's status, not only the counting flag.
+        orders = semantic.get("orders")
+        if orders is None or not {"order_id", "status", "ts"} <= set(orders):
+            issues.append("standard order status missing")
+        else:
+            for sale in sales.values():
+                found = orders[orders.order_id.astype(str) == sale.id]
+                if len(found) != 1 or found.status.iloc[0] != book.status(sale) or found.ts.iloc[0] != __import__('pandas').Timestamp(sale.ts):
+                    issues.append(f"order status/date differs: {sale.id}")
+    if ir and ir.metric in {"cancel_rate", "cancelled_count"}:
+        # §1 cancel metrics read every order's status, not only the counting flag.
+        orders = semantic.get("orders")
+        if orders is None or not {"order_id", "status", "ts"} <= set(orders):
+            issues.append("standard order status missing")
+        else:
+            for sale in sales.values():
+                found = orders[orders.order_id.astype(str) == sale.id]
+                if len(found) != 1 or found.status.iloc[0] != book.status(sale) or found.ts.iloc[0] != __import__('pandas').Timestamp(sale.ts):
+                    issues.append(f"order status/date differs: {sale.id}")
     if ir:
         required = {f.field for f in (*ir.filters, *ir.denominator_filters,
                     *(x.predicate for x in ir.exclusions)) if f.field != "shift"}
@@ -68,7 +88,7 @@ def audit_sales(book, semantic, ir=None):
             required.add("base_unit")
         if ir.metric == "customer_count" or ir.mean_per == "customer" or ir.group_by == "customer":
             required.add("customer")
-        if ir.group_by and ir.group_by != "order":
+        if ir.group_by and ir.group_by not in {"order", "day"}:
             required.add(ir.group_by)
         products = {p.id: p for p in book.products}
         for f in sorted(required):
@@ -82,7 +102,7 @@ def audit_sales(book, semantic, ir=None):
                 if not isinstance(e, LineAdded):
                     continue
                 sale, product = sales[e.sale_id], products[e.product]
-                expected_value = {"product": product.id, "base_unit": product.base_unit, "group": product.group,
+                expected_value = {"product": product.id, "product_name": product.name, "base_unit": product.base_unit, "group": product.group,
                     "active_ingredient": product.active_ingredient, "customer": sale.customer,
                     "customer_group": sale.customer_group if sale.customer else "", "channel": sale.channel,
                     "payment": sale.payment, "staff": sale.staff}[f]
@@ -139,7 +159,8 @@ def validate(ir, book, shop, cache, calendar_path, as_of, question="", reference
                                semantic_path=biz["semantic"], question=question)
     if issues:
         return Result(LOADER, expected, actual, program, issues + ([error] if error else []))
-    if ir.metric not in {"revenue", "order_count", "customer_count", "qty_base", "qty_in_unit", "gross_profit", "avg_order_value"}:
+    if ir.metric not in {"revenue", "order_count", "customer_count", "qty_base", "qty_in_unit", "gross_profit", "avg_order_value",
+                         "cancel_rate", "cancelled_count"}:
         return Result(RUNTIME, expected, actual, program, ["Independent side-table audit not implemented; cannot certify this sample"])
     if error or actual is None:
         return Result(RUNTIME, expected, actual, program, [error, stdout])

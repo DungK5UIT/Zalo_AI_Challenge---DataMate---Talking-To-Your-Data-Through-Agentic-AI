@@ -1676,4 +1676,4 @@ Khoảng cách tới 27B (+0.932) còn 0.018 ≈ 18 câu, toàn lỗi mô hình 
 
 - Thời gian/câu +12–27 % (dưới trần 1,3×). sealed theo họ: số khách +0,11, qty_in_unit +0,06, tỉ lệ huỷ +0,04 nhưng thu nợ −0,17, lãi ròng −0,13.
 - Quyết định: **giữ v38**, không chạy lại public, không đổi bản nộp; solution/ không đổi. Báo cáo: `work/bao_cao/2026-11-04_xuong_ket_qua.html`.
-- Unit Colab đã dùng cho P4/P5: ~1000 → ~880 (preflight, 2 smoke, 2 eval adapter, 2 lần mốc s14o — lần 1 mất, P5 ứng viên).
+- Unit Colab đã dùng cho P4/P5: ~1000 → 890 (preflight, 2 smoke, 2 eval adapter, 2 lần mốc s14o — lần 1 mất, P5 ứng viên).

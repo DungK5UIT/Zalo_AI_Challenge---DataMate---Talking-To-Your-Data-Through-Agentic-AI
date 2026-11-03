@@ -32,11 +32,19 @@ def main():
                     help="keep every answerable sample and a seeded random subset of unanswerable ones up to this share "
                          "(train labels: 2.3%% unanswerable; the synthetic books leave many fields unrecorded)")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--style", choices=["student", "verified"], default="student",
+                    help="student: the short student-style program (student_pass.py, must also match the oracle); "
+                         "verified: the defensive compiler program")
     args = ap.parse_args()
     corpus = Path(args.corpus).resolve()
     split_dir = corpus / "splits" / args.split
-    samples = [json.loads(l) for l in (corpus / "samples.jsonl").read_text(encoding="utf-8").splitlines()]
+    source = corpus / ("samples_student.jsonl" if args.style == "student" else "samples.jsonl")
+    samples = [json.loads(l) for l in source.read_text(encoding="utf-8").splitlines()]
     samples = [s for s in samples if s["split"] == args.split and s["status"] == MATCH]
+    if args.style == "student":
+        n0 = len(samples)
+        samples = [dict(s, program=s["program_student"]) for s in samples if s["student_status"] == MATCH]
+        print(f"student-style programs: {len(samples)} of {n0} matched samples also match with the short program")
     if args.max_unanswerable_share is not None:
         ans = [s for s in samples if s["answer_type"] != "unanswerable"]
         una = sorted((s for s in samples if s["answer_type"] == "unanswerable"), key=lambda r: r["sample_id"])

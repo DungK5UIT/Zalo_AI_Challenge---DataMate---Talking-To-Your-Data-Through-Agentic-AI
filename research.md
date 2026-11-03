@@ -1579,3 +1579,21 @@ Khoảng cách tới 27B (+0.932) còn 0.018 ≈ 18 câu, toàn lỗi mô hình 
   thu tiền / nhóm khách), trong khi nhãn train chỉ **2,3 %** (70/3000) và dữ liệu cũ 2,2 %. Kho giữ nguyên (eval đo cả hai loại);
   khi xuất dữ liệu học, `sft_export --max-unanswerable-share 0.08`: giữ mọi câu trả lời được + một tập con ngẫu nhiên (seed 0) câu
   unanswerable tới 8 % ⇒ sau trộn 50/50 với dữ liệu cũ còn ~5 %. Cổng P5 "precision unanswerable không thấp hơn" canh việc bỏ câu.
+
+### P4 chuẩn bị — dữ liệu học đúng PHONG CÁCH học sinh (03/11 khuya)
+- Soi dữ liệu xuất lần đầu: prompt khớp y hệt dữ liệu cũ (cùng system prompt, `agent.messages` + vilex2), NHƯNG câu trả lời là chương
+  trình phòng thủ của compiler (`rounded`/`need`/`coverage`/`MissingData`, try/except): **trung vị 37 dòng**, trong khi chương trình thầy
+  trong dữ liệu cũ **trung vị 7 dòng**, 0 % có `def`, ~0 % try/except. Đề P1 đòi "chương trình theo phong cách học sinh"; trộn 50 % kiểu dài
+  sẽ kéo học sinh sang lối viết dài (chậm hơn — cổng thời gian ≤ 1,3× — và hay bỏ câu hơn). Sửa trước khi tốn GPU.
+- `tools/xuong/student.py`: cùng IR → chương trình ngắn đúng lối thầy (`p = H.month(..)`, một mask `L.counts & H.in_period(..) & (..)`,
+  một phép gộp, `int(round(..))`; tiền trung bình `int(x + 0.5)` = làm tròn lên nửa đồng §3). Câu unanswerable = một `if` kiểm đúng thứ
+  sổ thiếu (bảng None, cột rỗng, kỳ ngoài dữ liệu — cả kỳ so sánh) suy từ lý do §7 của oracle. Chương trình dài GIỮ vai trò kiểm chứng
+  độc lập; chương trình ngắn là câu trả lời đem dạy và cũng phải KHỚP.
+- `student_pass.py`: **train thật 1355/1355 đúng nhãn**; kho: lần 1 15150/15945 — 3 lỗi hệ thống của bản ngắn: thứ tự điều kiện (`'cost' not in L`
+  trước `L is None`), so `o.status == 'cancelled'` trên khung đã lọc (bộ chặn LiteralMismatch của executor), thiếu kiểm kỳ so sánh. Đồng thời
+  lộ ra: chương trình dài qua bộ chặn QualifierMissing **do tình cờ** (thân `need()` có chữ `channel`/`payment_method`/`customer_group`) —
+  câu "mang về nhiều tiền nhất" (trùng kênh "Mang về"), "ghi nợ thêm" (trùng "Ghi nợ") bị hệ thật chặn y như bản ngắn. Sau sửa:
+  **15895 KHỚP (99,7 %), 49 BỊ_CHẶN** bởi bộ chặn executor (loại khỏi dữ liệu học), **1 LỆCH** (tỉ lệ huỷ 3,125 %: `round` cho 3,12, rulebook
+  làm tròn lên 3,13 — thói quen sẵn có của thầy, mẫu bị loại). 223 test (23 test mới qua loader thật).
+- Dữ liệu học: `sft_syn.jsonl` 6496 ví dụ (5977 trả lời được + 519 unanswerable = 8 %), dev_comp 1157, dev_occ 1097, dev cũ 200 (10 shop
+  holdout); cũ `sft_old.jsonl` 5788 (công thức s14o, prompt vilex2). Chương trình tổng hợp: trung vị 7 dòng, tối đa 14.

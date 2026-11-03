@@ -1467,3 +1467,9 @@ Khoảng cách tới 27B (+0.932) còn 0.018 ≈ 18 câu, toàn lỗi mô hình 
   ba531fd): 62 câu, **5 đổi, 0 về phía 27B, 3 rời** (3 câu đúng → "unanswerable 4–5/12 mẫu" hoặc bỏ; q_25af 12.74 → 36.36, 27B 13.08).
   Trùng 27B 988 → 985 ⇒ **bỏ**, không có v39. Bài học: ngưỡng "unanswerable"/bỏ được chỉnh cho 6 mẫu; 12 mẫu làm phiếu
   thiểu số "không trả lời được" vượt ngưỡng ở câu khó. Thêm mẫu không phải đòn bẩy; cần mô hình tốt hơn (s14r).
+- **Job s14r** (03:05 → 07:5x VN, G4): học sinh s14o + mã hiện tại trên 1818 câu train của 20 shop: **+0.9961** (1811 đúng, 5 bỏ; đã
+  bão hoà — nó học từ chính các shop này). Dữ liệu: 4042 ví dụ (1769 của chính học sinh, phần còn lại của thầy ở ~50 câu nó không
+  có chương trình đúng + 10 shop holdout), còn **1814** sau khi bỏ holdout; LoRA r32, 1 epoch, 114 bước, loss 0,49 → 0,03 (~1,5–3′/bước).
+  Adapter `runs/sft_s14r/adapter` (491 MB). Eval trong job HỎNG: vLLM 0.33 không nạp được model do sft_train gộp (1 shard;
+  `merge_lora.py` 8 shard thì nạp được) ⇒ fetch adapter + stu_train, tắt máy (tránh 2 × 30′ chờ vô ích), chạy eval riêng
+  **job s14r_ev** (08:0x VN, ngân sách 160′): merge_lora → ho 1182 / khó 426 / public 1000, cờ predict.sh.

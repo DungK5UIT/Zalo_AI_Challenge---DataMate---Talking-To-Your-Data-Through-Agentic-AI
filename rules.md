@@ -190,3 +190,9 @@ The organizer will evaluate the submitted solutions to verify results, review so
 - boolean: true/false. list: có thứ tự, so từng vị trí. table: cột so theo tên (không khớp thì theo vị trí), dòng so như tập.
 - unanswerable: đúng khi và chỉ khi đáp án chuẩn là unanswerable. abstain: luôn 0 điểm.
 - PA = (1/N) Σ s_i, s_i = +1 đúng / 0 abstain / −1 sai. Trả lời câu unanswerable = sai.
+
+## Bổ sung (user dán trong phiên 2026-11-03, nguồn: đề mới — chưa thấy văn bản gốc của BTC)
+"Third-party LLM APIs may be used during inference to generate or modify the final submission (.jsonl) file."
+- Hiểu: bước inference được gọi API LLM bên thứ ba để sinh/sửa submission.jsonl (tự động).
+- Chưa thấy câu này bãi bỏ Rule 4 (no human in the loop) và Rule 6 (không thu đáp án test) ⇒ vẫn không sửa tay
+  từng câu, không dò LB. Rule 3 + 8 (Docker offline, BTC chạy lại, lệch ≤ 0.03) vẫn áp cho private nếu không đổi.

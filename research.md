@@ -1606,3 +1606,22 @@ Khoảng cách tới 27B (+0.932) còn 0.018 ≈ 18 câu, toàn lỗi mô hình 
 - Chi phí: G4 ~10 unit/giờ. Kế hoạch: smoke 100 bước (~2,7 h) + 200 câu holdout; full 300 bước (~8 h) nếu smoke ổn.
 - Song song: `s14o-base` = s14o với ĐÚNG cờ v38 (`--vilex2 --abstain-unread`) trên hard 426 · ho 1182 · sealed 1635 · tv 1674 — thước so P5
   (các run s14o cũ không có hai cờ này nên không dùng làm A).
+
+### P4 smoke — DỪNG ở bước 25 vì dev dữ liệu cũ xấu đi rõ (03/11 22:43 → 23:55, job `s14x-smoke`)
+- Cấu hình: lr 3e-5 (cosine, warmup 10), accum 16, ~210k token/bước, 102 s/bước, VRAM đỉnh 48,8 GB; tỉ lệ cũ thực tế **52,3 %** (209/400 lượt).
+- Loss train: 0,89 (b1) → 0,54 (b5) → 0,41 (b15) → **0,23 (b25)**.
+- Dev (60 ví dụ / tập):
+
+  | bước | cũ (10 shop holdout, chương trình thầy) | tổ hợp mới | nghề chưa thấy |
+  |---|---|---|---|
+  | 0 | 0,0517 | 1,371 | 1,362 |
+  | 25 | **0,1088 (×2,1)** | 0,350 | 0,373 |
+
+- Bộ chặn `--max-old-drift 0.25` dừng job (0,1088 > 1,25 × 0,0517). Adapter bước 25 đã lưu (`_stage_x/runs/sft_s14x_smoke/adapter`,
+  sha256 bdc51a15…), KHÔNG merge, KHÔNG eval hành vi. Đề P4: "NaN / OOM / dev tụt rõ → dừng, báo, không tự quét cấu hình" ⇒ dừng P4 ở đây,
+  không tự đổi lr / tỉ lệ trộn.
+- Đọc: dữ liệu tổng hợp học rất nhanh (loss dev tổng hợp giảm ×4 sau 400 ví dụ) nhưng kéo xác suất của chính lối viết thầy xuống gấp đôi —
+  dấu hiệu quên / trôi phong cách. Loss là thước gián tiếp: CHƯA đo được độ chính xác thật có giảm không (cần eval 200 câu holdout của
+  adapter bước 25 so với s14o trên cùng id — chưa chạy).
+- Sự cố máy: 23:5x Claude Code tắt hai tiến trình theo dõi Colab vì laptop thiếu RAM (còn 4,5/23,7 GB). Đã kéo kết quả smoke về tay
+  (`colab_run.py fetch`) và tắt máy smoke. Máy `s14o-base` vẫn chạy trên Colab (đang ở bộ tv ~987/1674), chưa kéo kết quả.

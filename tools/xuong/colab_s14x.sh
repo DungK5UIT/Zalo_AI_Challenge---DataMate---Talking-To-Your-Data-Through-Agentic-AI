@@ -2,6 +2,7 @@
 # P4 on a Colab GPU: continue-train s14o -> s14x on old + synthetic examples, then evaluate with the submission
 # configuration on the requested splits (same flags as colab_sft.sh: --vilex2 --abstain-unread).
 #   MODE=preflight|smoke|full OUT_TAG=s14x_smoke EVAL="hard ho sealed" bash tools/xuong/colab_s14x.sh
+#   MODE=baseline [ADAPTER=models/adapters/<x>/adapter]: no training, merge that adapter (default s14o) and evaluate it
 # Inputs staged under the competition dir: work/xuong/sft_old.jsonl, work/xuong/sft_syn.jsonl, work/xuong/sft_dev_*.jsonl,
 # models/adapters/s14o/adapter, work/xuong/corpus/splits/<name> (synthetic DataMate-style split dirs).
 # SFT_ARGS: extra sft_continue.py arguments (steps/lr/old-share). EVAL_ARGS: predict.py flags (default as colab_sft.sh).
@@ -19,10 +20,10 @@ case $MODE in
   preflight) extra="--preflight --steps 1" ;;
   smoke) extra="--steps ${STEPS:-100} --eval-every 25" ;;
   full) extra="--steps ${STEPS:-300} --eval-every 50" ;;
-  baseline) extra="" ;;   # no training: merge s14o itself and evaluate it on the same splits (the P5 comparator)
+  baseline) extra="" ;;   # no training: merge ADAPTER (default s14o: the P5 comparator) and evaluate it on the same splits
 esac
 [ "$MODE" = baseline ] && python solution/scripts/merge_lora.py --base "${STUDENT:-Qwen/Qwen3-14B}" \
-    --adapter models/adapters/s14o/adapter --out /tmp/student 2>&1 | tee "$RUN/train.log"
+    --adapter "${ADAPTER:-models/adapters/s14o/adapter}" --out /tmp/student 2>&1 | tee "$RUN/train.log"
 [ "$MODE" = baseline ] || python -u tools/xuong/sft_continue.py --base "${STUDENT:-Qwen/Qwen3-14B}" --adapter models/adapters/s14o/adapter \
     --old work/xuong/sft_old.jsonl --new work/xuong/sft_syn.jsonl \
     --dev work/xuong/sft_dev_old.jsonl work/xuong/sft_dev_comp.jsonl work/xuong/sft_dev_occ.jsonl \

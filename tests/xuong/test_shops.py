@@ -162,3 +162,45 @@ def test_orders_only_book_has_no_balance_columns(tmp_path):
     header = (Path(pr["path"]) / "danh_sach_hoa_don.csv").read_text(encoding="utf-8-sig").splitlines()[0]
     assert "Da tra" not in header and "Chưa trả" not in header
     assert "payments" not in pr["recorded_fields"]
+
+
+def test_notebook_of_a_code_shop_identifies_customers_by_name(tmp_path):
+    """§3: a book without customer codes identifies customers by the written name. The notebook of a shop that keeps
+    codes writes names only, so customer questions on it are answered by name (corpus P3: 63 samples were labelled
+    unanswerable while the loader, correctly, answered by name)."""
+    from tools.xuong.pilot import ProjectionChecker, load_calendar
+    occ = next(o for o in OCCUPATIONS if o.customer_mode == "ids")
+    book, meta = generate_shop(occ.name, 1, months=3, scale="small")
+    pr = project(book, meta, "handwritten_copy", tmp_path / "shops", seed=1)
+    assert pr["customers_by_name"] and "customer" in pr["recorded_fields"]
+    checker = ProjectionChecker(book, meta, pr, tmp_path / "cache")
+    y, m = map(int, book.coverage_start[:7].split("-"))
+    items = [(IR("customer_count", Period("month", (y, m + 1))), book.coverage_end, "q"),
+             (IR("revenue", Period("month", (y, m + 1)), aggregation="argmax", group_by="customer", output_shape="string"),
+              book.coverage_end, "q")]
+    for expected, actual, program, status, diagnostics in checker.check_many(items, load_calendar()):
+        assert expected["type"] != "unanswerable"
+        assert status == MATCH, (expected, actual, diagnostics)
+
+
+@pytest.mark.parametrize("occupation", ["Tạp hoá", "Quán ăn", "Nhà thuốc"])
+def test_shop_data_range_is_first_to_last_order_day(occupation):
+    """§7 'khoảng ngày có dữ liệu của shop' = first..last order day (corpus P3: a quiet last day made 'hôm qua'
+    answerable for the oracle but outside the data for a reader of the book)."""
+    from tools.xuong.periods import day
+    book, meta = generate_shop(occupation, 3, scale="small")
+    days = [day(e.ts) for e in book.events if type(e).__name__ == "SaleCreated"]
+    assert book.coverage_start == min(days).isoformat() and book.coverage_end == max(days).isoformat()
+
+
+def test_purchase_spend_coverage_is_the_shop_range_not_the_purchase_book(tmp_path):
+    """No purchase slip on the last days of the data is spending 0, not 'outside the data' (§7)."""
+    from tools.xuong.pilot import ProjectionChecker, load_calendar
+    occ = next(o for o in OCCUPATIONS if o.records_purchases)
+    book, meta = generate_shop(occ.name, 1, months=3, scale="small")
+    pr = project(book, meta, "lines_plus_catalog_plus_purchases", tmp_path / "shops", seed=1)
+    checker = ProjectionChecker(book, meta, pr, tmp_path / "cache")
+    items = [(IR("purchase_spend", Period(k, ())), book.coverage_end, "q") for k in ("today", "yesterday", "this_week")]
+    for expected, actual, program, status, diagnostics in checker.check_many(items, load_calendar()):
+        assert expected["type"] == "number", expected
+        assert status == MATCH, (expected, actual, diagnostics)

@@ -1536,3 +1536,46 @@ Khoảng cách tới 27B (+0.932) còn 0.018 ≈ 18 câu, toàn lỗi mô hình 
   khe thật của solution đóng băng, ghi lại, không sửa (v38 giữ nguyên); mẫu này không vào kho. Bản đồ LỆCH_LOADER theo kiểu sổ:
   excel 0, csv_pos_lines 0, csv_orders_only 0, sqlite 13. Đa dạng: 1374 IR, 848 skeleton, 1850 khuôn bề mặt khác nhau / 2000.
   Các LỖI_CHẠY QualifierMissing ở lần 1 không còn vì từ vựng lọc giờ theo view của sổ (không đổi bộ chặn).
+
+### P3 kho đầy đủ (03/11 tối; `tools/xuong/corpus.py`, `work/xuong/corpus*`)
+- Kế hoạch chia (seed 0, lập TRƯỚC khi sinh câu): sealed_syn = toàn bộ tiệm của "Gas, nước bình" + "Giao hàng", kiểu sổ niêm phong
+  `lines_plus_catalog_plus_purchases` và 211 skeleton niêm phong chỉ xuất hiện ở đó; dev_unseen_occupation = "Thời trang online" +
+  "Vật liệu xây dựng"; dev_unseen_projection = `handwritten_copy`; dev_unseen_surface = họ "south"; dev_unseen_composition = 211 skeleton.
+- **Lần 1** (22 nghề × 2 tiệm × 8 kiểu × 40, 6 tiến trình, 29 phút): 12480 mẫu → 12398 KHỚP (99,3 %), 19 LỆCH_LOADER (đều khe GrabFood
+  §4 như P2), 63 LỆCH_COMPILER → khử trùng/trần còn 10731 (train_syn 5452), **rò 0**. Skeleton train_syn chưa bão hoà (5000 → 1898,
+  5452 → 2001). Báo cáo lưu `work/xuong/corpus_run1/`.
+- 63 LỆCH_COMPILER cùng một gốc, không phải compiler: sổ chép tay của tiệm CÓ mã khách chỉ ghi tên; projection khai "không ghi khách" nên
+  oracle trả unanswerable, còn loader (đúng §3: "shop không có mã khách: xác định khách theo tên ghi trên đơn") đếm/xếp hạng theo tên.
+  Đáp án đúng của SỔ ĐÓ là theo tên. → projection khai `customers_by_name`, checker đổi khoá khách của sổ sự kiện sang `name_id(tên)`
+  cho cả oracle lẫn audit (hai mã cùng tên = một khách ở sổ này). Test hồi quy qua loader thật (196 test xanh).
+- **Lần 2**: 3 tiệm/nghề, 10 tiến trình, cùng kế hoạch — kết quả dưới.
+- **Lần 2** (3 tiệm/nghề, 10 tiến trình, 44 phút): 18720 mẫu → 18692 KHỚP (99,85 %), 24 LỆCH_LOADER (khe GrabFood), 4 LỆCH_COMPILER; khử
+  trùng/trần còn 15942 (train_syn 8123), rò 0. Lỗi sổ chép tay (63) biến mất. 4 LỆCH_COMPILER cùng một gốc là ĐỊNH NGHĨA PHẠM VI DỮ LIỆU:
+  sổ khai "Dữ liệu có từ … đến hết …" rộng hơn ngày đơn đầu/cuối, oracle theo khai báo, chương trình (và thầy trên train) theo ngày có
+  đơn ⇒ "hôm qua" không có đơn: oracle 0, chương trình "ngoài dữ liệu"; bình quân mỗi ngày chia 31 vs 30 ngày; tiền nhập kiểm phạm vi
+  theo sổ nhập (hết sớm hơn sổ bán). Train README chỉ ghi "Dữ liệu có đến hết X" và solution không đọc dòng đó. → định nghĩa thống nhất
+  "khoảng ngày có dữ liệu của shop" (rulebook §7) = ngày đơn đầu → ngày đơn cuối (shops.py đặt coverage như thế, README ghi đúng thế);
+  chương trình tiền nhập kiểm phạm vi theo sổ bán. 200 test xanh; chạy lại cổng P1 (align v4) và kho lần 3.
+- Bão hoà skeleton (lần 2, train_syn): 500 → 390, 2000 → 1082, 4000 → 1682, 6000 → 2146, 8123 → 2567: tỉ lệ skeleton mới / mẫu giảm
+  từ 78 % (500 mẫu đầu) xuống ~16 % (500 mẫu cuối) nhưng chưa về 0 (không gian tổ hợp lọc × kỳ × dạng rất lớn). Không sinh thêm: kho
+  train_syn đã gấp ~3 lần số mẫu mới mà lịch học P4 dùng hết (300 bước × 16 × 50 % mới ≈ 2400), nên thêm mẫu không đổi được gì.
+- **Cổng P1 sau sửa phạm vi (align v4, `reports/2026-11-03_alignment_v4.json`)**: 1355/1355 đúng nhãn (tiền nhập 15/15), gate pass, 200 test.
+- **Lần 3 — P3 ĐẠT** (cùng kế hoạch, 10 tiến trình, 54 phút; `tools/xuong/reports/2026-11-03_corpus.md`, `work/xuong/corpus/report.json`):
+  18720 mẫu → **18696 KHỚP (99,87 %)**, 24 LỆCH_LOADER (đều câu nợ ở tiệm có GrabFood, khe `_NOT_DEBT` §4), **0 LỆCH_COMPILER,
+  0 LỆCH_ORACLE, 0 LỖI_CHẠY**. Khử trùng: 1752 IR trùng trên cùng tiệm, 180 câu trùng sau chuẩn hoá, 819 vượt trần 80/skeleton ⇒
+  **15945 mẫu, rò 0** (kiểm theo kế hoạch: nghề/kiểu sổ/skeleton niêm phong không xuất hiện ngoài sealed_syn, dev đúng trục).
+
+  | tập | n | IR | skeleton | khuôn bề mặt | tiệm | nghề | kiểu sổ |
+  |---|---|---|---|---|---|---|---|
+  | train_syn | 8120 | 5174 | 2568 | 7031 | 54 | 18 | 6 |
+  | dev_unseen_composition | 1590 | 726 | 140 | 1206 | 54 | 18 | 6 |
+  | dev_unseen_projection | 2100 | 1442 | 828 | 1949 | 54 | 18 | 1 |
+  | dev_unseen_occupation | 1410 | 1124 | 684 | 1353 | 6 | 2 | 7 |
+  | dev_unseen_surface | 1090 | 829 | 618 | 895 | 54 | 18 | 6 |
+  | sealed_syn | 1635 | 1311 | 878 | 1575 | 6 | 2 | 8 |
+
+  98 % skeleton của train_syn không có trong 1355 câu train đã ánh xạ (tổ hợp mới so với train).
+- Phát hiện khi soi kho: **26 % câu train_syn là unanswerable** (sampler chọn metric theo sổ đầy đủ, nhiều kiểu sổ không ghi nhân viên /
+  thu tiền / nhóm khách), trong khi nhãn train chỉ **2,3 %** (70/3000) và dữ liệu cũ 2,2 %. Kho giữ nguyên (eval đo cả hai loại);
+  khi xuất dữ liệu học, `sft_export --max-unanswerable-share 0.08`: giữ mọi câu trả lời được + một tập con ngẫu nhiên (seed 0) câu
+  unanswerable tới 8 % ⇒ sau trộn 50/50 với dữ liệu cũ còn ~5 %. Cổng P5 "precision unanswerable không thấp hơn" canh việc bỏ câu.

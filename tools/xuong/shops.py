@@ -13,6 +13,7 @@ import random
 import unicodedata
 
 from .invariants import require
+from .periods import day as _day
 from .ledger import (Ledger, Product, SaleCreated, LineAdded, SaleCancelled, ReturnRecorded,
                      PaymentReceived, DebtSettled, StockReceived, ExpenseRecorded)
 
@@ -416,9 +417,12 @@ def generate_shop(occupation, seed, months=None, scale=None):
         recorded.discard("channel")      # a one-channel shop writes no channel column
     if any(w for n, w in occ.payments if n == "Ghi nợ") or any(n == "COD" for n, _ in occ.payments):
         recorded.add("payments")
+    sales = [e for e in events if isinstance(e, SaleCreated)]
+    # §7 "khoảng ngày có dữ liệu của shop": the shop's data range is its first to last order day (what the README states and
+    # what a reader of the book can see); a quiet last day must not make "yesterday" answerable for the oracle only
+    start, end = min(_day(e.ts) for e in sales), max(_day(e.ts) for e in sales)
     book = Ledger(products, events, start.isoformat(), end.isoformat(), recorded)
     require(book)
-    sales = [e for e in events if isinstance(e, SaleCreated)]
     meta = {"occupation": occ.name, "slug": occ.slug, "seen_in_train": occ.seen_in_train, "seed": seed,
             "months": months, "scale": scale, "n_orders": len(sales), "n_products": len(products),
             "n_lines": sum(isinstance(e, LineAdded) for e in events),

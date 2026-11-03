@@ -135,10 +135,21 @@ def audit_debt_recognition(book):
     return [f"debt: {sum(unknown.values())} COD/marketplace orders whose channel/payment {sorted(unknown)} the solution does not recognise as non-debt"]
 
 
+def by_name(book):
+    """§3 for a book that writes customer names but no codes: one customer per name (spelling variants merged).
+    Returns the ledger with every sale's customer key replaced by shops.name_id(customer_name)."""
+    from .ledger import SaleCreated
+    events = [replace(e, customer=shops.name_id(e.customer_name)) if isinstance(e, SaleCreated) and e.customer else e
+              for e in book.events]
+    return replace(book, events=events)
+
+
 class ProjectionChecker:
     """One projection of one shop: loader output prepared once, loader audit computed once."""
 
     def __init__(self, book, meta, projection, cache):
+        if projection.get("customers_by_name"):
+            book = by_name(book)        # the oracle and the audit read this book as the shop wrote it (§3)
         self.book, self.meta, self.projection = book, meta, projection
         recorded = set(projection.get("recorded_fields") or book.recorded)
         self.view = replace(book, recorded=book.recorded & recorded) if hasattr(book, "__dataclass_fields__") else book

@@ -91,6 +91,9 @@ def _conversion_lines(book):
     return out
 
 
+CUSTOMERS_BY_NAME = "customer codes not written: customers are identified by name (§3)"
+
+
 def _customer_cols(book, meta, id_name, name_name, id_desc="mã khách (trống nếu khách lẻ)", name_desc="tên khách (Khách lẻ nếu không lưu)",
                    with_ids=True, walk_in=WALK_IN):
     """Customer columns as the shop records them: a code column for id shops, a name column always."""
@@ -405,11 +408,13 @@ def handwritten_copy(book, meta, path, rng):
             ["- **Ghi chú** ghi `huỷ` là đơn huỷ; ghi `khách trả lại ...` là đơn trả hàng (kể cả trả một phần); ghi `đang giao` là đơn đang giao.",
              "- Khách lẻ ghi `Khách lẻ` hoặc `kl`."], book)
     kept = {"sales", "product", "group", "base_unit", "payment", "shift", "active_ingredient"}
-    if meta["customer_mode"] == "names":
+    if "customer" in book.recorded:
         kept.add("customer")
     notes = ["cost / staff / channel / purchases / expenses / payments not in a notebook"]
     if meta["customer_mode"] == "ids":
-        notes.append("customer codes dropped: the notebook writes names only, so customer identity (§3 by code) is not recoverable")
+        # §3: a book without customer codes identifies customers by the name written on the order; the answer for THIS
+        # book is name-based (two codes with one name are one customer here). The checker re-keys the ledger by name.
+        notes.append(CUSTOMERS_BY_NAME)
     return kept, notes
 
 
@@ -576,4 +581,4 @@ def project(book, meta, kind, out_dir, seed):
     kept, notes = WRITERS[kind](book, meta, path, rng)
     recorded = sorted(set(book.recorded) & kept)
     return {"projection_id": f"{shop_id}__{kind}", "path": str(path), "kind": kind, "recorded_fields": recorded,
-            "dropped": _lost(book, kept), "notes": notes}
+            "dropped": _lost(book, kept), "notes": notes, "customers_by_name": CUSTOMERS_BY_NAME in notes}

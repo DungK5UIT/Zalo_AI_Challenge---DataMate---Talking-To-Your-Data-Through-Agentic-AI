@@ -1,0 +1,245 @@
+{
+  "eligible_questions": 1818,
+  "sealed_shops_excluded": [
+    "biz_104",
+    "biz_108",
+    "biz_111",
+    "biz_117",
+    "biz_118",
+    "biz_120",
+    "biz_121",
+    "biz_123",
+    "biz_128",
+    "biz_130"
+  ],
+  "supported": 1355,
+  "families": {
+    "revenue/total/-": {
+      "total": 509,
+      "supported": 509,
+      "correct": 509,
+      "runtime_error": 0,
+      "wrong": 0
+    },
+    "cancel_rate/total/-": {
+      "total": 74,
+      "supported": 74,
+      "correct": 74,
+      "runtime_error": 0,
+      "wrong": 0
+    },
+    "revenue/count_where/order": {
+      "total": 9,
+      "supported": 9,
+      "correct": 9,
+      "runtime_error": 0,
+      "wrong": 0
+    },
+    "qty_base/total/-": {
+      "total": 100,
+      "supported": 100,
+      "correct": 100,
+      "runtime_error": 0,
+      "wrong": 0
+    },
+    "unsupported": {
+      "total": 463,
+      "supported": 0,
+      "correct": 0,
+      "runtime_error": 0,
+      "wrong": 0
+    },
+    "qty_base/argmax/product": {
+      "total": 20,
+      "supported": 20,
+      "correct": 20,
+      "runtime_error": 0,
+      "wrong": 0
+    },
+    "revenue/share_percent/-": {
+      "total": 51,
+      "supported": 51,
+      "correct": 51,
+      "runtime_error": 0,
+      "wrong": 0
+    },
+    "qty_base/topk/product": {
+      "total": 32,
+      "supported": 32,
+      "correct": 32,
+      "runtime_error": 0,
+      "wrong": 0
+    },
+    "debt_at/total/-": {
+      "total": 8,
+      "supported": 8,
+      "correct": 8,
+      "runtime_error": 0,
+      "wrong": 0
+    },
+    "avg_order_value/total/-": {
+      "total": 95,
+      "supported": 95,
+      "correct": 95,
+      "runtime_error": 0,
+      "wrong": 0
+    },
+    "cancelled_count/total/-": {
+      "total": 64,
+      "supported": 64,
+      "correct": 64,
+      "runtime_error": 0,
+      "wrong": 0
+    },
+    "revenue/pct_change/-": {
+      "total": 101,
+      "supported": 101,
+      "correct": 101,
+      "runtime_error": 0,
+      "wrong": 0
+    },
+    "revenue/argmax/day": {
+      "total": 69,
+      "supported": 69,
+      "correct": 69,
+      "runtime_error": 0,
+      "wrong": 0
+    },
+    "order_count/total/-": {
+      "total": 116,
+      "supported": 116,
+      "correct": 116,
+      "runtime_error": 0,
+      "wrong": 0
+    },
+    "purchase_spend/total/-": {
+      "total": 15,
+      "supported": 15,
+      "correct": 15,
+      "runtime_error": 0,
+      "wrong": 0
+    },
+    "order_count/count_where/product": {
+      "total": 6,
+      "supported": 6,
+      "correct": 6,
+      "runtime_error": 0,
+      "wrong": 0
+    },
+    "revenue/argmax/customer": {
+      "total": 13,
+      "supported": 13,
+      "correct": 13,
+      "runtime_error": 0,
+      "wrong": 0
+    },
+    "revenue/topk/customer": {
+      "total": 31,
+      "supported": 31,
+      "correct": 31,
+      "runtime_error": 0,
+      "wrong": 0
+    },
+    "debt_repaid/total/-": {
+      "total": 26,
+      "supported": 26,
+      "correct": 26,
+      "runtime_error": 0,
+      "wrong": 0
+    },
+    "gross_profit/total/-": {
+      "total": 6,
+      "supported": 6,
+      "correct": 6,
+      "runtime_error": 0,
+      "wrong": 0
+    },
+    "order_count/count_where/customer": {
+      "total": 7,
+      "supported": 7,
+      "correct": 7,
+      "runtime_error": 0,
+      "wrong": 0
+    },
+    "revenue/argmax/staff": {
+      "total": 3,
+      "supported": 3,
+      "correct": 3,
+      "runtime_error": 0,
+      "wrong": 0
+    }
+  },
+  "gate": {
+    "pass": true,
+    "failures": []
+  },
+  "property_evidence": {
+    "accepted": true,
+    "path": "work\\xuong\\p1_tests.xml",
+    "sha256": "64fbeaf74a9ae0cca8b7337b7f5329f94ed12c04001f31020b8ece7682d34bde",
+    "tests": 200,
+    "failed_or_skipped": 0,
+    "stale_sources": [],
+    "families_with_evidence": [
+      "avg_order_value/total/-",
+      "cancel_rate/total/-",
+      "cancelled_count/total/-",
+      "customer_count/total/-",
+      "debt_added/total/-",
+      "debt_at/total/-",
+      "debt_repaid/total/-",
+      "gross_profit/total/-",
+      "net_profit/total/-",
+      "order_count/count_where/customer",
+      "order_count/count_where/product",
+      "purchase_spend/total/-",
+      "qty_base/argmax/product",
+      "qty_base/count_where/product",
+      "qty_base/topk/product",
+      "qty_base/total/-",
+      "revenue/argmax/customer",
+      "revenue/argmax/day",
+      "revenue/argmax/staff",
+      "revenue/count_where/order",
+      "revenue/diff/-",
+      "revenue/pct_change/-",
+      "revenue/share_percent/-",
+      "revenue/topk/customer"
+    ],
+    "families_missing_tests": {}
+  },
+  "source_sha256": {
+    "tools\\xuong\\__init__.py": "bdb18b71a31d09334105201741042aae833b7bde2b93e91aa04f4b7c0161a1f5",
+    "tools\\xuong\\align_train.py": "dc404d72c2f169b56fd778e3fa4fee8bc5e525106c2253f84b4abec28dd263ef",
+    "tools\\xuong\\batch_exec.py": "a4ac81656635d15df846b2594110149ebd44e26656d1b0981a88eeafa129c5d8",
+    "tools\\xuong\\compiler.py": "ee42f1551e5bdad6d30055d4b5f2c7ce771f422912a89166f73d022d94109b1a",
+    "tools\\xuong\\corpus.py": "1431a6575c01e9a827e7fe45e7798c7d24107c58db4de8ec281ecd18f4ae02fe",
+    "tools\\xuong\\forbidden.py": "45f4aad7ed4ee9ba195f4eeb08076ceadcff30b860c51745569dcef933bf5c78",
+    "tools\\xuong\\invariants.py": "4f1bc2a0e1c9491aff04e02ed501e3b3239d00f64413463591a0e50eae78bfec",
+    "tools\\xuong\\ir.py": "17fb944274d131473b7acc1b3adce5de891af9800b7fb0fd904419a26ae82804",
+    "tools\\xuong\\ledger.py": "8beadd838136f8405bb392db9ffae3e5171001190909c2913879f15b29b8f090",
+    "tools\\xuong\\lexicon_vi.py": "095e90c73400c9597ef8b55913ae017f58840d998e78e08a9a1377739a77c8bc",
+    "tools\\xuong\\mapper.py": "cafd9d494d0a02f6deeda60006625f9d85dcbdfec3dcd272881589c2f7c91331",
+    "tools\\xuong\\mismatches.py": "cf985b19a824aae15fdd107c9b9ec2c1703b77d71f33185b267664a290bed3d4",
+    "tools\\xuong\\oracle.py": "073b6be66700706c6e3d46d63be96f65e79db92720ac7db8386c8b4f15ece7d3",
+    "tools\\xuong\\periods.py": "54761b0b776cfb09f1f10724d7ecb298a397fb0b1c07f18f3a2e9a7bcb576632",
+    "tools\\xuong\\pilot.py": "d05a28c4cca16ec62a565434ea84326eeeadc117da5657763c35bd263157d6d3",
+    "tools\\xuong\\projection_roundtrip.py": "9b85302ead295dbaef1876a424451d933013169c1e4716f7282d9ea821607968",
+    "tools\\xuong\\projections.py": "035e1a352145d65d9a87db32a482b932b3e63a0c83ce1a2efb1acb7dd8bf84e7",
+    "tools\\xuong\\render_vi.py": "1be8f55efcdddaaf4df515a9136d3759e593081c40599e68b24c2f39307cdceb",
+    "tools\\xuong\\sampler.py": "98d5bd67028eedb6cd5ef725b6c5e16f6242c8f8acc36bffd855cc911c9560cd",
+    "tools\\xuong\\sft_continue.py": "5e34b27ca6c4b71552f1198611f79dd8adc134c3b6f8dc9a1587940a869b6341",
+    "tools\\xuong\\sft_export.py": "50a1b718f0b0619227be9b9770eb75caaa45f954772f9261ca315e8c857b593c",
+    "tools\\xuong\\shops.py": "bca19e8ccfa81adfd3ecaf224b6ebf1cffb397f5758a69329f825d8027f8c44e",
+    "tools\\xuong\\splits.py": "106bcc79bad0518dfca1281c2c59a0377ff7342cf1dca1a65c5b76c8c35086c1",
+    "tools\\xuong\\stage_colab.py": "0d2494cf802ad86f119767a0446158b5ab21062d56147f62b1cc310d777e9739",
+    "tools\\xuong\\surface_vi.py": "aa34c0310df487ad5679a112bb5c1effc59687310d59e3c6760a60eb146b2405",
+    "tools\\xuong\\train_import.py": "e49e57641867a3784aa2a66880472becc0e91f3b631eeb9508bab829ff76438c",
+    "tools\\xuong\\validator.py": "4a6f8bc6139fd9063065a32e50bf1650113318f6924ea313d052c1d5c8b26a0c"
+  },
+  "oracle_on_train": {
+    "status": "separate_report",
+    "path": "oracle_summary.json",
+    "reason": "Run tools.xuong.train_import after alignment; never infer oracle success from compiler accuracy"
+  }
+}

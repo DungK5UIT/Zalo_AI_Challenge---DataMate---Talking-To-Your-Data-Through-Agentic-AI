@@ -59,7 +59,7 @@ def compile_ir(ir):
     metric = ir.metric
     if metric in {"purchase_spend", "debt_at", "debt_added", "debt_repaid", "net_profit"}:
         if metric == "purchase_spend":
-            body += ["need(N, ['ts', 'cancelled', 'purchase_id', 'amount'])", "coverage(N, p)", "return H.purchase_spend(N, p)"]
+            body += ["need(N, ['ts', 'cancelled', 'purchase_id', 'amount'])", "coverage(L if L is not None else O, p)", "return H.purchase_spend(N, p)"]
         elif metric.startswith("debt_"):
             body += ["need(O, ['ts', 'status', 'order_id', 'order_total'])", "need(P, ['ts', 'order_id', 'amount'])", "coverage(O, p)"]
             if metric == "debt_at":

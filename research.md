@@ -1643,3 +1643,15 @@ Khoảng cách tới 27B (+0.932) còn 0.018 ≈ 18 câu, toàn lỗi mô hình 
   0 % chú thích, 100 % ANSWER nháy kép), dev_comp 1157, dev_occ 1097; bản cũ giữ ở `work/xuong/sft_v1/`.
 - Smoke 2 (`s14x-smoke2`, 04/11 ~02:40): dữ liệu mới + lr **1,5e-5** + tỉ lệ cũ **0,6** (đổi cấu hình theo lời user cho chạy tiếp), 100 bước,
   bộ chặn trôi dev cũ giữ 1,25×, rồi 200 câu holdout.
+
+### P4 smoke 2 — vẫn dừng ở bước 25; đo hành vi ⇒ hướng chưa có triển vọng (04/11 02:10 → 03:55)
+- Dev bước 0 với dữ liệu đúng lối thầy: tổng hợp **0,79 / 0,81** (trước 1,37 / 1,36) ⇒ sửa phong cách có tác dụng; dev cũ 0,0517.
+- Bước 25 (lr 1,5e-5, tỉ lệ cũ thực tế 60,5 %): dev cũ **0,0746 (×1,44)**, tổng hợp 0,352 / 0,360 ⇒ bộ chặn 1,25× dừng job.
+- Mốc s14o đúng cờ v38 (`s14o-base2`, 123′): ho **0,9898** (1182) · hard **0,9812** (426) · tv **0,9946** (1674) · sealed_syn **0,7609** (1635).
+  Trên 200 câu holdout kiểm nhanh: 1,000.
+- Adapter bước 25 smoke 2 trên 200 câu đó: PA **0,955** (Δ −0,045 ± 0,020, σ_shop 0,028; B> 0, A> 5), chạy được code 96,2 % (smoke 1: 87,6 %),
+  26 s/câu. 5 câu thua đều là loại KHÔNG có trong kho tổng hợp: tồn kho đổi đơn vị (`stock_at` + `unit_factor` → model đếm LOT), giá nhập
+  bình quân (`avg_purchase_price` → `unit_price.mean()` trên N), số hộp khi hộp là đơn vị cơ bản (chia 30), trả bảng thay số, mask L dùng cho O.
+  ⇒ quên kỹ năng ngoài vùng phủ của xưởng ngay từ 400 ví dụ; chạy lâu hơn chỉ quên thêm. Cổng holdout đòi Δ ≥ −0,003 ⇒ không chạy full.
+- `p5_gates.py`: thêm bộ đọc log riêng (`ab.load_run` chỉ đọc `q_*.json`, id tổng hợp không có tiền tố đó).
+- Để báo cáo trả lời "xưởng có giúp ở chỗ nó nên giúp không", chạy bộ P5 đủ 4 tập cho ứng viên tốt nhất (`s14x2-p5`, ADAPTER smoke 2 bước 25).

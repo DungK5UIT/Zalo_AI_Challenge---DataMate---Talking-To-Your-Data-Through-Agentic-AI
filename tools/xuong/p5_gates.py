@@ -39,6 +39,22 @@ def read_jsonl(p):
     return [json.loads(l) for l in Path(p).read_text(encoding="utf-8").splitlines() if l.strip()]
 
 
+def load_run(run_dir):
+    """ab.load_run for any log file name: ab.py only reads q_*.json, the synthetic ids are <shop>__<kind>_<n>."""
+    out = {}
+    for f in sorted(Path(run_dir, "logs").glob("*.json")):
+        if f.name.startswith("_"):
+            continue
+        lg = json.loads(f.read_text(encoding="utf-8"))
+        if "id" not in lg:
+            continue
+        att = [a for a in lg.get("attempts") or [] if "verify" not in a]
+        out[lg["id"]] = {"final": lg.get("final") or {"type": "abstain"}, "biz": lg.get("business_id", "?"),
+                         "elapsed": float(lg.get("elapsed_s") or 0), "n_samples": len(att),
+                         "n_ran": sum(1 for a in att if a.get("code") and not a.get("error"))}
+    return out
+
+
 def pa(rec, ref):
     return ab.pa(rec["final"], ref) if rec else 0
 
@@ -62,7 +78,7 @@ def meta_sealed(path):
 
 def evaluate(name, cfg, run_a, run_b):
     refs = {x["id"]: x for x in read_jsonl(ROOT / cfg["answers"])}
-    a, b = ab.load_run(run_a), ab.load_run(run_b)
+    a, b = load_run(run_a), load_run(run_b)
     ids = ab.read_ids(str(ROOT / cfg["ids"])) if cfg.get("ids") else None
     control = ab.read_ids(str(ROOT / cfg["control"])) if cfg.get("control") else None
     r = ab.compare(a, b, refs, ids, control)

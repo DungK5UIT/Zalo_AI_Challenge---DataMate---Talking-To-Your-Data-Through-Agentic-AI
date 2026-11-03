@@ -34,7 +34,10 @@ def main():
     stage = Path(args.stage).resolve()
     stage.mkdir(parents=True, exist_ok=True)
     parts = []
-    shutil.copy(ROOT / "config.yaml", stage / "config.yaml")
+    if (ROOT / "config.yaml").exists():
+        shutil.copy(ROOT / "config.yaml", stage / "config.yaml")
+    else:   # kit/colab_run.py only needs a config.yaml to accept the folder (same as the earlier _stage_* dirs)
+        (stage / "config.yaml").write_text("name: datamate\nmetric: penalized_accuracy\n", encoding="utf-8")
     sol = stage / "solution"
     if sol.exists():
         shutil.rmtree(sol)
@@ -74,6 +77,13 @@ def main():
     if not dst.exists():
         shutil.copytree(ROOT / "models/adapters/s14o/adapter", dst)
     parts.append(("adapter s14o", du(dst)))
+    fixed = 0
+    for f in list(stage.rglob("*.sh")) + list(stage.rglob("*.py")):   # Windows checkout: bash on Colab breaks on CRLF
+        b = f.read_bytes()
+        if b"\r\n" in b:
+            f.write_bytes(b.replace(b"\r\n", b"\n"))
+            fixed += 1
+    print(f"line endings: {fixed} scripts converted CRLF -> LF")
     for name, size in parts:
         print(f"{size / 1e6:9.1f} MB  {name}")
     print(f"{du(stage) / 1e6:9.1f} MB  total -> {stage}")

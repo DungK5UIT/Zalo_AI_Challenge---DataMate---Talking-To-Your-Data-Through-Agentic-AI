@@ -11,6 +11,10 @@ python -m tools.xuong.align_train --out work/xuong/p1_alignment_v2              
 python -m tools.xuong.align_train --out work/xuong/p1_alignment_v2 --regate                # tính lại cổng với JUnit mới
 python -m tools.xuong.train_import work/xuong/p1_alignment_v2                              # oracle trên sổ train chuyển độc lập (biz_101)
 python -m tools.xuong.pilot --occupations 5 --kinds 4 --per-projection 50 --out work/xuong/pilot   # P2
+python -m tools.xuong.corpus --shops-per-occupation 2 --per-projection 40 --out work/xuong/corpus --shard 0/6   # P3, 6 tiến trình song song
+python -m tools.xuong.corpus --shops-per-occupation 2 --per-projection 40 --out work/xuong/corpus --merge        # rồi gộp: khử trùng, chia tập, báo
+python -m tools.xuong.sft_export work/xuong/corpus --split train_syn --out work/xuong/sft_syn.jsonl           # P4 dữ liệu (prompt đúng lúc chạy)
+python tools/xuong/stage_colab.py ../_stage_x                                                                  # gói gọn để upload Colab
 ```
 
 | Mô-đun | Vai trò |
@@ -26,6 +30,10 @@ python -m tools.xuong.pilot --occupations 5 --kinds 4 --per-projection 50 --out 
 | `sampler.py`, `splits.py`, `pilot.py` | P2/P3: lấy mẫu IR từ từ vựng của sổ, kế hoạch chia tập trước khi sinh, khử trùng/trần skeleton/báo đa dạng, driver pilot. |
 | `shops.py`, `projections.py` | P2: sinh tiệm theo nghề và chiếu ra sổ lộn xộn (≥ 8 kiểu) + README. |
 | `lexicon_vi.py`, `surface_vi.py`, `render_vi.py` | P2: IR → câu tiếng Việt, 9 họ bề mặt, mỗi cách nói ghi nguồn. |
+| `batch_exec.py` | Chạy nhiều chương trình của một sổ trong MỘT tiến trình con, tái dùng nguyên văn `executor._CHILD` (đầu nạp một lần, đuôi mỗi job); lỗi/timeout → rơi về `executor.run` từng job. |
+| `corpus.py` | P3: kế hoạch chia tập → sinh mọi nghề × kiểu sổ (có `--shard i/N` + `--merge`) → chỉ giữ KHỚP → khử trùng/trần → thư mục split kiểu DataMate cho từng tập (predict/ab chạy được). |
+| `sft_export.py` | P4: mẫu KHỚP → ví dụ chat với ĐÚNG prompt học sinh thấy (`agent.messages` + `vilex2`). |
+| `sft_continue.py`, `colab_s14x.sh`, `stage_colab.py` | P4: học tiếp từ adapter s14o (kiểm loss bước 0, optimizer mới, trộn cũ/mới, dừng khi dev cũ trôi, manifest); kịch bản Colab preflight/smoke/full/baseline + eval; gói thư mục gọn. |
 
 ## Trạng thái P1 (03/11/2026) — `reports/2026-11-03_alignment_v2.json`
 

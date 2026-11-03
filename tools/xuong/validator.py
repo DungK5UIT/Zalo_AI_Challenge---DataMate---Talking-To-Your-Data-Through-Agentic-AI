@@ -42,25 +42,33 @@ def audit_sales(book, semantic, ir=None):
     fields = ["order_id", "product_code", "qty_base", "amount", "counts"]
     if lines is None or not set(fields) <= set(lines):
         return ["standard sales fields missing"]
-    sales = book.sales()
+    import pandas as pd
+    sales, statuses = book.sales(), book.statuses()
+    factors = {p.id: p for p in book.products}
     def number(x):
         return round(float(x), 6)
-    expected = Counter((str(e.sale_id), str(e.product), number(e.qty) * number(book.factor(e)),
-                        number(e.amount), book.status(sales[e.sale_id]) not in {"cancelled", "returned"})
+    def factor(e):
+        p = factors[e.product]
+        return 1.0 if e.unit == p.base_unit else float(p.conversions[e.unit])
+    expected = Counter((str(e.sale_id), str(e.product), number(number(e.qty) * factor(e)),
+                        number(e.amount), statuses[e.sale_id] not in {"cancelled", "returned"})
                        for e in book.events if isinstance(e, LineAdded))
     actual = Counter((str(r.order_id), str(r.product_code), number(r.qty_base), number(r.amount), bool(r.counts))
                      for r in lines[fields].itertuples(index=False))
     issues = []
     if expected != actual:
         issues.append(f"sales multiset differs: missing={list((expected - actual).items())[:5]}; extra={list((actual - expected).items())[:5]}")
-    # Dates, cost and filters matter even when revenue happens to match.
-    for e in book.events:
-        if not isinstance(e, LineAdded):
-            continue
-        sale = sales[e.sale_id]
-        found = lines[(lines.order_id.astype(str) == e.sale_id) & (lines.product_code.astype(str) == e.product)]
-        if len(found) and (found.ts != __import__('pandas').Timestamp(sale.ts)).any():
-            issues.append(f"order date differs: {e.sale_id}")
+    # Dates, cost and filters matter even when revenue happens to match (vectorised: one pass over the lines).
+    want_ts = {s.id: pd.Timestamp(s.ts) for s in sales.values()}
+    got = lines[["order_id", "ts"]].assign(order_id=lines.order_id.astype(str))
+    got = got[got.order_id.isin(want_ts)]
+    bad = got[got.ts != got.order_id.map(want_ts)]
+    for sale_id in sorted(set(bad.order_id))[:20]:
+        issues.append(f"order date differs: {sale_id}")
+    by_key = {}
+    if ir:
+        grouped = lines.assign(_o=lines.order_id.astype(str), _p=lines.product_code.astype(str)).groupby(["_o", "_p"])
+        by_key = {k: g for k, g in grouped}
     if ir and ir.metric in {"cancel_rate", "cancelled_count"}:
         # §1 cancel metrics read every order's status, not only the counting flag.
         orders = semantic.get("orders")
@@ -106,7 +114,9 @@ def audit_sales(book, semantic, ir=None):
                     "active_ingredient": product.active_ingredient, "customer": sale.customer,
                     "customer_group": sale.customer_group if sale.customer else "", "channel": sale.channel,
                     "payment": sale.payment, "staff": sale.staff}[f]
-                found = lines[(lines.order_id.astype(str) == e.sale_id) & (lines.product_code.astype(str) == e.product)]
+                found = by_key.get((e.sale_id, e.product))
+                if found is None:
+                    continue
                 if expected_value is None or expected_value == "":
                     bad = found[col].notna() & (found[col] != "")
                 else:

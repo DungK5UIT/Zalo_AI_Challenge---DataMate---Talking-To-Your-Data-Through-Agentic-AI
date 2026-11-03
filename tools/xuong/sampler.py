@@ -38,7 +38,9 @@ def vocabulary(book):
                 v["base_unit"][p.base_unit] += 1
             if p.group:
                 v["group"][p.group] += 1
-    return {k: [x for x, _ in c.most_common()] for k, c in v.items()}
+    recorded_as = {"product_name": "product", "group": "group", "base_unit": "base_unit", "channel": "channel", "payment": "payment",
+                   "staff": "staff", "customer_group": "customer_group", "shift": "shift"}
+    return {k: ([x for x, _ in c.most_common()] if recorded_as[k] in book.recorded else []) for k, c in v.items()}
 
 
 def order_values(book):

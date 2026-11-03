@@ -1502,3 +1502,37 @@ Khoảng cách tới 27B (+0.932) còn 0.018 ≈ 18 câu, toàn lỗi mô hình 
 - Chuẩn bị P2/P3 song song: `sampler.py` (IR từ từ vựng sổ + câu unanswerable §7), `splits.py` (kế hoạch chia trước khi sinh;
   sealed = toàn bộ tiệm của nghề niêm phong, kiểu sổ + skeleton niêm phong CHỈ xuất hiện ở đó; khử trùng, trần skeleton, báo đa dạng),
   `pilot.py` (driver), `render_vi.py` + `lexicon_vi.py` + `surface_vi.py` (agent: 9 họ bề mặt, ~330 cách nói có nguồn, 56 test).
+
+### P2 pilot — 2.000 câu, 5 nghề × 4 kiểu sổ × 2 tiệm × 50 (03/11 tối; `work/xuong/pilot_p2*`, `tools/xuong/reports/2026-11-03_pilot.md`)
+- Agent A giao `shops.py` (22 nghề, 8 đã có trong train / 14 mới; sổ ghi gì là thật theo nghề) + `projections.py` (8 kiểu sổ lộn xộn
+  theo §8, README sinh từ cùng đặc tả cột) + 65 test; round-trip 160 IR cơ bản qua loader thật: 137 KHỚP, 15 LỆCH_LOADER (sổ chỉ
+  đơn → validator cũ đòi bảng L), 0 lệch compiler. Tôi thêm audit theo đơn cho sổ không có dòng hàng, audit bảng phụ (E/N/P),
+  chạy chương trình theo lô trong MỘT tiến trình con tái dùng nguyên văn `executor._CHILD` (`batch_exec.py`: 24 chương trình 0,5 s
+  thay 9,2 s, kết quả y hệt), vector hoá audit (10 s/mẫu → ~0,1 s).
+- **Lần 1 (code trước sửa)**: 2000 mẫu → **1964 KHỚP (98,2 %)**, 32 LỆCH_COMPILER, 4 LỖI_CHẠY. Soi từng nhóm bằng `mismatches.py`:
+  1. 13 câu nợ ở Quán ăn/sqlite: bảng P khớp sổ 100 % (4391 khoản) nhưng `H.debt_flows` đếm cả đơn GrabFood trả sau 1–4 ngày —
+     `helpers._NOT_DEBT` chỉ nhận cod/sàn/shopee/lazada/tiktok, không biết "GrabFood" ⇒ khe của solution đóng băng (§4 nói sàn không
+     phải khách nợ). Oracle đúng rulebook. → thêm `audit_debt_recognition`: tiệm có đơn COD/sàn mà tên kênh solution không nhận ⇒
+     câu nợ xếp LỆCH_LOADER (khe semantic), không vào kho.
+  2. 12 câu nợ ở sổ chỉ-đơn: oracle "không ghi thu tiền" nhưng loader dựng P từ cột "Da tra/Chưa trả" (số dư cuối kỳ, không ngày)
+     rồi trả lời dòng nợ theo ngày. → bỏ hai cột số dư khỏi kiểu sổ này (kiểu `orders_plus_payments_split` đã có sổ thu tiền có ngày).
+  3. 7 câu huỷ lọc theo kênh ở tiệm MỘT kênh (Tạp hoá "Tại cửa hàng", Nhà thuốc "Tại quầy"): tiệm không ghi cột kênh nhưng sampler lấy
+     giá trị kênh từ sự kiện và oracle không bắt lọc trên trường không ghi. → oracle: lọc/nhóm theo trường không ghi ⇒ unanswerable
+     (§7) cho mọi metric; `vocabulary()` chỉ đưa giá trị của trường có trong `recorded`; pilot/corpus lấy từ vựng theo *view* của từng kiểu sổ.
+  4. 4 LỖI_CHẠY = bộ chặn QualifierMissing của executor: câu có "ghi nợ thêm" / "mang về nhiều tiền nhất" trùng tên giá trị
+     "Ghi nợ" (hình thức TT) / "Mang về" (kênh) → executor đòi lọc. Đúng là rủi ro thật của hệ đang chạy; để nguyên, loại khỏi kho.
+  Ngoài pilot: smoke corpus bắt một lỗi chiếu sổ: header "Khoản chi" bị loader gán vai "số tiền chi" ⇒ bảng E rỗng, lãi ròng = lãi gộp
+  (oracle −6,9 tr vs 10,6 tr). → đổi header "Hạng mục"; test hồi quy bằng `roles.assign` thật.
+- Test sau sửa: **195 passed** (tests/xuong). Chạy lại pilot cùng tham số để xác nhận (dưới).
+- Sửa thêm trước khi chạy lại (phát hiện khi oracle đã nghiêm): `customer_count` ở tiệm KHÔNG ghi khách — bảng chuẩn vẫn có cột
+  `customer_key` toàn rỗng nên chương trình trả 0, oracle nói unanswerable (§7). Trước đó hai bên cùng ra 0 ⇒ "KHỚP" nhưng dạy học
+  sinh trả lời 0 cho thứ sổ không ghi. → `need()` trong chương trình sinh: cột định danh/lọc (khách, kênh, hình thức TT, nhân viên,
+  nhóm khách) có mặt nhưng chưa từng được điền ⇒ MissingData. Chạy lại cổng P1 (align v3) để chắc compiler mới vẫn đúng nhãn train.
+- **Cổng P1 kiểm lại với compiler mới (align v3, `reports/2026-11-03_alignment_v3.json`)**: 1818 câu → 1355 ánh xạ, **1355/1355 đúng
+  nhãn**, gate pass (195 test, JUnit mới hơn mã). `need()` nghiêm hơn không đổi kết quả nào trên sổ train thật.
+- **Pilot lần 2 (sau mọi sửa, cùng tham số, seed 1) — P2 ĐẠT**: 2000 mẫu → **1987 KHỚP (99,35 %)**, 13 LỆCH_LOADER, 0 LỆCH_COMPILER,
+  0 LỆCH_ORACLE, 0 LỖI_CHẠY ⇒ 100 % KHỚP hoặc phân loại rõ (cổng ≥ 95 %). 13 LỆCH_LOADER đều ở Quán ăn × sqlite, câu nợ
+  (thu nợ 5, nợ thêm 4, còn nợ 4), chẩn đoán chung: 435 đơn GrabFood mà `_NOT_DEBT` của solution không nhận là đơn sàn (§4) —
+  khe thật của solution đóng băng, ghi lại, không sửa (v38 giữ nguyên); mẫu này không vào kho. Bản đồ LỆCH_LOADER theo kiểu sổ:
+  excel 0, csv_pos_lines 0, csv_orders_only 0, sqlite 13. Đa dạng: 1374 IR, 848 skeleton, 1850 khuôn bề mặt khác nhau / 2000.
+  Các LỖI_CHẠY QualifierMissing ở lần 1 không còn vì từ vựng lọc giờ theo view của sổ (không đổi bộ chặn).

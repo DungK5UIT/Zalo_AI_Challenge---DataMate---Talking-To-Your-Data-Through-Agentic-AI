@@ -192,3 +192,17 @@ def test_real_loader_new_families(tmp_path, ir):
     shop = write_shop(b, tmp_path / "shop", duplicate=True, blanks=True, shuffled=True)
     r = validate(ir, b, shop, tmp_path / "cache", CALENDAR, A)
     assert r.status == MATCH, r
+
+
+def test_filter_on_unrecorded_field_is_unanswerable():
+    """§7: a filter (or grouping) on a field the book does not record cannot be answered, whatever the metric.
+    Found in pilot P2: one-channel shops write no channel column, yet a channel filter was answered."""
+    b = staffed()
+    for field, value in (("channel", "Online"), ("payment", "Tiền mặt"), ("staff", "NV01")):
+        ok = answer(IR("revenue", P, filters=(Filter(field, (value,)),)), b, A)
+        assert ok["type"] != "unanswerable", (field, ok)
+        cut = replace(b, recorded=b.recorded - {field})
+        assert answer(IR("revenue", P, filters=(Filter(field, (value,)),)), cut, A)["type"] == "unanswerable"
+        assert answer(IR("cancel_rate", P, filters=(Filter(field, (value,)),), output_shape="percent"), cut, A)["type"] == "unanswerable"
+    cut = replace(b, recorded=b.recorded - {"staff"})
+    assert answer(IR("revenue", P, aggregation="argmax", group_by="staff", output_shape="string"), cut, A)["type"] == "unanswerable"

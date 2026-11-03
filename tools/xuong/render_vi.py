@@ -228,7 +228,7 @@ def _total(ir, as_of, ctx, family, rng, slots, protected):
         if ir.filters:
             slots["filt"] = filters_text(ir.filters, ctx, family, rng, protected, subject=True)
             frames = L.TOTAL_VQ_FRAMES_FILTERED
-        elif m in ("debt_at", "debt_added", "debt_repaid", "cancel_rate"):
+        elif m in ("debt_at", "debt_added", "debt_repaid", "cancel_rate", "cancelled_count"):
             frames = L.TOTAL_VQ_FRAMES_NOSHOP
         else:
             frames = L.TOTAL_VQ_FRAMES
@@ -271,6 +271,11 @@ def _mean(ir, as_of, ctx, family, rng, slots, protected):
 
 
 def _count_where(ir, as_of, ctx, family, rng, slots, protected):
+    if ir.group_by in ("customer", "product"):
+        n = money(ir.threshold, family, rng) if ir.metric == "revenue" else _number(ir.threshold)
+        slots["thr"] = _pick(rng, L.THRESHOLD[ir.threshold_op], family).text.format(n=n)
+        frame = _pick(rng, L.COUNT_WHERE_GROUP_FRAMES[(ir.group_by, ir.metric)], family)
+        return frame, frame.text.format(**slots)
     slots["thrnp"] = _pick(rng, L.COUNT_WHERE_NP[ir.metric], family).text
     n = money(ir.threshold, family, rng) if ir.metric in ("revenue", "gross_profit") else _number(ir.threshold)
     slots["thr"] = _pick(rng, L.THRESHOLD[ir.threshold_op], family).text.format(n=n)

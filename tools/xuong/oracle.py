@@ -86,6 +86,16 @@ def _total(book, ir, period, as_of, calendar, side="numerator"):
     """§1–5 totals. Missing recording is different from an empty, recorded book (§7)."""
     s, e = resolve(period, as_of, calendar)
     needed = {"sales"}
+    for f in (*ir.filters, *ir.denominator_filters, *(x.predicate for x in ir.exclusions)):
+        if f.field in {"channel", "payment", "staff", "customer_group", "customer", "shift"}:
+            needed.add(f.field)       # §7: a book with no channel / payment / staff column cannot filter on it
+    if ir.group_by in {"customer", "staff"}:
+        needed.add(ir.group_by)
+    if ir.metric == "customer_count" or ir.mean_per == "customer":
+        needed.add("customer")
+    if ir.metric in {"qty_base", "qty_in_unit", "gross_profit", "net_profit"} or ir.group_by == "product"             or any(f.field in {"product", "product_name", "group", "base_unit", "active_ingredient"}
+                   for f in (*ir.filters, *ir.denominator_filters, *(x.predicate for x in ir.exclusions))):
+        needed.add("product")       # §7: a book without product lines cannot answer product-level questions
     if ir.metric in {"gross_profit", "net_profit"}:
         needed.add("cost")
     if ir.metric == "net_profit":

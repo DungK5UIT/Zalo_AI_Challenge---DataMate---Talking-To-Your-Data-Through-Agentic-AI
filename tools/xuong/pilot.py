@@ -25,6 +25,7 @@ from .forbidden import Unsupported
 from .oracle import answer
 from .sampler import sample_ir, unanswerable_ir, sample_as_of, vocabulary, order_values
 from .validator import prepare, run, is_correct, audit_sales, MATCH, LOADER, COMPILER, RUNTIME, ROOT
+from .batch_exec import run_batch
 from . import shops, projections, render_vi
 
 CALENDAR = ROOT / "train/train/calendar.csv"
@@ -47,6 +48,93 @@ def load_calendar():
         return list(csv.DictReader(f))
 
 
+ORDER_FIELDS = {"customer": "customer_key", "customer_group": "customer_group", "channel": "channel",
+                "payment": "payment_method", "staff": "staff"}
+
+
+def audit_orders(book, semantic, fields):
+    """Order-level audit for projections without product lines: one row per order, revenue = sum of its lines,
+    status, order date and the order-level fields the book records."""
+    import pandas as pd
+    orders = semantic.get("orders")
+    if orders is None or not {"order_id", "ts", "status", "counts", "revenue"} <= set(orders):
+        return ["standard order fields missing"]
+    sales, statuses, revenue = book.sales(), book.statuses(), Counter()
+    from .ledger import LineAdded, money
+    for e in book.events:
+        if isinstance(e, LineAdded):
+            revenue[e.sale_id] += money(e.amount)
+    expected = Counter((s.id, round(float(revenue[s.id]), 2), statuses[s.id], pd.Timestamp(s.ts)) for s in sales.values())
+    actual = Counter((str(r.order_id), round(float(r.revenue), 2), r.status, r.ts) for r in orders.itertuples())
+    issues = []
+    if expected != actual:
+        issues.append(f"order multiset differs: missing={list((expected - actual).items())[:3]}; extra={list((actual - expected).items())[:3]}")
+    by_id = orders.set_index(orders.order_id.astype(str))
+    for f in fields:
+        col = ORDER_FIELDS[f]
+        if col not in orders:
+            issues.append(f"recorded field lost: {col}")
+            continue
+        for s in sales.values():
+            want = {"customer": s.customer, "customer_group": s.customer_group if s.customer else "", "channel": s.channel,
+                    "payment": s.payment, "staff": s.staff}[f]
+            got = by_id[col].get(s.id) if s.id in by_id.index else None
+            if (want in (None, "") and got not in (None, "") and not pd.isna(got)) or (want not in (None, "") and got != want):
+                issues.append(f"field differs: {s.id}/{col}")
+                break
+    return issues
+
+
+def audit_side_tables(book, semantic, recorded):
+    """Whole-book totals of the side tables the projection says it records: expense book (E), purchase slips (N),
+    customer payments (P). A missing or empty standard table, or a different count / sum, is a loader issue."""
+    import pandas as pd
+    from .ledger import ExpenseRecorded, StockReceived, PaymentReceived, money
+    issues = []
+    if "expenses" in recorded:
+        E = semantic.get("expenses")
+        want = [e for e in book.events if isinstance(e, ExpenseRecorded)]
+        if E is None or not len(E):
+            issues.append(f"expenses table empty: book has {len(want)} expense rows")
+        elif len(E) != len(want) or round(float(pd.to_numeric(E.amount, errors="coerce").fillna(0).sum())) != round(float(sum(money(e.amount) for e in want))):
+            issues.append(f"expenses differ: E {len(E)} rows / {float(E.amount.sum()):.0f} vs book {len(want)} / {float(sum(money(e.amount) for e in want)):.0f}")
+    if "purchases" in recorded:
+        N = semantic.get("purchases")
+        want = [e for e in book.events if isinstance(e, StockReceived)]
+        if N is None or not len(N):
+            issues.append(f"purchases table empty: book has {len(want)} purchase lines")
+        elif len(N) != len(want):
+            issues.append(f"purchases differ: N {len(N)} lines vs book {len(want)}")
+        elif "amount" in N and round(float(pd.to_numeric(N.amount, errors="coerce").fillna(0).sum())) != round(float(sum(money(e.amount) for e in want))):
+            issues.append(f"purchases differ: N amount {float(pd.to_numeric(N.amount, errors='coerce').fillna(0).sum()):.0f} vs book {float(sum(money(e.amount) for e in want)):.0f}")
+    if "payments" in recorded:
+        P = semantic.get("payments")
+        want = [e for e in book.events if isinstance(e, PaymentReceived)]
+        if P is None or not len(P):
+            issues.append(f"payments table empty: book has {len(want)} payments")
+        elif round(float(pd.to_numeric(P.amount, errors="coerce").fillna(0).sum())) != round(float(sum(money(e.amount) for e in want))):
+            issues.append(f"payments differ: P {len(P)} rows / {float(P.amount.sum()):.0f} vs book {len(want)} / {float(sum(money(e.amount) for e in want)):.0f}")
+    return issues
+
+
+def audit_debt_recognition(book):
+    """§4: COD and marketplace orders are never customer debt. The frozen solution recognises them by the TEXT of the
+    channel / payment method (helpers._NOT_DEBT); a marketplace or COD name it does not know (e.g. a food-delivery app)
+    makes its debt helpers count those orders. That is a solution gap, reported as a loader issue for debt metrics."""
+    import sys
+    sys.path.insert(0, str(ROOT / "solution"))
+    from datamate import helpers
+    from .ledger import SaleCreated
+    unknown = Counter()
+    for e in book.events:
+        if isinstance(e, SaleCreated) and (e.cod or e.marketplace):
+            if not any(helpers._NOT_DEBT.search(helpers.unaccent(x or "")) for x in (e.channel, e.payment)):
+                unknown[(e.channel, e.payment)] += 1
+    if not unknown:
+        return []
+    return [f"debt: {sum(unknown.values())} COD/marketplace orders whose channel/payment {sorted(unknown)} the solution does not recognise as non-debt"]
+
+
 class ProjectionChecker:
     """One projection of one shop: loader output prepared once, loader audit computed once."""
 
@@ -60,10 +148,15 @@ class ProjectionChecker:
         if self.biz and self.biz.get("semantic"):
             with open(self.biz["semantic"], "rb") as f:
                 self.semantic = pickle.load(f)
-            probe = IR("revenue", filters=tuple(Filter(f, ("x",)) for f in sorted(self.view.recorded) if f in COLUMNS and f != "product_name"))
-            self.audit = audit_sales(book, self.semantic, probe) if "sales" in self.view.recorded else []
-            if "sales" in self.view.recorded:
+            fields = [f for f in sorted(self.view.recorded) if f in COLUMNS and f != "product_name"]
+            if "product" in self.view.recorded and self.semantic.get("lines") is not None:
+                probe = IR("revenue", filters=tuple(Filter(f, ("x",)) for f in fields))
+                self.audit = audit_sales(book, self.semantic, probe)
                 self.audit += [i for i in audit_sales(book, self.semantic, IR("cancelled_count")) if "status" in i]
+            else:
+                self.audit = audit_orders(book, self.semantic, [f for f in fields if f in ORDER_FIELDS])
+            self.audit += audit_side_tables(book, self.semantic, self.view.recorded)
+            self.audit += audit_debt_recognition(book)
         self.audit_fields = {i.split("/")[-1] for i in self.audit if "field differs" in i or "recorded field lost" in i}
         self.audit_fields |= {COLUMNS[f] for f in ("product", "product_name") if "sales multiset" in " ".join(self.audit) or "order date" in " ".join(self.audit)}
 
@@ -72,7 +165,7 @@ class ProjectionChecker:
         if not self.semantic:
             return self.audit
         text = " ".join(self.audit)
-        hits = [i for i in self.audit if "sales multiset" in i or "order date" in i or "standard sales fields" in i]
+        hits = [i for i in self.audit if "multiset" in i or "order date" in i or "standard sales fields" in i or "standard order fields" in i]
         if ir.metric in {"cancel_rate", "cancelled_count"}:
             hits += [i for i in self.audit if "status" in i]
         wanted = {COLUMNS[f.field] for f in (*ir.filters, *ir.denominator_filters, *(x.predicate for x in ir.exclusions)) if f.field != "shift"}
@@ -80,32 +173,57 @@ class ProjectionChecker:
             wanted.add(COLUMNS[ir.group_by])
         if ir.metric == "customer_count" or ir.mean_per == "customer":
             wanted.add("customer_key")
+        if ir.metric == "qty_in_unit":
+            wanted.add("base_unit")
+        if ir.metric in {"qty_base", "qty_in_unit"} or ir.group_by == "product":
+            wanted.add("qty_base")
         if ir.metric in {"gross_profit", "net_profit"}:
             hits += [i for i in self.audit if "cost" in i]
+        if ir.metric.startswith("debt_"):
+            hits += [i for i in self.audit if i.startswith("debt:")]
+        if ir.metric == "net_profit":
+            hits += [i for i in self.audit if i.startswith("expenses")]
+        if ir.metric == "purchase_spend":
+            hits += [i for i in self.audit if i.startswith("purchases")]
+        if ir.metric in {"debt_at", "debt_added", "debt_repaid"}:
+            hits += [i for i in self.audit if i.startswith("payments")]
         hits += [i for i in self.audit if any(w in i for w in wanted)]
         return hits
 
-    def check(self, ir, as_of, question, calendar):
-        expected = answer(ir, self.view, as_of, calendar)
-        program = compile_ir(ir)
-        if not self.biz or not self.semantic:
-            return expected, None, program, LOADER, list(self.audit)
-        actual, stdout, error = run(program, self.biz["pickle"], str(CALENDAR), as_of, semantic_path=self.biz["semantic"], question=question)
+    def classify(self, ir, expected, actual, stdout, error):
         if actual is not None and not error and is_correct(actual, expected):
-            return expected, actual, program, MATCH, []
+            return MATCH, []
         issues = self.relevant_audit(ir)
         if issues:
-            return expected, actual, program, LOADER, issues[:5] + ([error] if error else [])
+            return LOADER, issues[:5] + ([error] if error else [])
         if error or actual is None:
-            return expected, actual, program, RUNTIME, [error, (stdout or "")[-300:]]
-        return expected, actual, program, COMPILER, ["audited sales rows agree; compiled answer differs"]
+            return RUNTIME, [error, (stdout or "")[-300:]]
+        return COMPILER, ["audited sales rows agree; compiled answer differs"]
+
+    def check_many(self, items, calendar):
+        """items: list of (ir, as_of, question). Returns list of (expected, actual, program, status, diagnostics)."""
+        expected = [answer(ir, self.view, as_of, calendar) for ir, as_of, _ in items]
+        programs = [compile_ir(ir) for ir, _, _ in items]
+        if not self.biz or not self.semantic:
+            return [(e, None, pr, LOADER, list(self.audit)) for e, pr in zip(expected, programs)]
+        results = run_batch([{"code": pr, "as_of": as_of, "question": q} for pr, (_, as_of, q) in zip(programs, items)],
+                            self.biz["pickle"], str(CALENDAR), self.biz["semantic"])
+        out = []
+        for (ir, _, _), e, pr, (actual, stdout, error) in zip(items, expected, programs, results):
+            status, diagnostics = self.classify(ir, e, actual, stdout, error)
+            out.append((e, actual, pr, status, diagnostics))
+        return out
 
 
 def render_context(book, meta, vocab):
-    return {"occupation": meta.get("occupation") if isinstance(meta, dict) else getattr(meta, "occupation", ""),
-            "products": vocab["product_name"], "groups": vocab["group"], "channels": vocab["channel"],
-            "payments": vocab["payment"], "staff": vocab["staff"], "customer_groups": vocab["customer_group"],
-            "units": vocab["base_unit"], "meta": meta if isinstance(meta, dict) else getattr(meta, "__dict__", {})}
+    """ShopCtx for the renderer: IR filter values are the ledger's own spellings, so the maps are identity maps."""
+    ident = lambda xs: {x: x for x in xs}
+    occupation = meta.get("occupation") if isinstance(meta, dict) else getattr(meta, "occupation", "default")
+    return render_vi.ShopCtx(occupation=occupation or "default", product_names=ident(vocab["product_name"]),
+                             product_units={p.name: p.base_unit for p in book.products},
+                             group_names=ident(vocab["group"]), channel_names=ident(vocab["channel"]),
+                             payment_names=ident(vocab["payment"]), staff_names=ident(vocab["staff"]),
+                             customer_group_names=ident(vocab["customer_group"]), unit_names=ident(vocab["base_unit"]))
 
 
 def draw(book, as_of, rng, vocab, values, calendar, unanswerable_share):
@@ -142,7 +260,7 @@ def main():
     out = Path(args.out).resolve()
     (out / "shops").mkdir(parents=True, exist_ok=True)
     calendar = load_calendar()
-    occupations = args.occupation_names or [o for o in shops.occupation_names()][:args.occupations]
+    occupations = args.occupation_names or [o.name for o in shops.OCCUPATIONS][:args.occupations]
     kinds = args.kind_names or list(projections.KINDS)[:args.kinds]
     families = list(render_vi.FAMILIES)
     gen_hash = generator_hash()
@@ -152,14 +270,17 @@ def main():
         for si in range(args.shops_per_occupation):
             shop_seed = args.seed * 100000 + oi * 1000 + si
             book, meta = shops.generate_shop(occupation, shop_seed, scale=args.scale)
-            shop_id = f"syn_{shop_seed:07d}"
+            shop_id = f"{meta['slug']}_s{meta['seed']}"
             vocab, values = vocabulary(book), order_values(book)
             ctx = render_context(book, meta, vocab)
             for ki, kind in enumerate(kinds):
                 proj = projections.project(book, meta, kind, out / "shops" / shop_id, shop_seed * 10 + ki)
+                t1 = time.time()
                 checker = ProjectionChecker(book, meta, proj, out / "cache")
+                vocab = vocabulary(checker.view)   # filters only on fields this projection records
+                t_prepare = time.time() - t1
                 rng = random.Random(f"{shop_seed}:{kind}:{args.seed}")
-                made = 0
+                made, items = 0, []
                 while made < args.per_projection:
                     as_of = sample_as_of(book, rng)
                     ir, why = draw(book, as_of, rng, vocab, values, calendar, args.unanswerable_share)
@@ -167,7 +288,12 @@ def main():
                         break
                     family = families[(sample_no + made) % len(families)]
                     question = render_vi.render(ir, as_of, ctx, family, random.Random(f"{shop_seed}:{made}"))
-                    expected, actual, program, status, diagnostics = checker.check(ir, as_of, question, calendar)
+                    items.append((ir, as_of, question, family, why))
+                    made += 1
+                t2 = time.time()
+                checked = checker.check_many([(ir, as_of, q) for ir, as_of, q, _, _ in items], calendar)
+                t_check = time.time() - t2
+                for made, ((ir, as_of, question, family, why), (expected, actual, program, status, diagnostics)) in enumerate(zip(items, checked)):
                     records.append({"sample_id": f"{shop_id}_{kind}_{made:04d}", "shop_id": shop_id, "occupation": occupation,
                                     "projection_id": proj.get("projection_id", f"{shop_id}__{kind}"), "projection_kind": kind,
                                     "ir": ir.to_dict(), "ir_hash": ir.ir_hash, "skeleton_hash": ir.skeleton_hash, "family": ir.family,
@@ -176,10 +302,10 @@ def main():
                                     "answer_type": expected["type"], "oracle_answer": expected, "actual": actual,
                                     "intended_unanswerable": why, "status": status, "diagnostics": diagnostics, "split": None,
                                     "seed": shop_seed, "provenance": {"generator": gen_hash, "projection_path": str(proj["path"])}})
-                    made += 1
-                sample_no += made
+                sample_no += len(items)
                 done = Counter(r["status"] for r in records if r["projection_kind"] == kind and r["shop_id"] == shop_id)
-                print(f"{occupation} {shop_id} {kind}: {dict(done)} ({time.time() - t0:.0f}s)", flush=True)
+                print(f"{occupation} {shop_id} {kind}: {dict(done)} prepare {t_prepare:.0f}s sample {t2 - t1 - t_prepare:.0f}s "
+                      f"check {t_check:.0f}s ({time.time() - t0:.0f}s total)", flush=True)
     (out / "samples.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records), encoding="utf-8")
     summary = summarize(records)
     (out / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")

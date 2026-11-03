@@ -55,6 +55,7 @@ METRIC_NP = {
     "debt_added": _list("rulebook §4", "nợ thêm", "tiền nợ thêm") + _list("own", "tiền khách ghi nợ thêm", "số nợ phát sinh thêm"),
     "debt_repaid": _list("rulebook §4", "tiền trả nợ", "tiền thu nợ") + _list("handbook", "tiền khách trả bớt"),
     "cancel_rate": _list("rulebook §1", "tỉ lệ đơn huỷ") + _list("own", "tỉ lệ huỷ đơn", "phần trăm đơn bị huỷ"),
+    "cancelled_count": _list("rulebook §1", "số đơn bị huỷ", "số đơn huỷ") + _list("own", "số đơn khách huỷ"),
 }
 METRIC_VQ = {
     "revenue": _list("rulebook §1", "bán được bao nhiêu tiền", "thu về bao nhiêu tiền") + _list("handbook", "bán được bao nhiêu"),
@@ -72,6 +73,7 @@ METRIC_VQ = {
     "debt_added": _list("rulebook §4", "khách nợ thêm bao nhiêu") + _list("own", "phát sinh nợ mới bao nhiêu", "ghi nợ thêm bao nhiêu tiền"),
     "debt_repaid": _list("rulebook §4", "thu nợ được bao nhiêu", "khách trả nợ bao nhiêu") + _list("handbook", "khách trả bớt bao nhiêu"),
     "cancel_rate": _list("rulebook §1", "tỉ lệ đơn huỷ là bao nhiêu phần trăm") + _list("own", "bao nhiêu % đơn bị huỷ", "tỉ lệ huỷ đơn là mấy phần trăm"),
+    "cancelled_count": _list("rulebook §1", "có bao nhiêu đơn bị huỷ") + _list("own", "bao nhiêu đơn huỷ", "mấy đơn bị khách huỷ"),
 }
 # unit word of a metric, for diff ("hơn bao nhiêu đồng")
 METRIC_UNITWORD = {
@@ -82,6 +84,7 @@ METRIC_UNITWORD = {
     "purchase_spend": _list("rulebook §9", "đồng"), "debt_at": _list("rulebook §9", "đồng"),
     "debt_added": _list("rulebook §9", "đồng"), "debt_repaid": _list("rulebook §9", "đồng"),
     "cancel_rate": _list("own", "điểm phần trăm"),
+    "cancelled_count": _list("rulebook §1", "đơn"),
 }
 
 # ----------------------------------------------------------------------------------------------- aggregation frames
@@ -126,6 +129,20 @@ COUNT_WHERE_NP = {   # what the threshold measures on each order
     "revenue": _list("rulebook §1", "tiền hàng", "doanh thu") + _list("own", "giá trị"),
     "qty_base": _list("rulebook §3", "số lượng (đơn vị cơ bản)") + _list("own", "tổng số lượng"),
     "gross_profit": _list("rulebook §5", "lãi gộp"),
+}
+# count_where grouped by customer / product (rulebook §1 "số đơn của một khách", §3 base units): how many objects whose
+# own total passes the bound. The bound is on the number of orders (order_count) or on base-unit quantity (qty_base).
+COUNT_WHERE_GROUP_FRAMES = {
+    ("customer", "order_count"): _list("rulebook §1", "{period}{filt} có bao nhiêu khách mua {thr} {order}")
+        + _list("own", "bao nhiêu khách hàng {period}{filt} có {thr} {order}", "số khách mua {thr} {order} {period}{filt} là bao nhiêu"),
+    ("product", "order_count"): _list("rulebook §1", "{period}{filt} có bao nhiêu mặt hàng xuất hiện trong {thr} {order}")
+        + _list("own", "bao nhiêu sản phẩm {period}{filt} được mua trong {thr} {order}", "số mặt hàng có {thr} {order} {period}{filt} là bao nhiêu"),
+    ("product", "qty_base"): _list("rulebook §3", "{period}{filt} có bao nhiêu mặt hàng bán được {thr} đơn vị cơ bản")
+        + _list("own", "bao nhiêu sản phẩm {period}{filt} bán ra {thr} đơn vị", "số mặt hàng bán được {thr} đơn vị {period}{filt}"),
+    ("customer", "revenue"): _list("rulebook §1", "{period}{filt} có bao nhiêu khách mua {thr}")
+        + _list("own", "bao nhiêu khách hàng {period}{filt} mua tổng cộng {thr}", "số khách mua {thr} {period}{filt} là bao nhiêu"),
+    ("product", "revenue"): _list("rulebook §1", "{period}{filt} có bao nhiêu mặt hàng bán được {thr}")
+        + _list("own", "bao nhiêu sản phẩm {period}{filt} có doanh thu {thr}", "số mặt hàng có doanh thu {thr} {period}{filt}"),
 }
 THRESHOLD = {
     "gt": _list("rulebook §2", "trên {n}", "hơn {n}", "quá {n}"),

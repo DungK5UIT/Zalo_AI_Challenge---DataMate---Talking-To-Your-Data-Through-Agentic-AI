@@ -1473,3 +1473,13 @@ Khoảng cách tới 27B (+0.932) còn 0.018 ≈ 18 câu, toàn lỗi mô hình 
   Adapter `runs/sft_s14r/adapter` (491 MB). Eval trong job HỎNG: vLLM 0.33 không nạp được model do sft_train gộp (1 shard;
   `merge_lora.py` 8 shard thì nạp được) ⇒ fetch adapter + stu_train, tắt máy (tránh 2 × 30′ chờ vô ích), chạy eval riêng
   **job s14r_ev** (08:0x VN, ngân sách 160′): merge_lora → ho 1182 / khó 426 / public 1000, cờ predict.sh.
+- **Kết quả s14r_ev — holdout: TRƯỢT.** `ab.py tv2c_ho_mix s14r_ho`: **+0.9788 vs +0.9932 (−0.0144 ± 0.0048; 2 hơn / 13 kém)**,
+  sai 2 → 8, bỏ 0,3 % → 0,8 %, code chạy 0,978 → 0,967. Tắt máy ngay (bỏ eval khó + public), unit còn **87,6**.
+  12 câu đúng → sai/bỏ rải 5 shop (biz_123 ×4, biz_120 ×3): mẫu 6 phiếu phân tán hơn (nhập bình quân: 2/6 đúng + 3 số khác
+  → bỏ), và 4 câu phiếu đa số 4/6 đúng nhưng bộ chọn split vẫn lấy nhóm thiểu số / bỏ (q_4d35 36×4 → 3, q_fb50 62.25×4 → 159.07,
+  q_b1fe ngày đúng ×4 → bỏ) — học sinh mới chọn kém hơn.
+- **Chẩn đoán**: lỗi thiết kế của tôi — train lại **từ Qwen3-14B gốc** với 1814 ví dụ (s14o có 4181, 2 chương trình/câu), nên
+  model yếu hơn s14o dù prompt khớp; không chứng minh được giả thuyết "lệch prompt". Cách đúng nếu làm tiếp: fine-tune TIẾP
+  từ s14o (STUDENT=/tmp/student đã gộp, lr thấp) với dữ liệu on-policy, ~3 h G4 + eval 1,5 h ≈ 50 unit — kỳ vọng nhỏ
+  (holdout s14o đã +0.993 với prompt vilex2), nên tôi KHÔNG chạy mà giữ unit cho kiểm tra Docker (bắt buộc, hạn 16/11).
+- Tổng đêm: rv12 7 + 4 unit (bỏ), s14r ~55 unit (trượt), s14r_ev ~12 unit. Bản nộp vẫn **v38_n2_rules (+0.914 LB)**.

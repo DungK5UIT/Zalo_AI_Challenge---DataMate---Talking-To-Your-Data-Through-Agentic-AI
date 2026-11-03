@@ -1597,3 +1597,12 @@ Khoảng cách tới 27B (+0.932) còn 0.018 ≈ 18 câu, toàn lỗi mô hình 
   làm tròn lên 3,13 — thói quen sẵn có của thầy, mẫu bị loại). 223 test (23 test mới qua loader thật).
 - Dữ liệu học: `sft_syn.jsonl` 6496 ví dụ (5977 trả lời được + 519 unanswerable = 8 %), dev_comp 1157, dev_occ 1097, dev cũ 200 (10 shop
   holdout); cũ `sft_old.jsonl` 5788 (công thức s14o, prompt vilex2). Chương trình tổng hợp: trung vị 7 dòng, tối đa 14.
+
+### P4 preflight trên Colab G4 (03/11 22:01 → 22:33, job `s14x-pre`, 1 bước)
+- Kiểm bước 0 trên 200 ví dụ cũ: loss có adapter s14o **0,0702** vs tắt adapter **0,7040** (×10) ⇒ adapter nạp đúng base Qwen3-14B.
+- Dev bước 0: cũ **0,052** · tổ hợp mới **1,371** · nghề chưa thấy **1,362** (60 ví dụ mỗi tập) — s14o chưa quen lối viết/tình huống tổng hợp.
+- Dữ liệu dùng: cũ 3560 (bỏ 2228 ví dụ của 10 shop holdout), mới 6496; ~200k token/bước (accum 16), **96 s/bước**, VRAM đỉnh **44 GB**/95.
+- Dev sau bước 1 y hệt bước 0: đúng như mong đợi — lịch warmup cho lr = 0 ở lần cập nhật đầu (lr in ra là giá trị SAU `sched.step`).
+- Chi phí: G4 ~10 unit/giờ. Kế hoạch: smoke 100 bước (~2,7 h) + 200 câu holdout; full 300 bước (~8 h) nếu smoke ổn.
+- Song song: `s14o-base` = s14o với ĐÚNG cờ v38 (`--vilex2 --abstain-unread`) trên hard 426 · ho 1182 · sealed 1635 · tv 1674 — thước so P5
+  (các run s14o cũ không có hai cờ này nên không dùng làm A).

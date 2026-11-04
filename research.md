@@ -75,6 +75,7 @@
 | **v30_s14k_student** (submissions/) — **hợp lệ ≤15B** | hard set 426: s14j **+0.933** (415 câu chấm được) | chưa nộp (ước ≈ +0.88 = v26) | Học sinh s14c + code mới (s14j toàn public, s14k 43 câu sửa hint); trùng v29 967/1000 (v26: 967) ⇒ không hơn v26. |
 | **v32_ref27b_hints** (submissions/) — **ĐÃ NỘP**, tham chiếu >15B | hard set không đổi (+0.998) | **+0.932** (ước +0.929–0.932 — khớp; v29 +0.929) | = pub31 (= v29) + 14 câu public chạy lại 27B trên Colab A100 (code dfea0a6) sau 2 luật generic: 'chiếm % tổng đơn' đếm đơn tính hai vế (q_3a9665052018 4,60 thay 4,58, 6/6), gợi ý tên hàng gần (q_9ee4a6de0ca1 300.000 thay abstain, 5/6). 1000 trả lời / 0 abstain; 998/1000 = v29. |
 | **v32_s14m_student** (submissions/) — **ĐÃ NỘP, hợp lệ ≤15B, bản cuối** | bộ khó 426: **+0.951** (s14j +0.932: +0.019 ± 0.014, control 0 mất); holdout 1182: **+0.979** (s14c +0.920) | **+0.888** (ước +0.885 ± 0.005 — khớp; v26 +0.883) | Adapter s14m (chưng cất lại với prompt code hiện tại, 2372 ví dụ) + code dfea0a6, s14m_public ghép trên v30; trùng v29 970/1000, 10 abstain. |
+| **v44_code_student** (submissions/) — **hợp lệ ≤15B**, chờ user nộp | s14o_v44 vs s14o_base: holdout 1182 **+0.9898** (Δ 0), bộ khó 426 **+0.9836** (+0.0023 ± 0.0062, control 0 mất), tv 1674 +0.9946 (Δ 0), sealed 1635 +0.7590 (−0.0018 ± 0.0039, prompt trùng hệt ⇒ nhiễu) | — (v38 +0.914) | s14o + cờ v38 + 7 sửa code chung (22b852e; mục "v44" cuối file). Lượt public đủ 1000 câu mới + 5 câu imeis chạy lại: 986 trả lời / 14 abstain; 52 câu khác v38 (24 dòng "Tong cong" dev_004). Trùng 27B 942 (v38 985) — không dùng để ước: 27B cũng đếm dòng tổng |
 | **v16_ref27b_stock** (submissions/) — **ĐÃ NỘP, tham chiếu >15B** | hard set 426: **+0.939** (h0 +0.840) | **+0.802** (ước +0.80–0.83; +0.005 vs v15) | Chạy lại toàn bộ public (2 shard, 27B, 6@3 + select split + lone + `--caps`, code 2287bce): 990 trả lời / 10 abstain; trùng v15 961/1000, khác 37 (13 số→số, 5 abstain→số, 4 số→abstain, 1 số→unanswerable do luật năng lực: dev_004 không ghi lý do huỷ). Gồm lớp tồn kho K/U, qty_base nhập theo U, luật năng lực, giờ trong ngày, tên NV, hạng khách |
 | **v15_ref27b_fixes** (submissions/) — **ĐÃ NỘP, tham chiếu >15B** | — | **+0.797** (+0.016 vs ref_q38_27b) | = ref_q38_27b, chỉ thay 16 câu thuộc 5 sửa đọc dữ liệu (size_label, base_unit §10, tên Bắc/Nam, model_line §6, luật unanswerable) ⇒ +16 điểm trên 16 câu: mọi câu đổi đều đúng. Xác nhận hướng "tìm lỗi đọc dữ liệu im lặng" |
 | **v14_s14_distilled** (submissions/) — **ĐÃ NỘP, hợp lệ ≤15B** | holdout 10 shop **+0.904** (14B gốc +0.838) | **+0.669** (≈ 787 đúng / 119 sai, precision 87%) | Qwen3-14B LoRA chưng cất từ 27B (1749 code đúng trên train). 906 trả lời. Ước trước khi nộp +0.67 ± 0.03 (theo độ trùng với q38) ⇒ phép ước khớp. Bản ≤15B tốt nhất hiện tại |
@@ -1677,3 +1678,48 @@ Khoảng cách tới 27B (+0.932) còn 0.018 ≈ 18 câu, toàn lỗi mô hình 
 - Thời gian/câu +12–27 % (dưới trần 1,3×). sealed theo họ: số khách +0,11, qty_in_unit +0,06, tỉ lệ huỷ +0,04 nhưng thu nợ −0,17, lãi ròng −0,13.
 - Quyết định: **giữ v38**, không chạy lại public, không đổi bản nộp; solution/ không đổi. Báo cáo: `work/bao_cao/2026-11-04_xuong_ket_qua.html`.
 - Unit Colab đã dùng cho P4/P5: ~1000 → 890 (preflight, 2 smoke, 2 eval adapter, 2 lần mốc s14o — lần 1 mất, P5 ứng viên).
+
+## v44 — sửa code theo loại lỗi, model giữ s14o (04/11/2026; nhánh `xuong`; `work/KE_HOACH_V44.md`; báo cáo `work/bao_cao/2026-11-04_v44_sua_code.html`)
+
+### Bước 1 — 7 sửa chung, mỗi sửa một commit + test hồi quy (pytest solution 463 passed, tests/xuong 236 passed, P1 ĐẠT 1355/1355)
+- 0597999 loader: nhãn cuối sổ so trên chữ bỏ dấu ("Tong cong", "Cong"); nhãn không dấu chỉ tính khi dòng thưa (khách "Tong Nam Huong"
+  ở dev_008 giữ nguyên); thêm dòng thưa có số tiền = tổng các dòng trên. Public: chỉ dev_004 mất 18 dòng (doanh thu L 38,2 tỉ → 19,5 tỉ).
+- 7cc33e7 + 4ce29c0: bỏ `_group_from_names`; năng lực `product_group` (cột nhóm / loại / danh mục, kể cả "Loại" của shop điện thoại);
+  "mỗi nhóm" trỏ về các nhóm đã kể trong câu không phải nhóm hàng.
+- 5c3b288 gợi ý NCC chỉ "chính"; "uy tín / đáng tin cậy / tin cậy / có tâm" ⇒ phẩm chất cá nhân (§7).
+- d145611 `_JOB_CANON` nhớt láp nhận "nhớt/dầu hộp số", "dầu láp"; status `job_spellings` liệt kê cách viết lạ (chỉ báo).
+- c58b6b0 `_NOT_DEBT` + grabfood, shopeefood, baemin, befood, gofood, now.
+- 27d1270 mục 6: `_ID_COL`, `_DATE_COL`, cột ghi chú (loader), `_CURRENCY`, `_VI_MONTH` (parse), tiêu đề README "## Cột trong" và
+  cột bảng đơn (roles) đọc cả chữ không dấu. Không đổi gì trên train / tv / sealed.
+- 22b852e (bước 5) `H.imeis(bảng)` đọc cột imei — trước đó đi qua TÊN CỘT nên "máy bán ∩ máy bảo hành" = số cột chung (3).
+
+### Bước 2 — cổng (Colab G4, `tools/xuong/reports/2026-11-04_v44_gates.json`)
+| tập | n | s14o_base | s14o_v44 | Δ ± SE | B>/A> | cổng |
+|---|---|---|---|---|---|---|
+| ho | 1182 | 0,9898 | 0,9898 | 0 | 0/0 | ĐẠT |
+| hard | 426 | 0,9812 | 0,9836 | +0,0023 ± 0,0062 | 2/2, control 0 | ĐẠT |
+| tv | 1674 | 0,9946 | 0,9946 | 0 ± 0,0008 | 1/1 | ĐẠT (`--min-delta tv=-0.003`) |
+| sealed | 1635 | 0,7609 | 0,7590 | −0,0018 ± 0,0039 (σ_shop 0,0032) | 16/19 | trượt chữ ("không giảm"), nhiễu |
+- Prec unanswerable 1,00 / 1,00 / 1,00 / 0,89 → 0,89 (401 → 399); thời gian 22,4 → 22,3 s.
+- Khoá prompt (sha câu đầu): sealed 1635/1635 trùng hệt mà 36 câu đổi ⇒ nhiễu vLLM; ho/hard/tv 641 prompt đổi (5 shop train mất
+  nhóm đoán) ⇒ 0 câu đổi đáp án. Không sửa nào gây Δ âm ⇒ không bỏ sửa nào.
+
+### Bước 3 — public (runs/v44pub_public: code 27d1270, G4 18:39 → 19:09; runs/v44imei_public: 5 câu imeis, 22b852e)
+- `submissions/v44_code_student.jsonl`: 986 trả lời / 14 bỏ; **52 câu khác v38**: 24 dòng "Tong cong" dev_004 (doanh thu,
+  bình quân đơn, so tháng, ngày cao nhất, ca chiều/sáng, % khách ≥ N đơn), 6 nhóm hàng → unanswerable (dev_002 ×3, dev_004 ×3),
+  2 NCC uy tín → unanswerable, 1 nhớt láp 20 → 26, 2 bảo hành dev_014 3 → 5 (6/6), 17 nhiễu.
+- Nhiễu có hai nguồn: lấy mẫu (10 câu prompt trùng hệt run gốc của v38, vd bảng hoa hồng dev_012 1/6 phiếu) và **numpy Colab
+  2.1.3 → 2.4.6** (run v38 02/11 vs mọi run từ 03/11): `value_counts` xếp giá trị hoà khác thứ tự ⇒ "e.g." trong `loader.profile`
+  khác ⇒ prompt khác dù code + dữ liệu y nguyên. Cổng không bị ảnh hưởng (base và v44 cùng 2.4.6). Dockerfile không ghim numpy.
+- Trùng 27B (v32_ref27b) 942 (v38 985): phần tụt nằm ở dev_004, nơi 27B cũng cộng dòng tổng ⇒ phép ước LB theo độ trùng hỏng
+  lần này. Không chọn câu theo public.
+
+### Bước 5 — chẩn đoán 11 câu kế hoạch §3 (đọc log, không dùng cột "→ đúng" lấy từ v43)
+- imeis(bảng) — bug helper ⇒ sửa (22b852e). Các loại còn lại KHÔNG có câu nào trong train/holdout/tv/sealed ⇒ chưa sửa:
+  hạn trả "trong tháng M" lọc theo O.ts thay vì due_date (dev_004); "máy" chỉ lấy máy mới (dev_014; gợi ý đã ghi đúng);
+  trung bình mỗi thứ X `round()` về nguyên (§9: 2 số lẻ) + chia số ngày có phiếu (dev_012); "hay đổi ý" lọc O.counts rồi tìm
+  đơn huỷ ⇒ rỗng (dev_008); "từng bên" 6/6 mẫu một số (dev_013, cổng chặn đúng). dev_006 lô HSD chưa soi.
+- Lỗi phụ: gợi ý hạn trả bắn nhầm "trung bình một ngày thanh toán bằng …" (1 câu sealed).
+
+### Docker — chưa làm (user: "docker tính sau"; base giữ vllm/vllm-openai:v0.10.1.1; hạn 16/11)
+- Trước khi build: xếp giá trị hoà trong `loader.profile` theo giá trị (bỏ phụ thuộc numpy) rồi đo lại cổng, hoặc ít nhất ghim numpy.

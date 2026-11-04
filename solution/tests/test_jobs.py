@@ -1,4 +1,5 @@
 import pandas as pd
+import pytest
 
 from datamate import helpers as H, hints, unrecorded
 
@@ -16,6 +17,18 @@ def test_job_items_and_mask_follow_the_repair_rulebook():
 
 def test_imeis_flatten_two_device_lines():
     assert H.imeis(pd.Series(["351", "352 / 353", None, " 354 "])) == {"351", "352", "353", "354"}
+
+
+def test_imeis_of_a_table_reads_its_imei_column():
+    """v44: generated code often passes the frame (H.imeis(sold)); iterating a frame walks its column NAMES, so
+    'sold & warranty' was the set of shared column names. A frame now means its imei column."""
+    sold = pd.DataFrame({"ts": ["2025-08-01"] * 3, "product_name": ["A", "B", "C"], "imei": ["1", "2 / 3", None],
+                         "amount": [1, 2, 3]})
+    W = pd.DataFrame({"ts": ["2025-09-01", "2025-09-02"], "imei": ["2", "9"], "product_name": ["B", "Z"]})
+    assert H.imeis(sold) == {"1", "2", "3"} and H.imeis(sold) & H.imeis(W) == {"2"}
+    assert H.imeis(sold) == H.imeis(sold.imei)
+    with pytest.raises(KeyError):
+        H.imeis(pd.DataFrame({"ts": ["2025-08-01"]}))
 
 
 def test_hours_questions_are_gated_when_the_shop_has_no_time_of_day():

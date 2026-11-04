@@ -526,7 +526,10 @@ def job_mask(R, job, warranty=False):
 
 
 def imeis(series):
-    """Set of IMEIs in a column where a line with two devices writes "a / b"."""
+    """Set of IMEIs in a column where a line with two devices writes "a / b". A table (L / W rows) means its imei
+    column: iterating a DataFrame would walk its column names. A table without one raises KeyError."""
+    if isinstance(series, pd.DataFrame):
+        series = series["imei"]
     out = set()
     for v in series.dropna():
         for part in re.split(r"\s*/\s*", str(v)):

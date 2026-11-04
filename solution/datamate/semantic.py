@@ -158,6 +158,9 @@ def build(T, readme):
     if ln is None:
         rep = _safe(_repairs, T, RL, status=status, name="repairs")
         if rep is not None:
+            odd = H.job_spelling_suspects(rep["jobs"]) if "jobs" in rep else []
+            if odd:  # report only (an unseen shop's spelling of a known job); job_items does not merge them
+                status["job_spellings"] = "; ".join(odd)
             return {"lines": None, "orders": None, "repairs": rep,
                     "staff": _safe(_staff, T, RL, status=status, name="staff"), "status": status}
         out = _orders_only(T, RL)

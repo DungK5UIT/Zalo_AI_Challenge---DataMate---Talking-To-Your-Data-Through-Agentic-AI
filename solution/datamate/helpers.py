@@ -447,8 +447,8 @@ def avg_purchase_price(N, product_key, period):
 _JOB_CANON = [  # repair-book job words (rulebook "Sửa xe"): canonical job <- spellings, unaccented
     ("vá", r"^va( xe| ruot| lop| sam| banh)?$"),
     ("ruột", r"^(thay )?ruot( xe| moi)?$|^thay ruot"),
-    ("nhớt láp", r"^(thay )?(nhot|dau) lap$|^lap$"),
-    ("nhớt", r"^(thay )?nhot(?! lap)( .*)?$"),  # "nhớt", "nhớt máy", "nhớt castrol power1": engine oil
+    ("nhớt láp", r"^(thay )?(nhot|dau) (lap|hop so)$|^lap$"),  # gear oil: "nhớt láp", "nhớt hộp số", "dầu láp"
+    ("nhớt", r"^(thay )?nhot(?! lap| hop so)( .*)?$"),  # "nhớt", "nhớt máy", "nhớt castrol power1": engine oil
     ("sửa điện", r"^(sua|lam) dien$"),
     ("bảo dưỡng", r"^bao duong( tong quat| xe)?$|^bd(tq)?$|^bao tri$"),
     ("vệ sinh nồi", r"^(ve sinh|vs|lam) noi$|^ve sinh ly hop$"),
@@ -485,6 +485,29 @@ def job_items(cell):
         if canon not in out:
             out.append(canon)
     return out
+
+
+def job_spelling_suspects(jobs, min_slips=5, ratio=2.0, limit=5):
+    """Job words of a repair book that may be an unknown spelling of a known job (for an unseen shop's status,
+    never merged automatically): a word no _JOB_CANON rule maps that never appears on the same slip as a known
+    job of comparable frequency (two spellings of one job are not written twice on one slip). Returns notes
+    like "'nhớt hộp số' (12 slips) never on a slip with 'nhớt láp' (10 slips)", most frequent first."""
+    known = {c for c, _ in _JOB_CANON}
+    slips = [set(job_items(v)) for v in jobs]
+    count = {}
+    for s in slips:
+        for j in s:
+            count[j] = count.get(j, 0) + 1
+    out = []
+    for u, cu in sorted(count.items(), key=lambda kv: (-kv[1], kv[0])):
+        if u in known or cu < min_slips:
+            continue
+        for k, ck in sorted(count.items(), key=lambda kv: (-kv[1], kv[0])):
+            if k not in known or ck < min_slips or not (1 / ratio <= cu / ck <= ratio):
+                continue
+            if not any(u in s and k in s for s in slips):
+                out.append(f"{u!r} ({cu} slips) never on a slip with {k!r} ({ck} slips)")
+    return out[:limit]
 
 
 def job_mask(R, job, warranty=False):

@@ -28,3 +28,16 @@ def test_hours_questions_are_gated_when_the_shop_has_no_time_of_day():
 def test_th_number_hint_says_month_not_weekday():
     assert "MONTH" in hints.hint_text("Dthu th4, th5, th6 mỗi tháng được nhiêu z?")
     assert "MONTH" not in hints.hint_text("thứ 4 tuần này bán được bao nhiêu")
+
+
+def test_gear_oil_spellings_and_unknown_spelling_report():
+    """v44: 'nhớt hộp số' / 'dầu hộp số' are gear oil (nhớt láp), not engine oil; a word no rule maps that never
+    shares a slip with a known job of similar frequency is reported (status only, never merged)."""
+    for w in ("nhớt hộp số", "Nhot hop so", "dầu hộp số", "thay nhớt hộp số", "dầu láp", "nhớt láp"):
+        assert H.job_items(w) == ["nhớt láp"], w
+    assert H.job_items("nhớt máy") == ["nhớt"] and H.job_items("thay nhớt") == ["nhớt"]
+    R = pd.DataFrame({"jobs": ["dầu số"] * 6 + ["nhớt láp"] * 5 + ["vá, nhớt"] * 6 + ["bảo dưỡng"] * 2})
+    notes = H.job_spelling_suspects(R["jobs"])
+    assert any("'dầu số'" in n and "'nhớt láp'" in n for n in notes), notes
+    assert not any("'nhớt'" in n.split("never")[0] for n in notes)  # known jobs are never suspects
+    assert H.job_spelling_suspects(pd.Series(["vá", "vá, rửa", "rửa"] * 5)) == []

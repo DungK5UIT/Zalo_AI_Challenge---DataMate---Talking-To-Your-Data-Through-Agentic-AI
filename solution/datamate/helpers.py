@@ -266,7 +266,9 @@ def install_period_comparisons():
     S._period_aware = True
 
 
-_NOT_DEBT = re.compile(r"\bcod\b|giao hang thu tien|thu ho|san|shopee|lazada|tiktok|tmdt|marketplace")
+# food-delivery apps collect the money like a marketplace (rulebook §4 "đơn bán qua sàn"): not customer debt
+_NOT_DEBT = re.compile(r"\bcod\b|giao hang thu tien|thu ho|san|shopee|lazada|tiktok|tmdt|marketplace|"
+                       r"grab ?food|shopee ?food|baemin|\bbe ?food\b|\bgo ?food\b|\bnow\b")
 
 
 def _debt_orders(O):

@@ -97,3 +97,16 @@ def test_more_regional_words_for_goods():
     assert H.find_names(goods, "Hoa quả nghiền HiPPiS 100g") == ["Trái cây nghiền HiPPiS 100g"]
     assert H.find_names(goods, "canh chua ca trau") == ["Canh chua cá lóc"]
     assert H.find_names(goods, "Găng tay tất chân sơ sinh") == ["Bao tay bao chân sơ sinh"]
+
+
+def test_food_delivery_apps_are_not_customer_debt():
+    """v44: GrabFood / ShopeeFood / Baemin / BeFood / GoFood / Now collect the money like a marketplace (§4)."""
+    import pandas as pd
+    from datamate import helpers as H
+    chans = ["Tại quầy", "GrabFood", "ShopeeFood", "Baemin", "BeFood", "Gofood", "Now", "Grab Food", "Zalo"]
+    O = pd.DataFrame({"order_id": [f"D{i}" for i in range(len(chans))], "ts": pd.Timestamp("2026-01-05"),
+                      "status": "done", "order_total": 100000.0, "channel": chans})
+    P = pd.DataFrame({"order_id": [], "ts": pd.to_datetime([]), "amount": []})
+    owed = H.debt_at(O, P, "2026-01-10")
+    assert owed["order_id"].tolist() == ["D0", "D8"]
+    assert len(H.debt_at(O.assign(channel="Nowhere shop"), P, "2026-01-10")) == len(chans)  # "now" only as a word

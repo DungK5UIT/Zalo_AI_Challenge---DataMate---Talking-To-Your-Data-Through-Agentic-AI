@@ -5,7 +5,7 @@ import re
 
 import pandas as pd
 
-_CURRENCY = re.compile(r"\s*(vnđ|vnd|đồng|₫|đ)$")
+_CURRENCY = re.compile(r"\s*(vnđ|vnd|đồng|dong|₫|đ)$|(?<=\d)\s*d$")  # "50.000 dong", "50000d" typed without accents
 _TR = re.compile(r"^(-?\d+(?:[.,]\d+)?)\s*(tr|triệu|trieu|m)\s*(\d*)$")
 _METRE = re.compile(r"^(-?\d+(?:[.,]\d+)?)\s+m[23]?$")
 _K = re.compile(r"^(-?\d+(?:[.,]\d+)?)\s*(k|nghìn|nghin|ngàn|ngan)$")
@@ -62,7 +62,7 @@ def to_num(v):
     return None
 
 
-_VI_MONTH = re.compile(r"^(\d{1,2})\s*(?:thg|tháng|th)\s*(\d{1,2})(?:[\s,/]*(\d{4}))?$")
+_VI_MONTH = re.compile(r"^(\d{1,2})\s*(?:thg|tháng|thang|th)\s*(\d{1,2})(?:[\s,/]*(\d{4}))?$")
 _DMY = re.compile(r"^(\d{1,2})([/\-.])(\d{1,2})(?:\2(\d{2,4}))?(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$")
 _YMD = re.compile(r"^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?")
 

@@ -61,8 +61,10 @@ def _frame_from_rows(rows):
     return df.loc[:, [c for c in df.columns if not (c.startswith("col") and df[c].isna().all())]]
 
 
-_ID_COL = re.compile(r"(^mã|imei|sđt|điện thoại|phone|mã vạch|ean|barcode|biển số|stt$|^id$|_id$|^ma_)", re.I)
-_DATE_COL = re.compile(r"(ngày|ngay|thời gian|thoi gian|date|time|hạn|han_)", re.I)
+# matched on the unaccented lower-case header (_fold): "Mã KH" and "Ma KH", "SĐT" and "SDT", "Hạn" and "Han"
+_ID_COL = re.compile(r"(^ma( |_|$)|^ma(kh|sp|hd|dh|nv|ncc|vach|hang|don)|imei|sdt|dien thoai|phone|ean|barcode|"
+                     r"bien so|stt$|^id$|_id$)")
+_DATE_COL = re.compile(r"(ngay|thoi gian|date|time|\bhan\b|han_)")
 
 
 _FOOTER = re.compile(r"^\s*(tổng cộng|tổng tháng|tổng số|tổng|cộng|ghi chú\s*:)", re.I)
@@ -175,7 +177,7 @@ def _convert(df, default_year):
     df = _drop_footer_rows(_drop_repeated_headers(df))
     for c in list(df.columns):
         s = df[c]
-        if pd.api.types.is_numeric_dtype(s) and _DATE_COL.search(c):
+        if pd.api.types.is_numeric_dtype(s) and _DATE_COL.search(_fold(c)):
             nn = s.dropna()
             if len(nn) and nn.between(20000, 80000).mean() >= _CONVERT_MIN:
                 df[c + "__raw"] = s
@@ -191,13 +193,13 @@ def _convert(df, default_year):
         texty = sample.map(lambda v: not isinstance(v, (int, float)))
         real = sample[texty].map(lambda v: to_date(v, default_year)).notna()
         serials = sample.map(lambda v: to_date(v, None, serial=True) is not None and to_date(v, default_year) is None)
-        if real.sum() >= 0.2 * len(sample) or (_DATE_COL.search(c) and (texty.any() or serials.mean() >= _CONVERT_MIN)):
+        if real.sum() >= 0.2 * len(sample) or (_DATE_COL.search(_fold(c)) and (texty.any() or serials.mean() >= _CONVERT_MIN)):
             dates = sample.map(lambda v: to_date(v, default_year, serial=True))
             if dates.notna().mean() >= _CONVERT_MIN:
                 df[c + "__raw"] = s
                 df[c] = pd.to_datetime(s.map(lambda v: to_date(v, default_year, serial=True)))
                 continue
-        if _ID_COL.search(c) or sample.map(lambda v: isinstance(v, str) and (
+        if _ID_COL.search(_fold(c)) or sample.map(lambda v: isinstance(v, str) and (
                 (bool(re.search(r"[a-zA-Z]{2}\d{3}", v)) and to_num(v) is None)  # "SP001" yes, "12tr460" no
                 or (len(v) > 1 and v[:1] == "0" and v.isdigit()))).mean() > 0.3:
             df[c] = s.map(lambda v: _nfc(str(v)) or None if v is not None and not (isinstance(v, float) and v != v)

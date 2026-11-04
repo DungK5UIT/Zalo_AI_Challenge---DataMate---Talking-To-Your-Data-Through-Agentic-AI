@@ -183,7 +183,7 @@ def readme_columns(readme):
     """{file or 'file::sheet' (as written): {column: description}} from the '## Cột trong' sections."""
     out, cur = {}, None
     for line in readme.splitlines():
-        m = re.match(r"^## Cột trong `([^`]+)`(?:, sheet `([^`]+)`)?", line)
+        m = re.match(r"^## C(?:ột|ot|ôt|ọt) trong `([^`]+)`(?:, sheet `([^`]+)`)?", line, re.I)
         if m:
             cur = m.group(1) + ("::" + m.group(2) if m.group(2) else "")
             out[cur] = {}
@@ -226,7 +226,8 @@ def assign(T, readme):
     """{table: {column: role}} for every table; columns without a known role are left out."""
     described = readme_columns(readme)
     # "các dòng cùng **STT** là một đơn": that column is the order code whatever its name suggests
-    order_cols = set(re.findall(r"cùng \*\*([^*]+)\*\* là một (?:đơn|hoá đơn|hóa đơn)", readme))
+    order_cols = set(re.findall(r"c(?:ùng|ung) \*\*([^*]+)\*\* l(?:à|a) m(?:ột|ot) (?:đơn|don|ho(?:á|a|ó) (?:đơn|don))",
+                                readme, re.I))
     out = {}
     for name, df in T.items():
         desc = _described(name, described) or {}

@@ -67,7 +67,8 @@ def test_product_group_needs_a_group_column():
               "thang 1 nhom do uong ban dc bao nhieu", "nhóm sản phẩm nào bán chạy nhất?"):
         assert missing_capability(q, caps).startswith("product groups"), q
     for q in ("nhóm khách thân thiết mua bao nhiêu?", "bao nhiêu khách nợ nhóm 0-7 ngày", "nhóm nào mua nhiều nhất",
-              "thuốc nhôm phosphat bán được mấy gói", "thuoc nhom phosphat ban duoc may goi", "Doanh thu tháng 1/2025?"):
+              "thuốc nhôm phosphat bán được mấy gói", "thuoc nhom phosphat ban duoc may goi", "Doanh thu tháng 1/2025?",
+              "tiền nợ chia theo tuổi nợ 0–7, 8–15 và trên 15 ngày, mỗi nhóm bnhiu?"):
         assert not (missing_capability(q, caps) or "").startswith("product groups"), q
     rows = [["HD1", "2025-01-02", "Hoàn thành", "Khách lẻ", "Bia Tiger", 2, "thùng", 100]]
     grp = pd.DataFrame({"Tên hàng": ["Bia Tiger"], "Nhóm hàng": ["bia"]})
@@ -80,3 +81,11 @@ def test_groups_are_not_guessed_from_product_names():
             ["HD2", "2025-01-03", "Hoàn thành", "Lan", "Gạch ống 8x8x18 Tuynel", 100, "viên", 20]]
     S = semantic.build(_T(rows), README)
     assert "group" not in S["lines"] and "group" not in S["status"]
+
+
+def test_a_kind_column_records_groups():
+    """A phone shop's "Loại" (máy mới / máy cũ / phụ kiện, L.product_type) is the grouping "nhóm máy cũ" asks for."""
+    rows = [["HD1", "2025-01-02", "Hoàn thành", "Lan", "iPhone 13 128GB", 1, "cái", 100]]
+    kind = pd.DataFrame({"Tên hàng": ["iPhone 13 128GB"], "Loại": ["máy cũ"]})
+    caps, _ = _caps(rows, extra_tables={"danh_muc.csv": kind})
+    assert caps["product_group"][0] and missing_capability("06/2025 nhóm máy cũ bán được bnhiu tiền?", caps) is None

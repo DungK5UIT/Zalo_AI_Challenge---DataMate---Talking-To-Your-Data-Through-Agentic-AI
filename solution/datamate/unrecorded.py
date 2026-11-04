@@ -87,8 +87,10 @@ _CAPS = [
     # "nhóm <tên>" of goods (§3 "theo cột nhóm hàng"): not a customer group, a debt-age bucket ("nhóm 0–7 ngày"),
     # a period or a question word; never "nhôm" (aluminium: "nhôm phosphat", "nhôm kính"), see _written_nhom
     (re.compile(r"\bnhom (hang|san pham|sp|mat hang|mon|thuoc)\b|"
-                r"\bnhom (?!(khach|kh|than thiet|vip|si|le|tuoi|no|ngay|nao|gi|cua|thang|tuan|nam|quy|tu|tren|duoi|"
-                r"nay|kia|nhan vien|nv|tho|phosphat|hydroxyd|hydroxit|kinh|xingfa|dinh hinh)\b)[a-z]{2,}"),
+                # "mỗi / từng / các nhóm" alone refers back to buckets the question listed (tuổi nợ 0-7, 8-15, ...)
+                r"(?<!\bmoi )(?<!\btung )(?<!\bcac )(?<!\bnhung )\bnhom (?!(khach|kh|than thiet|vip|si|le|tuoi|no|ngay|"
+                r"nao|gi|cua|thang|tuan|nam|quy|tu|tren|duoi|nay|kia|nhan vien|nv|tho|phosphat|hydroxyd|hydroxit|kinh|"
+                r"xingfa|dinh hinh|bao|bn|bnhiu|bnhieu|bnh|may|nhieu|nhiu|la|thi|the|ra|duoc|dc|co|chiem|ban)\b)[a-z]{2,}"),
      None, "product_group", "product groups (no group column; §3 groups by the shop's group column)"),
     (re.compile(r"\b(tai quay|qua dien thoai|qua zalo|zalo oa|online|offline|shopee|lazada|tiktok|grab|facebook|"
                 r"kenh (ban|nao)|moi kenh|tung kenh|theo kenh|giao tan noi|an tai cho|ban mang ve|ban tai cho)\b"),

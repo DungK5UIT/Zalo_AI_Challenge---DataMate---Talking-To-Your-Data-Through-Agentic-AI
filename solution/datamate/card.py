@@ -70,9 +70,12 @@ def capabilities(S, T, readme=""):
         sh = _share(O, col)
         put(name, sh > 0, f"{what}: {sh:.0%} of orders filled" + (f", values {O[col].dropna().astype(str).unique()[:6].tolist()}" if sh > 0 else ""))
     # §3 "nhóm hàng theo cột nhóm hàng": a group, category or trade column anywhere counts as recording it
+    # (a kind column is a grouping too: a phone shop's "Loại" = máy mới / máy cũ / phụ kiện, L.product_type)
     gcol = [k for k in col_keys if (k.startswith("nhom") and not k.startswith("nhomkhach")) or
-            k.startswith(("loaihang", "loaisanpham", "loaisp", "danhmuc", "nganhhang", "category"))]
-    has_group = _share(L, "group") > 0 or "group" in all_roles or bool(gcol)
+            k.startswith(("loaihang", "loaisanpham", "loaisp", "loaimay", "danhmuc", "nganhhang", "category")) or
+            k == "loai"]
+    has_group = (_share(L, "group") > 0 or _share(L, "product_type") > 0 or bool({"group", "product_type"} & all_roles)
+                 or bool(gcol))
     put("product_group", has_group, "product groups recorded" if has_group
         else "no product group (nhóm hàng) column: questions about a product group cannot be answered")
     put("cost", (_share(L, "cost") > 0) or "cost" in all_roles,

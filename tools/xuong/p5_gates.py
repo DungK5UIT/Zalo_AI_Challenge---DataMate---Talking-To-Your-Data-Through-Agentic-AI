@@ -135,7 +135,12 @@ def main():
     ap.add_argument("--runs", default="runs")
     ap.add_argument("--sets", default="ho hard tv sealed")
     ap.add_argument("--out", default="")
+    ap.add_argument("--min-delta", nargs="*", default=[], metavar="SET=X",
+                    help="override a set's delta gate, e.g. tv=-0.003 sealed=0 (code-only changes: v44)")
     args = ap.parse_args()
+    for kv in args.min_delta:
+        k, v = kv.split("=")
+        SETS[k] = {**SETS[k], "min_delta": float(v)}
     runs = (ROOT / args.runs) if not Path(args.runs).is_absolute() else Path(args.runs)
     out = []
     for s in args.sets.split():
@@ -146,7 +151,7 @@ def main():
             out.append(evaluate(s, SETS[s], ra, rb))
         print(show(out[-1]))
     ok = all(r.get("pass") for r in out)
-    print("P5 GATES:", "ĐẠT" if ok else "KHÔNG ĐẠT")
+    print("P5 GATES:" if not args.min_delta else f"GATES ({' '.join(args.min_delta)}):", "ĐẠT" if ok else "KHÔNG ĐẠT")
     if args.out:
         Path(args.out).write_text(json.dumps({"sets": out, "pass": ok}, ensure_ascii=False, indent=1), encoding="utf-8")
     return 0 if ok else 1

@@ -5,15 +5,6 @@ import pandas as pd
 from datamate import executor, helpers as H, hints, unrecorded
 
 
-def test_group_rules_match_unaccented_and_double_spaced_names():
-    assert H.group_from_name("Bac xiu (M)", "café") == "cà phê" and H.group_from_name("Sinh  tố xoài (M)") == "sinh tố"
-    assert H.group_from_name("Tra dao cam sa (M)", "café") == "trà" and H.group_from_name("Cold  brew (L)") == "cà phê"
-    assert H.group_from_name("Tra dao cam sa (M)") is None  # trade unknown: no loose match ('ổ cắm' would bite)
-    names = ["Cà phê đen (M)", "Ca phe sua (M)", "Bac xiu (M)", "Trà sữa trân châu (M)", "Banh tiramisu",
-             "Nước  ép cam (M)", "Da xay cookie (M)", "Topping Pudding trứng", "Soda chanh (M)", "Sinh  tố xoài (M)"]
-    assert H.group_domain(names)[0] == "café"
-
-
 def test_executor_drops_warranty_visits_and_expenses_after_today(tmp_path):
     tables = {"a.csv": pd.DataFrame({"x": [1]})}
     sem = {"warranty": pd.DataFrame({"ts": pd.to_datetime(["2025-05-01", "2025-06-01", "2025-06-02"]), "imei": ["1", "2", "3"]}),

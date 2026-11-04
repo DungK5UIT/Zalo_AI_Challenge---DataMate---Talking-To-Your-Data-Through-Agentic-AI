@@ -7,7 +7,7 @@ import re
 
 import pandas as pd
 
-from .helpers import unaccent
+from .helpers import norm, unaccent
 
 # question pattern, column-name pattern that would record it (None: no column can), what is missing
 _KINDS = [
@@ -81,6 +81,12 @@ _CAPS = [
      None, "customer_identity", "who the customer of each order is (no customer code or name)"),
     (re.compile(r"\bnhom khach\b|\bkhach (hang )?nhom\b|\bloai khach\b|\bkhach (vip|than thiet|si)\b|"
                 r"\bnhom (vip|than thiet)\b"), None, "customer_group", "customer groups / types"),
+    # "nhóm <tên>" of goods (§3 "theo cột nhóm hàng"): not a customer group, a debt-age bucket ("nhóm 0–7 ngày"),
+    # a period or a question word; never "nhôm" (aluminium: "nhôm phosphat", "nhôm kính"), see _written_nhom
+    (re.compile(r"\bnhom (hang|san pham|sp|mat hang|mon|thuoc)\b|"
+                r"\bnhom (?!(khach|kh|than thiet|vip|si|le|tuoi|no|ngay|nao|gi|cua|thang|tuan|nam|quy|tu|tren|duoi|"
+                r"nay|kia|nhan vien|nv|tho|phosphat|hydroxyd|hydroxit|kinh|xingfa|dinh hinh)\b)[a-z]{2,}"),
+     None, "product_group", "product groups (no group column; §3 groups by the shop's group column)"),
     (re.compile(r"\b(tai quay|qua dien thoai|qua zalo|zalo oa|online|offline|shopee|lazada|tiktok|grab|facebook|"
                 r"kenh (ban|nao)|moi kenh|tung kenh|theo kenh|giao tan noi|an tai cho|ban mang ve|ban tai cho)\b"),
      None, "channel", "the sales channel of orders"),
@@ -112,6 +118,12 @@ _CAPS = [
 ]
 
 
+def _written_nhom(question, i):
+    """The word at position i of the unaccented question is written "nhóm" or "nhom" (no accent), not "nhôm"."""
+    a = norm(question)  # unaccent(question) is this text with the marks removed, character for character
+    return len(a) == len(unaccent(question)) and a[i:i + 4] in ("nhóm", "nhom")
+
+
 def missing_capability(question, caps):
     """What the question needs that the shop does not record, by the data card's capability list, or None."""
     if not caps:
@@ -121,7 +133,10 @@ def missing_capability(question, caps):
     for pat_u, pat_a, cap, what in _CAPS:
         if cap != "stock" and (cap not in caps or caps[cap][0]):
             continue
-        hit = (pat_u is not None and pat_u.search(u)) or (pat_a is not None and pat_a.search(a))
+        if cap == "product_group":
+            hit = any(_written_nhom(question, m.start()) for m in pat_u.finditer(u))
+        else:
+            hit = (pat_u is not None and pat_u.search(u)) or (pat_a is not None and pat_a.search(a))
         if not hit:
             continue
         if cap == "stock" and (caps.get("purchases", (False,))[0] or caps.get("stock_table", (False,))[0]):

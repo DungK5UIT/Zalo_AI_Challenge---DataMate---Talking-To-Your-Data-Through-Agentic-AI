@@ -219,7 +219,6 @@ def build(T, readme):
     f = _expand_abbr(T, RL, f)
     f = _split_toppings(f)
     f = _join_catalogs(T, RL, f, ln)
-    f = _group_from_names(f, readme, status)
     f = _flag_fees(f)
     f = _join_staff(T, RL, f)
     if "base_unit" in f and "unit" in f:  # §10: a unit with no conversion row is the base unit (factor 1)
@@ -1081,24 +1080,6 @@ def _join_catalogs(T, RL, f, ln):
     return f.rename(columns={"size": "size_label"})
 
 
-_GROUP_WORDS = re.compile(r"cát đá|gạch|sắt thép|xi măng|\bđiện\b|\bsơn\b|ống nước")
-
-
-def _group_from_names(f, readme, status):
-    """A book whose lists have no group column: the group is read from the product name (H.group_domain: the
-    trade's rule set that covers at least 90% of the products - building materials, cafés); status["group"]
-    says so."""
-    if "product_name" not in f or ("group" in f and f["group"].notna().any()):
-        return f
-    found = H.group_domain(f["product_name"].dropna().unique())
-    if found is None:
-        return f
-    domain, g = found
-    f["group"] = f["product_name"].map(g)
-    status["group"] = f"from product names ({domain} rules; the lists have no group column)"
-    return f
-
-
 def _join_credit_terms(T, RL, orders, skip):
     """O.due_date / O.term_days from a credit book (order code + the day the order must be settled and/or the days
     allowed): only orders sold on credit have a row. Returns None (status "absent") without such a table."""
@@ -1413,9 +1394,6 @@ def profile(S):
     if L is not None:
         cols = [c for c in L.columns if c not in ("date", "datetime", "time", "note", "discount", "cat_cost")]
         out.append(f"L: {len(L)} sold lines, ts {L['ts'].min()} .. {L['ts'].max()}; columns {cols}")
-        if str(S.get("status", {}).get("group", "")).startswith("from product names"):
-            out.append("  group: read from the product names (the shop's lists have no group column): "
-                       + str(L.drop_duplicates("product_key").groupby("group")["product_name"].apply(list).to_dict()))
         out.append("  status counts (orders): " + str(O["status"].value_counts().to_dict()))
         if not S.get("has_order_ids", True):
             out.append("  this book has no order codes: every line is its own record (order counts are not available)")

@@ -35,7 +35,7 @@ def test_missing_capability_follows_the_card():
     assert missing_capability("liệt kê 3 khách nợ nhiều nhất kèm số tiền còn nợ", caps) == "customer debt / payments"
     assert missing_capability("thang 3/2026 co bnhiu don bi huy vi giao tre", caps) == "the reason of cancellations / returns"
     # answerable questions of the same shop are left alone
-    for q in ("Trung bình mỗi đơn tuần trước mang về bao nhiêu dthu?", "nhóm bia đóng góp bao nhiêu % doanh thu",
+    for q in ("Trung bình mỗi đơn tuần trước mang về bao nhiêu dthu?",
               "Doanh thu tháng 1/2025 là bao nhiêu?", "có mấy đơn bán chịu ghi ngày phải trả, hạn đúng hôm nay",
               "Tháng 1/2025 có bao nhiêu đơn bị huỷ?", "món nào góp mặt trong ít nhất 2 đơn"):
         assert missing_capability(q, caps) is None, q
@@ -56,3 +56,27 @@ def test_stock_table_makes_stock_answerable():
     caps, _ = _caps(extra_tables={"ton_kho.csv": stock})
     assert caps["stock_table"][0]
     assert missing_capability("hết hôm nay bia tiger còn lại mấy lon trong kho", caps) is None
+
+
+def test_product_group_needs_a_group_column():
+    """v44: groups are never guessed from product names; a shop without a group column cannot answer "nhóm <tên>"
+    (rulebook §3 "theo cột nhóm hàng", §7), while customer groups, debt-age buckets and "nhôm" are other things."""
+    caps, text = _caps()
+    assert not caps["product_group"][0] and "product_group" in text
+    for q in ("nhóm bia đóng góp bao nhiêu % doanh thu", "Doanh thu nhóm hàng nước ngọt tháng 1/2025?",
+              "thang 1 nhom do uong ban dc bao nhieu", "nhóm sản phẩm nào bán chạy nhất?"):
+        assert missing_capability(q, caps).startswith("product groups"), q
+    for q in ("nhóm khách thân thiết mua bao nhiêu?", "bao nhiêu khách nợ nhóm 0-7 ngày", "nhóm nào mua nhiều nhất",
+              "thuốc nhôm phosphat bán được mấy gói", "thuoc nhom phosphat ban duoc may goi", "Doanh thu tháng 1/2025?"):
+        assert not (missing_capability(q, caps) or "").startswith("product groups"), q
+    rows = [["HD1", "2025-01-02", "Hoàn thành", "Khách lẻ", "Bia Tiger", 2, "thùng", 100]]
+    grp = pd.DataFrame({"Tên hàng": ["Bia Tiger"], "Nhóm hàng": ["bia"]})
+    caps, _ = _caps(rows, extra_tables={"danh_muc.csv": grp})
+    assert caps["product_group"][0] and missing_capability("nhóm bia đóng góp bao nhiêu % doanh thu", caps) is None
+
+
+def test_groups_are_not_guessed_from_product_names():
+    rows = [["HD1", "2025-01-02", "Hoàn thành", "Lan", "Xi măng Hà Tiên PCB40 bao 50kg", 5, "bao", 20],
+            ["HD2", "2025-01-03", "Hoàn thành", "Lan", "Gạch ống 8x8x18 Tuynel", 100, "viên", 20]]
+    S = semantic.build(_T(rows), README)
+    assert "group" not in S["lines"] and "group" not in S["status"]

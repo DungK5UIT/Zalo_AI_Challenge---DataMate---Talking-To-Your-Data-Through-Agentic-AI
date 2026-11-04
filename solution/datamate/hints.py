@@ -363,7 +363,8 @@ _TOPICS = [
      "('tỉ lệ huỷ') is taken over every order placed."),
     (r"cao diem|khung gio|gio nao", "Peak hour: the whole hour (h:00 to before h+1:00) of the order time with "
      "the most counted orders; answer the starting hour h as type number."),
-    (r"(nha cung cap|ncc) (chinh|uy tin|dang tin cay|tin cay)", "Main supplier: the most non-cancelled purchase slips (distinct "
+    # only "chính": "uy tín / đáng tin cậy" is a personal quality nobody records (unrecorded.py, rulebook §7)
+    (r"(nha cung cap|ncc) chinh\b", "Main supplier: the most non-cancelled purchase slips (distinct "
      "purchase_id) in the period, not the most money."),
     (r"\b(moi|cac|1|mot)\s+(ngay\s+)?(thu\s+(hai|ba|tu|nam|sau|bay|[2-7])|chu nhat)\b",
      "Average per weekday X: divide by the NUMBER of weekday-X days in the period, days without orders "

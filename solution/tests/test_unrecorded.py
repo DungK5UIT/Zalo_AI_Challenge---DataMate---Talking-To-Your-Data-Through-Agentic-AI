@@ -52,3 +52,18 @@ def test_side_absent_only_when_the_builder_found_nothing():
     assert not side_absent({"status": {"payments": "ok"}}, "payments")
     assert not side_absent({"status": {}}, "payments")  # never tried
     assert not side_absent({}, "payments") and not side_absent(None, "payments")
+
+
+def test_trust_is_an_unrecorded_quality_but_main_supplier_is_not():
+    """v44: 'uy tín / đáng tin (cậy) / tin cậy / có tâm' is a quality nobody records (rulebook §7); only 'chính'
+    (most purchase slips) is defined, so only it keeps the main-supplier hint."""
+    from datamate import hints
+    cols = {"ncc", "maphieu", "ngaynhap"}
+    for q in ("Quý 3/2025 bên cung cấp nào uy tín nhất?", "ncc nao dang tin nhat thang 4",
+              "Tháng 5/2025 nhà cung cấp tin cậy nhất là ai?", "thợ nào làm việc có tâm nhất tháng 2?",
+              "Ai là nhân viên có tâm nhất?"):
+        assert missing(q, cols) == "a personal quality", q
+    assert missing("Tháng 6/2025 nhà cung cấp chính là ai?", cols) is None
+    assert missing("cỡ tầm bao nhiêu đơn mỗi ngày tháng 3?", cols) is None  # "co tam" = about, not a quality
+    assert "Main supplier: the most" in hints.hint_text("Tháng 6/2025 nhà cung cấp chính là ai?")
+    assert "Main supplier" not in hints.hint_text("Tháng 5/2025 nhà cung cấp tin cậy nhất là ai?")

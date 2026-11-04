@@ -24,7 +24,10 @@ _KINDS = [
     # "kho tinh theo gia von" is stock valued at cost, not "khó tính"
     (re.compile(r"trung thuc|kho tinh nhat|(khach|nguoi|ai) (hay |rat )?kho tinh|than thien|le phep|chu dao|"
                 r"nhiet tinh|vui ve|de thuong|tot bung|lich su|tu te|de chiu|kho chiu|hai long nhat|"
-                r"lanh nghe|tay nghe|tan tam|quy men|hay khen|duoc khen"),
+                r"lanh nghe|tay nghe|tan tam|quy men|hay khen|duoc khen|"
+                # trust is a quality too ("nhà cung cấp uy tín nhất"); "cỡ tầm" (about) also reads "co tam"
+                r"\buy tin\b|\bdang tin\b|\btin cay\b|\bco tam (nhat|hon)\b|"
+                r"\b(nguoi|nhan vien|nv|tho|ncc|nha cung cap|ben|tiem|shop) (nao )?(lam (viec )?)?co tam\b"),
      None, "a personal quality"),
     # advice from outside knowledge (dose, pregnancy), never in a shop's files
     (re.compile(r"\bnen uong\b|\blieu (dung|luong)\b|\bmoi lan (uong )?(may|bao nhieu) (vien|goi|ml|thia|giot|ong)\b|\bba bau\b|"

@@ -13,6 +13,7 @@ import re
 import sqlite3
 import unicodedata
 
+import numpy as np
 import pandas as pd
 
 from .parse import to_date, to_num
@@ -69,16 +70,98 @@ _FOOTER = re.compile(r"^\s*(tổng cộng|tổng tháng|tổng số|tổng|cộn
 # so a product called "Tổng hợp vitamin" is kept.
 _SUBTOTAL = re.compile(r"^\s*(tổng|cộng)\s*(cộng|ngày|tháng|tuần|năm|quý|số|kết|toàn bộ)?\s*([\d/.\-]+\s*)?:?\s*$|"
                        r"^\s*(tổng|cộng)\s+(ngày|tháng|tuần|năm|quý)\b", re.I)
+# The same rows typed without accents ("Tong cong", "cong ngay 01/01", "ghi chu: ..."), matched on the unaccented
+# lower-case text. Unaccented "tong" / "cong" is also "Tổng hợp", "Công ty", a customer "Tong Nam Huong" (Tống Nam
+# Hương): only whole shapes (keyword words, then a date / number, a ':' or a bracket) count, "cong" alone never
+# does, and the row must also be sparse (a total leaves most of the usually filled cells blank; a sale does not).
+_U_WORDS = r"(cong|thang|ngay|tuan|nam|quy|so|ket|toan bo|tien|doanh thu|doanh so|ca|don|sl|so luong)"
+_U_SHAPE = rf"((\s+{_U_WORDS})*\s*([\d/.\-]+\s*)*(:.*|\(.*\))?|\s*:.*)$"
+_U_FOOTER = re.compile(rf"^\s*(tong{_U_SHAPE}|cong(\s+{_U_WORDS})+\s*([\d/.\-]+\s*)*(:.*|\(.*\))?$|cong\s*[\d:].*$|"
+                       r"ghi chu\s*:)")
+_U_SUBTOTAL = re.compile(rf"^\s*(tong|cong)\s+{_U_WORDS}\s*([\d/.\-]+\s*)*:?\s*$|^\s*tong\s*([\d/.\-]+\s*)?:?\s*$|"
+                         r"^\s*(tong|cong)\s+(ngay|thang|tuan|nam|quy)\b")
+
+
+def _fold(s):
+    """NFC, lower case, without diacritics (đ -> d): how a footer typed without accents reads."""
+    s = unicodedata.normalize("NFD", unicodedata.normalize("NFC", s).lower()).replace("đ", "d")
+    return "".join(ch for ch in s if unicodedata.category(ch) != "Mn")
+
+
+def _footer_cell(v, first_cols):
+    """"accented" / "plain" when the cell is a sheet's total / note label, else None. Accented text keeps the
+    accented shapes ("Công ty" is not "Cộng"); text written without any accent is matched on the unaccented ones."""
+    if not isinstance(v, str) or v.lstrip()[:1].lower() not in ("t", "c", "g"):  # Tổng / Cộng / Ghi chú, any spelling
+        return None
+    nfc = unicodedata.normalize("NFC", v)
+    u = _fold(nfc)
+    if u != nfc.lower():
+        return "accented" if (_FOOTER if first_cols else _SUBTOTAL).match(nfc) else None
+    return "plain" if (_U_FOOTER if first_cols else _U_SUBTOTAL).match(u) else None
+
+
+_MONEY_HEADER = re.compile(r"tien|tong|doanh thu|doanh so|amount|total|gia tri|phai tra|phai thu|thanh toan|revenue")
+
+
+def _filled(df):
+    """(filled cells, columns filled on >= 75% of the rows: total rows themselves leave these blank)."""
+    filled = pd.DataFrame({c: df[c].notna() & (df[c].ne("") if df[c].dtype == object else True) for c in df.columns},
+                          index=df.index)
+    return filled, [c for c in df.columns if filled[c].mean() >= 0.75]
+
+
+def _sum_rows(df, already, filled, dense):
+    """Unlabelled total rows: a row that leaves most of the sheet's usually filled cells blank and whose money cell
+    equals the sum of the money cells of the >= 2 record rows above it (since the previous total, or since the top
+    of the sheet). `already` = rows found by their label; they end a block and are not summed."""
+    out = np.zeros(len(df), dtype=bool)
+    money = [c for c in df.columns if _MONEY_HEADER.search(_fold(str(c)))]
+    if len(df) < 3 or not money:
+        return pd.Series(out, index=df.index)
+    lab = np.asarray(already, dtype=bool)
+    for c in money:
+        others = [d for d in dense if d != c]
+        if len(others) < 2:
+            continue
+        sparse = (filled[others].mean(axis=1) < 0.5).to_numpy() & filled[c].to_numpy()
+        if not (sparse & ~lab).any():  # a machine export: every row is a record, nothing to check
+            continue
+        vals = df[c].map(to_num) if df[c].dtype == object else pd.to_numeric(df[c], errors="coerce")
+        if vals.notna().mean() < 0.5:
+            continue
+        block = grand = 0.0
+        n_block = n_grand = 0
+        for i, v in enumerate(vals.to_numpy(dtype=float, na_value=np.nan)):
+            if lab[i] or out[i]:
+                block, n_block = 0.0, 0
+                continue
+            if v != v:
+                continue
+            if sparse[i] and v > 0 and ((n_block >= 2 and abs(v - block) <= max(1.0, 1e-9 * abs(block))) or
+                                        (n_grand >= 2 and abs(v - grand) <= max(1.0, 1e-9 * abs(grand)))):
+                out[i] = True
+                block, n_block = 0.0, 0
+                continue
+            block, n_block, grand, n_grand = block + v, n_block + 1, grand + v, n_grand + 1
+    return pd.Series(out, index=df.index)
 
 
 def _drop_footer_rows(df):
-    """Hand-kept sheets end days/months with 'Tổng ngày' / 'Tổng tháng' / 'Ghi chú: ...' rows; they are not records."""
-    bad = pd.Series(False, index=df.index)
+    """Hand-kept sheets end days/months with 'Tổng ngày' / 'Tổng tháng' / 'Ghi chú: ...' rows (or 'Tong cong'
+    without accents, or an unlabelled row holding the sum of the rows above); they are not records."""
+    accented = pd.Series(False, index=df.index)
+    plain = pd.Series(False, index=df.index)
     for i, c in enumerate(df.columns):
-        if df[c].dtype != object or re.search(r"ghi chú|note", c, re.I):
+        if df[c].dtype != object or re.search(r"ghi chu|note", _fold(str(c))):
             continue
-        pat = _FOOTER if i < 3 else _SUBTOTAL
-        bad |= df[c].map(lambda v, pat=pat: isinstance(v, str) and bool(pat.match(v)))
+        kind = df[c].map(lambda v, first=i < 3: _footer_cell(v, first))
+        accented |= kind.eq("accented")
+        plain |= kind.eq("plain")
+    filled, dense = _filled(df)
+    if plain.any():
+        plain &= filled[dense].mean(axis=1).lt(0.5) if dense else False
+    bad = accented | plain
+    bad |= _sum_rows(df, bad, filled, dense)
     return df[~bad]
 
 

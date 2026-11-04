@@ -1,0 +1,688 @@
+{
+ "sets": [
+  {
+   "set": "ho",
+   "run_a": "D:\\Claude\\ai-foundation\\Zalo - Ai - Challenge  - 2\\runs\\s14o_base_ho",
+   "run_b": "D:\\Claude\\ai-foundation\\Zalo - Ai - Challenge  - 2\\runs\\s14o_v44_ho",
+   "n": 1182,
+   "PA_A": 0.9898477157360406,
+   "PA_B": 0.9898477157360406,
+   "delta": 0.0,
+   "se": 0.0,
+   "sigma_shop": 0.0,
+   "wins": 0,
+   "losses": 0,
+   "abstain_A": 0.00338409475465313,
+   "abstain_B": 0.00338409475465313,
+   "wrong_A": 4,
+   "wrong_B": 4,
+   "unans_precision_A": 1.0,
+   "unans_n_A": 26,
+   "unans_precision_B": 1.0,
+   "unans_n_B": 26,
+   "ran_A": 0.9797019162526615,
+   "ran_B": 0.9790041140587318,
+   "time_A": 22.408243944636677,
+   "time_B": 22.31282006920415,
+   "control_n": 0,
+   "control_lost": [],
+   "changed": [],
+   "groups": {
+    "industry": {
+     "VLXD": {
+      "n": 236,
+      "delta": 0.0
+     },
+     "nhà thuốc": {
+      "n": 354,
+      "delta": 0.0
+     },
+     "quán ăn": {
+      "n": 236,
+      "delta": 0.0
+     },
+     "tạp hoá": {
+      "n": 119,
+      "delta": 0.0
+     },
+     "đồ uống": {
+      "n": 237,
+      "delta": 0.0
+     }
+    }
+   },
+   "gate": {
+    "delta": true,
+    "unanswerable_precision": true,
+    "time": true,
+    "industry": true
+   },
+   "pass": true,
+   "verdict": "ĐẠT"
+  },
+  {
+   "set": "hard",
+   "run_a": "D:\\Claude\\ai-foundation\\Zalo - Ai - Challenge  - 2\\runs\\s14o_base_hard",
+   "run_b": "D:\\Claude\\ai-foundation\\Zalo - Ai - Challenge  - 2\\runs\\s14o_v44_hard",
+   "n": 426,
+   "PA_A": 0.9812206572769953,
+   "PA_B": 0.9835680751173709,
+   "delta": 0.002347417840375587,
+   "se": 0.006216943548667775,
+   "sigma_shop": 0.00714033295473013,
+   "wins": 2,
+   "losses": 2,
+   "abstain_A": 0.004694835680751174,
+   "abstain_B": 0.002347417840375587,
+   "wrong_A": 3,
+   "wrong_B": 3,
+   "unans_precision_A": 1.0,
+   "unans_n_A": 36,
+   "unans_precision_B": 1.0,
+   "unans_n_B": 36,
+   "ran_A": 0.9630705394190872,
+   "ran_B": 0.9618573797678275,
+   "time_A": 25.199128205128204,
+   "time_B": 25.04787723785166,
+   "control_n": 200,
+   "control_lost": [],
+   "changed": [
+    [
+     "q_1a79715010d5",
+     -1,
+     1
+    ],
+    [
+     "q_2a79a2115ada",
+     1,
+     0
+    ],
+    [
+     "q_2d2d91435d5d",
+     0,
+     -1
+    ],
+    [
+     "q_d99a85034d64",
+     0,
+     1
+    ]
+   ],
+   "groups": {
+    "industry": {
+     "VLXD": {
+      "n": 72,
+      "delta": 0.0
+     },
+     "không rõ (hoá đơn không chi tiết)": {
+      "n": 2,
+      "delta": 0.0
+     },
+     "nhà thuốc": {
+      "n": 128,
+      "delta": -0.0078125
+     },
+     "quán ăn": {
+      "n": 60,
+      "delta": 0.0
+     },
+     "tạp hoá": {
+      "n": 79,
+      "delta": 0.0
+     },
+     "đồ uống": {
+      "n": 85,
+      "delta": 0.023529411764705882
+     }
+    }
+   },
+   "gate": {
+    "delta": true,
+    "unanswerable_precision": true,
+    "time": true,
+    "industry": true,
+    "control": true
+   },
+   "pass": true,
+   "verdict": "ĐẠT (chưa kết luận: |Δ| < 2σ_shop)"
+  },
+  {
+   "set": "tv",
+   "run_a": "D:\\Claude\\ai-foundation\\Zalo - Ai - Challenge  - 2\\runs\\s14o_base_tv",
+   "run_b": "D:\\Claude\\ai-foundation\\Zalo - Ai - Challenge  - 2\\runs\\s14o_v44_tv",
+   "n": 1674,
+   "PA_A": 0.9946236559139785,
+   "PA_B": 0.9946236559139785,
+   "delta": 0.0,
+   "se": 0.0008450634152937296,
+   "sigma_shop": 0.0,
+   "wins": 1,
+   "losses": 1,
+   "abstain_A": 0.0005973715651135006,
+   "abstain_B": 0.0005973715651135006,
+   "wrong_A": 4,
+   "wrong_B": 4,
+   "unans_precision_A": 1.0,
+   "unans_n_A": 15,
+   "unans_precision_B": 1.0,
+   "unans_n_B": 15,
+   "ran_A": 0.9671457905544147,
+   "ran_B": 0.9684838993833806,
+   "time_A": 22.467637130801688,
+   "time_B": 22.418306208559375,
+   "control_n": 0,
+   "control_lost": [],
+   "changed": [
+    [
+     "q_09ac426d8fa6__vni",
+     1,
+     0
+    ],
+    [
+     "q_2d2d91435d5d__daotrattu",
+     0,
+     1
+    ]
+   ],
+   "groups": {
+    "industry": {
+     "VLXD": {
+      "n": 350,
+      "delta": 0.0
+     },
+     "nhà thuốc": {
+      "n": 377,
+      "delta": 0.0
+     },
+     "quán ăn": {
+      "n": 326,
+      "delta": 0.0
+     },
+     "tạp hoá": {
+      "n": 252,
+      "delta": 0.0
+     },
+     "đồ uống": {
+      "n": 369,
+      "delta": 0.0
+     }
+    },
+    "kind": {
+     "bac": {
+      "n": 45,
+      "delta": 0.0
+     },
+     "bochungu": {
+      "n": 76,
+      "delta": 0.0
+     },
+     "bodau": {
+      "n": 100,
+      "delta": 0.0
+     },
+     "borao": {
+      "n": 100,
+      "delta": 0.0
+     },
+     "daotrattu": {
+      "n": 100,
+      "delta": 0.01
+     },
+     "daucu": {
+      "n": 58,
+      "delta": 0.0
+     },
+     "dongnghia": {
+      "n": 100,
+      "delta": 0.0
+     },
+     "english": {
+      "n": 100,
+      "delta": 0.0
+     },
+     "hanviet": {
+      "n": 100,
+      "delta": 0.0
+     },
+     "iy": {
+      "n": 56,
+      "delta": 0.0
+     },
+     "moc": {
+      "n": 18,
+      "delta": 0.0
+     },
+     "nam": {
+      "n": 100,
+      "delta": 0.0
+     },
+     "nfd": {
+      "n": 100,
+      "delta": 0.0
+     },
+     "sobangchu": {
+      "n": 96,
+      "delta": 0.0
+     },
+     "sosanh": {
+      "n": 8,
+      "delta": 0.0
+     },
+     "telex": {
+      "n": 100,
+      "delta": 0.0
+     },
+     "themrao": {
+      "n": 100,
+      "delta": 0.0
+     },
+     "tienlong": {
+      "n": 17,
+      "delta": 0.0
+     },
+     "trung": {
+      "n": 100,
+      "delta": 0.0
+     },
+     "tuhoi": {
+      "n": 100,
+      "delta": 0.0
+     },
+     "vni": {
+      "n": 100,
+      "delta": -0.01
+     }
+    }
+   },
+   "gate": {
+    "delta": true,
+    "unanswerable_precision": true,
+    "time": true
+   },
+   "pass": true,
+   "verdict": "ĐẠT"
+  },
+  {
+   "set": "sealed",
+   "run_a": "D:\\Claude\\ai-foundation\\Zalo - Ai - Challenge  - 2\\runs\\s14o_base_sealed",
+   "run_b": "D:\\Claude\\ai-foundation\\Zalo - Ai - Challenge  - 2\\runs\\s14o_v44_sealed",
+   "n": 1635,
+   "PA_A": 0.7608562691131499,
+   "PA_B": 0.7590214067278287,
+   "delta": -0.001834862385321101,
+   "se": 0.003917219141349609,
+   "sigma_shop": 0.00316977932900764,
+   "wins": 16,
+   "losses": 19,
+   "abstain_A": 0.03486238532110092,
+   "abstain_B": 0.03547400611620795,
+   "wrong_A": 167,
+   "wrong_B": 168,
+   "unans_precision_A": 0.8877805486284289,
+   "unans_n_A": 401,
+   "unans_precision_B": 0.8872180451127819,
+   "unans_n_B": 399,
+   "ran_A": 0.86924624304816,
+   "ran_B": 0.8660207939508506,
+   "time_A": 22.087877838684417,
+   "time_B": 22.11755277560594,
+   "control_n": 0,
+   "control_lost": [],
+   "changed": [
+    [
+     "gas_nuoc_s13000__csv_orders_only_0020",
+     0,
+     1
+    ],
+    [
+     "gas_nuoc_s13000__csv_orders_only_0031",
+     1,
+     -1
+    ],
+    [
+     "gas_nuoc_s13000__csv_orders_only_0036",
+     0,
+     1
+    ],
+    [
+     "gas_nuoc_s13000__csv_pos_lines_0036",
+     -1,
+     0
+    ],
+    [
+     "gas_nuoc_s13000__excel_monthly_sheets_0028",
+     0,
+     1
+    ],
+    [
+     "gas_nuoc_s13000__handwritten_copy_0010",
+     -1,
+     1
+    ],
+    [
+     "gas_nuoc_s13000__lines_plus_catalog_plus_purchases_0039",
+     0,
+     1
+    ],
+    [
+     "gas_nuoc_s13001__csv_pos_lines_0005",
+     1,
+     0
+    ],
+    [
+     "gas_nuoc_s13001__csv_pos_lines_0014",
+     0,
+     -1
+    ],
+    [
+     "gas_nuoc_s13001__csv_pos_lines_0035",
+     0,
+     1
+    ],
+    [
+     "gas_nuoc_s13001__excel_monthly_sheets_0018",
+     1,
+     0
+    ],
+    [
+     "gas_nuoc_s13001__orders_plus_payments_split_0031",
+     1,
+     0
+    ],
+    [
+     "gas_nuoc_s13002__excel_monthly_sheets_0022",
+     1,
+     0
+    ],
+    [
+     "gas_nuoc_s13002__lines_plus_catalog_plus_purchases_0018",
+     1,
+     0
+    ],
+    [
+     "gas_nuoc_s13002__sqlite_multi_table_0024",
+     -1,
+     0
+    ],
+    [
+     "giao_hang_s21000__csv_orders_only_0037",
+     -1,
+     0
+    ],
+    [
+     "giao_hang_s21000__handwritten_copy_0016",
+     0,
+     1
+    ],
+    [
+     "giao_hang_s21000__lines_plus_catalog_plus_purchases_0034",
+     0,
+     -1
+    ],
+    [
+     "giao_hang_s21000__marketplace_export_0006",
+     1,
+     0
+    ],
+    [
+     "giao_hang_s21000__orders_plus_payments_split_0025",
+     0,
+     -1
+    ],
+    [
+     "giao_hang_s21000__sqlite_multi_table_0033",
+     0,
+     1
+    ],
+    [
+     "giao_hang_s21001__csv_orders_only_0026",
+     0,
+     -1
+    ],
+    [
+     "giao_hang_s21001__excel_monthly_sheets_0029",
+     1,
+     0
+    ],
+    [
+     "giao_hang_s21001__marketplace_export_0010",
+     0,
+     1
+    ],
+    [
+     "giao_hang_s21001__marketplace_export_0016",
+     1,
+     0
+    ],
+    [
+     "giao_hang_s21001__sqlite_multi_table_0038",
+     -1,
+     0
+    ],
+    [
+     "giao_hang_s21002__csv_orders_only_0013",
+     -1,
+     0
+    ],
+    [
+     "giao_hang_s21002__csv_pos_lines_0013",
+     0,
+     1
+    ],
+    [
+     "giao_hang_s21002__csv_pos_lines_0032",
+     1,
+     0
+    ],
+    [
+     "giao_hang_s21002__handwritten_copy_0024",
+     0,
+     -1
+    ],
+    [
+     "giao_hang_s21002__handwritten_copy_0038",
+     0,
+     1
+    ],
+    [
+     "giao_hang_s21002__lines_plus_catalog_plus_purchases_0011",
+     0,
+     -1
+    ],
+    [
+     "giao_hang_s21002__marketplace_export_0000",
+     1,
+     0
+    ],
+    [
+     "giao_hang_s21002__marketplace_export_0034",
+     1,
+     0
+    ],
+    [
+     "giao_hang_s21002__sqlite_multi_table_0026",
+     1,
+     0
+    ]
+   ],
+   "groups": {
+    "family": {
+     "avg_order_value": {
+      "n": 78,
+      "delta": 0.0
+     },
+     "cancel_rate": {
+      "n": 74,
+      "delta": -0.013513513513513514
+     },
+     "cancelled_count": {
+      "n": 75,
+      "delta": 0.013333333333333334
+     },
+     "customer_count": {
+      "n": 80,
+      "delta": -0.0125
+     },
+     "debt_added": {
+      "n": 45,
+      "delta": 0.0
+     },
+     "debt_at": {
+      "n": 53,
+      "delta": -0.018867924528301886
+     },
+     "debt_repaid": {
+      "n": 41,
+      "delta": 0.0
+     },
+     "gross_profit": {
+      "n": 116,
+      "delta": -0.02586206896551724
+     },
+     "net_profit": {
+      "n": 24,
+      "delta": 0.0
+     },
+     "order_count": {
+      "n": 189,
+      "delta": 0.0
+     },
+     "purchase_spend": {
+      "n": 59,
+      "delta": 0.0
+     },
+     "qty_base": {
+      "n": 120,
+      "delta": 0.0
+     },
+     "qty_in_unit": {
+      "n": 66,
+      "delta": -0.015151515151515152
+     },
+     "revenue": {
+      "n": 615,
+      "delta": 0.004878048780487805
+     }
+    },
+    "projection_kind": {
+     "csv_orders_only": {
+      "n": 201,
+      "delta": 0.004975124378109453
+     },
+     "csv_pos_lines": {
+      "n": 202,
+      "delta": 0.0
+     },
+     "excel_monthly_sheets": {
+      "n": 208,
+      "delta": -0.009615384615384616
+     },
+     "handwritten_copy": {
+      "n": 209,
+      "delta": 0.014354066985645933
+     },
+     "lines_plus_catalog_plus_purchases": {
+      "n": 211,
+      "delta": -0.009478672985781991
+     },
+     "marketplace_export": {
+      "n": 200,
+      "delta": -0.015
+     },
+     "orders_plus_payments_split": {
+      "n": 201,
+      "delta": -0.009950248756218905
+     },
+     "sqlite_multi_table": {
+      "n": 203,
+      "delta": 0.009852216748768473
+     }
+    },
+    "occupation": {
+     "Gas, nước bình": {
+      "n": 827,
+      "delta": 0.0012091898428053204
+     },
+     "Giao hàng": {
+      "n": 808,
+      "delta": -0.0049504950495049506
+     }
+    },
+    "surface": {
+     "central": {
+      "n": 189,
+      "delta": 0.010582010582010581
+     },
+     "chat": {
+      "n": 182,
+      "delta": -0.005494505494505495
+     },
+     "hedged": {
+      "n": 185,
+      "delta": 0.010810810810810811
+     },
+     "no_accent": {
+      "n": 183,
+      "delta": -0.00546448087431694
+     },
+     "north": {
+      "n": 182,
+      "delta": -0.005494505494505495
+     },
+     "reordered": {
+      "n": 171,
+      "delta": -0.005847953216374269
+     },
+     "south": {
+      "n": 177,
+      "delta": 0.0
+     },
+     "standard": {
+      "n": 176,
+      "delta": -0.005681818181818182
+     },
+     "telex_typo": {
+      "n": 190,
+      "delta": -0.010526315789473684
+     }
+    }
+   },
+   "gate": {
+    "delta": false,
+    "unanswerable_precision": false,
+    "time": true
+   },
+   "pass": false,
+   "verdict": "KHÔNG ĐẠT (chưa kết luận: |Δ| < 2σ_shop)"
+  }
+ ],
+ "pass": false,
+ "prompt_identity": {
+  "note": "per question, first sample prompt sha256 of s14o_v44 vs s14o_base (D:/Claude/tmp/v44/prompt_same.py)",
+  "ho": {
+   "same": 948,
+   "same_answer_changed": 0,
+   "differs": 234,
+   "differs_answer_changed": 0
+  },
+  "hard": {
+   "same": 357,
+   "same_answer_changed": 4,
+   "differs": 69,
+   "differs_answer_changed": 0
+  },
+  "tv": {
+   "same": 1336,
+   "same_answer_changed": 2,
+   "differs": 338,
+   "differs_answer_changed": 0
+  },
+  "sealed": {
+   "same": 1635,
+   "same_answer_changed": 36,
+   "differs": 0,
+   "differs_answer_changed": 0
+  },
+  "reading": "every answer change happened on a byte-identical prompt (vLLM sampling noise); no prompt the v44 code changed changed an answer. sealed gate miss (-0.0018 +- 0.0039, |delta|<2 sigma_shop) is not caused by any fix."
+ }
+}

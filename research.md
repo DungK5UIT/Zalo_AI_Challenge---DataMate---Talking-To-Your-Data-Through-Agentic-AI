@@ -1799,3 +1799,17 @@ User chốt ~400 unit, RFT on-policy. Bước 1 chạy CPU trên VM (openpyxl th
 - Bước 2 (job A v2-harvest2, G4, 23:32): stage gọn `_stage_v2a` (675 MB nén: adapter s14o + solution + train + 3 split; không có
   sealed / sft cũ). Hai lần hỏng đầu (~3 unit): lệnh kế hoạch gọi `bash tools/xuong/...` nhưng colab_run chạy ở thư mục CHA của stage
   ⇒ phải là `bash {comp}/tools/xuong/...` (đã sửa trong KE_HOACH_XUONG_V2_COLAB.md).
+- Job A (v2-harvest2, G4, 23:32 → 03:16, ~40 unit): học sinh s14o, cờ predict.sh, 6 mẫu. Tiến trình theo dõi trên laptop bị Claude Code
+  tắt (RAM) lúc ~02:00 — job Colab vẫn chạy; theo dõi tay bằng rexec (đọc stdout.log + exit_code), `colab_run fetch`, rồi `stop`.
+  Điểm (penalized, oracle xưởng): train_syn **+0.795** (7912, sai 604) · devocc **+0.796** (1449, sai 116) · devcomp **+0.886** (1408, sai 63).
+  Biến dạng sổ KHÔNG kéo điểm (sổ sạch +0.780; blank_rows +0.744 thấp nhất, các loại khác +0.79..+0.83) ⇒ kênh code đã xong phần đọc.
+  Lỗi theo họ (train_syn): qty_in_unit +0.54 (devocc +0.16!) · customer_count +0.68 · order_count +0.72 · gross_profit +0.73.
+  qty_in_unit: "Số ly bán ra" — oracle cộng chỉ dòng có đơn vị "ly", học sinh cộng mọi dòng (quy ước, không phải lỗi đọc). Không sửa
+  bằng hint lúc này: đổi prompt ⇒ dữ liệu gặt hết on-policy. Ứng viên kênh code vòng sau (kiểm quy ước với train thật trước).
+- Gặt học sinh (bước 3): train_syn 3865 ví dụ (khó 1..5/6: 2706, dễ giữ 1159), 0/6 = 928 câu, 0 lỗi dựng prompt.
+  devocc 1645 · devcomp 1436 ví dụ (easy-share 1).
+- Job B (v2-teacher, 27B FP8, G4, 02:28 → 03:24, ~10 unit): thầy đúng 546/928 câu học sinh 0/6 (đáp án cuối); gặt 1022 ví dụ
+  (560 câu có ≥1 mẫu lượt đầu đúng), 368 câu cả thầy 0/6 — mẫu soi: nhiều câu mơ hồ / quy ước oracle ("món Donut bán được bao nhiêu"
+  = doanh thu; "trung bình mỗi khách" hai model cùng số khác oracle). Không vào tập học (không có chương trình đúng).
+- Dữ liệu RFT: NEW sft_rft_v2 = 4887 (3865 học sinh + 1022 thầy) · OLD sft_old_v2 = 7555 (sft_old 5788 + 1767 tự gặt train thật).
+- Job C (v2-smoke) phóng 03:25: smoke 50 bước, lr 1e-5, old-share 0.7, eval hosmall.

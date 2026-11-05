@@ -1785,3 +1785,17 @@ User chốt ~400 unit, RFT on-policy. Bước 1 chạy CPU trên VM (openpyxl th
   Đã gặt `work/xuong/sft_rft_train_self.jsonl` = 1767 chương trình đúng của chính s14o trên 20 shop train thật (neo chống quên).
 - `colab_teacher.sh` (27B FP8 trên ids 0/6), `colab_s14x.sh` nhận OLD/NEW/DEV + eval `trainsyn`, `stage_colab.py` mang harvest +
   ids, `p5_gates.py --corpus` (sealed / devocc / devcomp của kho v2), `semhash.py` (khoá an toàn chạy được trên Windows).
+
+### Xưởng v2 — bước 0–2 trên Windows (05/11 đêm)
+- Bước 0: test solution 477 → 478 (thêm "Bán qua"), tests/xuong 236 xanh (test provenance chừa `month_no_year` 1 cách nói — bỏ T7/th 7).
+  Khoá an toàn calamine: 44 shop, đúng 2 khác biệt dự kiến (biz_124 base_unit, dev_013 dòng ghi chú); bản mới Windows = fix7 máy ảo (0 khác).
+  semhash.py ghi file cp1252 trên Windows ⇒ chết ở shop 15; sửa utf-8. Commit b1f5e21.
+- Bước 1: kho v2 seed 2 (5 tiến trình, ~45′; lần 10 tiến trình trước bị tắt vì RAM laptop). 18840 câu: KHỚP 18836 (99,98 %),
+  LỆCH_LOADER 3, LỖI_CHẠY 1 (nghề sealed, không mở). Giữ 16283; rò 0; train_syn 7912 · dev_comp 1408 · dev_proj 1979 · dev_occ 1449 ·
+  dev_surf 1109 · sealed 2426.
+  3 LỆCH_LOADER cùng gốc: xuong_gia_cong_s220000 README mỏng, cột "Bán qua" (kênh) không có trong roles._BY_NAME ⇒ mất kênh.
+  Sửa (+1 test), khoá an toàn 44 shop 0 khác ⇒ commit 9672bab. KHÔNG sinh lại kho: chỉ 3 câu đó bị loại khỏi tập (không KHỚP),
+  đáp án oracle không phụ thuộc loader.
+- Bước 2 (job A v2-harvest2, G4, 23:32): stage gọn `_stage_v2a` (675 MB nén: adapter s14o + solution + train + 3 split; không có
+  sealed / sft cũ). Hai lần hỏng đầu (~3 unit): lệnh kế hoạch gọi `bash tools/xuong/...` nhưng colab_run chạy ở thư mục CHA của stage
+  ⇒ phải là `bash {comp}/tools/xuong/...` (đã sửa trong KE_HOACH_XUONG_V2_COLAB.md).

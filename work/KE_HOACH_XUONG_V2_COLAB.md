@@ -88,7 +88,7 @@ sửa bằng luật chung TRƯỚC bước 2. Mỗi lần sửa loader phải qu
 ```powershell
 python tools/xuong/stage_colab.py ../_stage_v2 --corpus work/xuong/corpus_v2
 cd ..
-python kit/colab_run.py run _stage_v2 --name v2-harvest --gpu G4 --budget 330 --cmd "env MODE=baseline OUT_TAG=v2h EVAL='trainsyn devocc devcomp' bash tools/xuong/colab_s14x.sh"
+python kit/colab_run.py run _stage_v2 --name v2-harvest --gpu G4 --budget 330 --cmd "env MODE=baseline OUT_TAG=v2h EVAL='trainsyn devocc devcomp' bash {comp}/tools/xuong/colab_s14x.sh"
 ```
 Cờ y như `predict.sh` (`--vilex2 --abstain-unread`, 6 mẫu, log đầy đủ). KHÔNG đưa `sealed` vào job này.
 Xong thì fetch như mọi job: kéo `runs/v2h_trainsyn`, `runs/v2h_devocc`, `runs/v2h_devcomp` về `[DỰ ÁN]\runs\`.
@@ -110,7 +110,7 @@ Mỗi lệnh in số ví dụ và phân bố "correct k/6". Gửi 3 dòng đó c
 ```powershell
 python tools/xuong/stage_colab.py ../_stage_v2 --corpus work/xuong/corpus_v2
 cd ..
-python kit/colab_run.py run _stage_v2 --name v2-teacher --gpu G4 --budget 180 --cmd "bash tools/xuong/colab_teacher.sh"
+python kit/colab_run.py run _stage_v2 --name v2-teacher --gpu G4 --budget 180 --cmd "bash {comp}/tools/xuong/colab_teacher.sh"
 ```
 Fetch `runs/v2t_trainsyn`. Gặt, rồi ghép dữ liệu học:
 ```powershell
@@ -127,7 +127,7 @@ python -c "import sys; open(sys.argv[1],'w',encoding='utf-8',newline='\n').write
 ```powershell
 python tools/xuong/stage_colab.py ../_stage_v2 --corpus work/xuong/corpus_v2
 cd ..
-python kit/colab_run.py run _stage_v2 --name v2-smoke --gpu G4 --budget 150 --cmd "env MODE=smoke STEPS=50 OUT_TAG=v2rft_smoke OLD=work/xuong/sft_old_v2.jsonl NEW=work/xuong/sft_rft_v2.jsonl DEV='work/xuong/sft_dev_old.jsonl work/xuong/sft_rft_dev_occ.jsonl work/xuong/sft_rft_dev_comp.jsonl' SFT_ARGS='--lr 1e-5 --old-share 0.7' EVAL=hosmall bash tools/xuong/colab_s14x.sh"
+python kit/colab_run.py run _stage_v2 --name v2-smoke --gpu G4 --budget 150 --cmd "env MODE=smoke STEPS=50 OUT_TAG=v2rft_smoke OLD=work/xuong/sft_old_v2.jsonl NEW=work/xuong/sft_rft_v2.jsonl DEV='work/xuong/sft_dev_old.jsonl work/xuong/sft_rft_dev_occ.jsonl work/xuong/sft_rft_dev_comp.jsonl' SFT_ARGS='--lr 1e-5 --old-share 0.7' EVAL=hosmall bash {comp}/tools/xuong/colab_s14x.sh"
 ```
 
 **Đạt smoke** = cả hai điều sau:
@@ -139,8 +139,8 @@ python kit/colab_run.py run _stage_v2 --name v2-smoke --gpu G4 --budget 150 --cm
 ## Bước 6 — Job D (train đủ) và Job E (mốc s14o cùng code), chạy song song trên 2 máy G4
 
 ```powershell
-python kit/colab_run.py run _stage_v2 --name v2-full --gpu G4 --budget 420 --cmd "env MODE=full STEPS=150 OUT_TAG=v2rft OLD=work/xuong/sft_old_v2.jsonl NEW=work/xuong/sft_rft_v2.jsonl DEV='work/xuong/sft_dev_old.jsonl work/xuong/sft_rft_dev_occ.jsonl work/xuong/sft_rft_dev_comp.jsonl' SFT_ARGS='--lr 1e-5 --old-share 0.7' EVAL='ho hard tv sealed devocc devcomp' bash tools/xuong/colab_s14x.sh"
-python kit/colab_run.py run _stage_v2 --name v2-base --gpu G4 --budget 300 --cmd "env MODE=baseline OUT_TAG=v2base EVAL='ho hard tv sealed' bash tools/xuong/colab_s14x.sh"
+python kit/colab_run.py run _stage_v2 --name v2-full --gpu G4 --budget 420 --cmd "env MODE=full STEPS=150 OUT_TAG=v2rft OLD=work/xuong/sft_old_v2.jsonl NEW=work/xuong/sft_rft_v2.jsonl DEV='work/xuong/sft_dev_old.jsonl work/xuong/sft_rft_dev_occ.jsonl work/xuong/sft_rft_dev_comp.jsonl' SFT_ARGS='--lr 1e-5 --old-share 0.7' EVAL='ho hard tv sealed devocc devcomp' bash {comp}/tools/xuong/colab_s14x.sh"
+python kit/colab_run.py run _stage_v2 --name v2-base --gpu G4 --budget 300 --cmd "env MODE=baseline OUT_TAG=v2base EVAL='ho hard tv sealed' bash {comp}/tools/xuong/colab_s14x.sh"
 ```
 Fetch:
 - `runs/sft_v2rft/` (adapter + `manifest.json` + `train.log`) và `runs/v2rft_*`.

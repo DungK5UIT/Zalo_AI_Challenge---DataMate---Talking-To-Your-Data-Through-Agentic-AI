@@ -7,6 +7,7 @@ Cleaning done here (deterministic, so the LLM never has to):
 - columns whose values are mostly dates ("1 thg 7 2025", "1/1" + year of the sheet) become datetime.
 Raw text of converted columns is kept in `<col>__raw` so nothing is lost.
 """
+import csv
 import os
 import pickle
 import re
@@ -35,10 +36,15 @@ def _fix_filename(fn):
         return _nfc(fn)
 
 
+_NUMLIKE = re.compile(r"^[\s\d.,:/\-+%đ]*(k|tr|vnd|d)?\s*$", re.I)
+
+
 def _header_row(rows, scan=10):
+    """The row naming the columns: most cells holding words (not numbers or dates — a CSV gives every cell as text,
+    and an export's unnamed index column leaves the header one cell short of a record row); earliest on ties."""
     best, best_n = 0, -1
     for i, r in enumerate(rows[:scan]):
-        n = sum(1 for v in r if isinstance(v, str) and v.strip())
+        n = sum(1 for v in r if isinstance(v, str) and v.strip() and not _NUMLIKE.match(v.strip()))
         if n > best_n:
             best, best_n = i, n
     return best
@@ -102,6 +108,7 @@ def _footer_cell(v, first_cols):
     return "plain" if (_U_FOOTER if first_cols else _U_SUBTOTAL).match(u) else None
 
 
+_SUMMABLE = re.compile(r"tien|tong|gia|phi|amount|total|price|thanh toan|doanh|\bsl\b|so luong|qty|quantity")
 _MONEY_HEADER = re.compile(r"tien|tong|doanh thu|doanh so|amount|total|gia tri|phai tra|phai thu|thanh toan|revenue")
 
 
@@ -160,9 +167,23 @@ def _drop_footer_rows(df):
         accented |= kind.eq("accented")
         plain |= kind.eq("plain")
     filled, dense = _filled(df)
-    if plain.any():
-        plain &= filled[dense].mean(axis=1).lt(0.5) if dense else False
+    summable = [c for c in df.columns if _SUMMABLE.search(_fold(str(c)))]
+    if plain.any():  # "Cong ngay 06/12" + three money cells fills exactly half of an order list's usual cells;
+        # in a 3-column book (date, item, amount) the label + its sum fill 2/3: a label whose only other cells are
+        # sums is a total too (a customer "Tong Nam Huong" always comes with a code, a date or goods)
+        nonsum = [c for c in df.columns if c not in summable]
+        plain &= (filled[dense].mean(axis=1).le(0.5) if dense else False) | filled[nonsum].sum(axis=1).le(1)
     bad = accented | plain
+    if len(dense) >= 3 and summable:  # a row holding nothing but money / quantity cells (no code, date, name, status)
+        other = [c for c in df.columns if c not in summable]  # is a day's or a page's sum, labelled or not
+        bad |= filled[summable].any(axis=1) & ~filled[other].any(axis=1) if other else False
+    if len(dense) >= 3:  # a free-text line alone on a row ("*** hết trang ***", "(chuyển sang sổ mới)") is no record
+        lone = filled.sum(axis=1).eq(1)
+        if lone.any():
+            first = filled.to_numpy().argmax(axis=1)
+            text = pd.Series([df.iat[i, j] for i, j in enumerate(first)], index=df.index)
+            bad |= lone & text.map(lambda v: isinstance(v, str) and bool(re.search(r"[^\w]", v.strip()))
+                                   and not re.fullmatch(r"[\w.\-/]+", v.strip()))
     bad |= _sum_rows(df, bad, filled, dense)
     return df[~bad]
 
@@ -228,14 +249,30 @@ def _read_excel(path):
     return out
 
 
-def _read_csv(path):
+def _csv_rows(path):
+    """Rows of a CSV as lists of str / None. Ragged rows are kept (an export's title lines above the header have
+    one cell; pandas refuses such a file in every encoding)."""
     for enc in ("utf-8-sig", "cp1258", "latin-1"):
         try:
             raw = pd.read_csv(path, header=None, dtype=object, encoding=enc, keep_default_na=False, na_values=[""])
-            break
-        except (UnicodeDecodeError, pd.errors.ParserError):
+            return raw.where(raw.notna(), None).values.tolist()
+        except UnicodeDecodeError:
             continue
-    rows = raw.where(raw.notna(), None).values.tolist()
+        except pd.errors.ParserError:
+            break
+    for enc in ("utf-8-sig", "cp1258", "latin-1"):
+        try:
+            with open(path, encoding=enc, newline="") as f:
+                rows = [[c if c != "" else None for c in r] for r in csv.reader(f)]
+            width = max((len(r) for r in rows), default=0)
+            return [r + [None] * (width - len(r)) for r in rows]
+        except UnicodeDecodeError:
+            continue
+    return []
+
+
+def _read_csv(path):
+    rows = _csv_rows(path)
     m = _YEAR_IN_NAME.search(os.path.basename(path))
     return _convert(_frame_from_rows(rows), int(m.group(1)) if m else None)
 

@@ -70,7 +70,7 @@ def group_delta(a, b, refs, ids, key_of):
 def meta_sealed(path):
     out = {}
     for s in read_jsonl(path):
-        if s.get("split") == "sealed_syn":
+        if s.get("split") in ("sealed_syn", "dev_unseen_occupation", "dev_unseen_composition"):
             out[s["sample_id"]] = {"family": s["family"].split("/")[0], "projection_kind": s["projection_kind"],
                                    "occupation": s["occupation"], "surface": s["surface_family"]}
     return out
@@ -137,7 +137,14 @@ def main():
     ap.add_argument("--out", default="")
     ap.add_argument("--min-delta", nargs="*", default=[], metavar="SET=X",
                     help="override a set's delta gate, e.g. tv=-0.003 sealed=0 (code-only changes: v44)")
+    ap.add_argument("--corpus", default="work/xuong/corpus",
+                    help="corpus whose sealed_syn / dev sets are gated (Xưởng v2: work/xuong/corpus_v2)")
     args = ap.parse_args()
+    if args.corpus != "work/xuong/corpus":
+        SETS["sealed"] = {**SETS["sealed"], "answers": f"{args.corpus}/splits/sealed_syn/answers.jsonl",
+                          "meta": f"{args.corpus}/samples.jsonl"}
+        for name, split in (("devocc", "dev_unseen_occupation"), ("devcomp", "dev_unseen_composition")):
+            SETS[name] = {**SETS["sealed"], "answers": f"{args.corpus}/splits/{split}/answers.jsonl", "min_delta": -0.003}
     for kv in args.min_delta:
         k, v = kv.split("=")
         SETS[k] = {**SETS[k], "min_delta": float(v)}

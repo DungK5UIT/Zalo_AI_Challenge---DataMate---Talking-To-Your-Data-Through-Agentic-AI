@@ -21,7 +21,13 @@ from .sampler import sample_ir, sample_as_of, vocabulary, order_values
 from .splits import plan, assign, dedupe, leakage, diversity, saturation, SPLITS
 from .pilot import ProjectionChecker, render_context, draw, load_calendar, generator_hash, summarize, markdown, CALENDAR
 from .validator import ROOT, MATCH
-from . import shops, projections, render_vi
+from . import shops, projections, render_vi, quirks as Q
+
+
+# never sealed in v2: sealed v1 (its errors were read on 04-05/11) and every trade the real train / public shops already
+# cover (private brings trades never seen: the sealed set must be such trades)
+RETIRED = ("Gas, nước bình", "Giao hàng", "Tạp hoá", "Cà phê, trà sữa", "Quán ăn", "Nhà thuốc", "Vật liệu xây dựng",
+           "Sửa xe", "Điện thoại, điện máy")
 
 
 def skeleton_catalogue(seed=0, draws=4000):
@@ -62,6 +68,18 @@ def generate(args, p, out, calendar, shard=(0, 1)):
                     vocab, values = vocabulary(book), order_values(book)
                     ctx = render_context(book, meta, vocab)
                 proj = projections.project(book, meta, kind, out / "data", shop_seed * 10 + ki)
+                book_quirks = []
+                if getattr(args, "v2", False):   # Xưởng v2: 1-2 distortions on most books; sealed-only ones on sealed shops
+                    qr = random.Random(f"quirks:{shop_seed}:{kind}:{args.seed}")
+                    sealed_shop = occ.name in p["sealed_occupations"]
+                    pool = [q for q in Q.QUIRKS if sealed_shop or q not in p.get("sealed_quirks", [])]
+                    if sealed_shop and p.get("sealed_quirks") and qr.random() < .5:
+                        book_quirks = [qr.choice(p["sealed_quirks"])]
+                    elif qr.random() < args.quirk_share:
+                        book_quirks = qr.sample(pool, qr.choice([1, 1, 2]))
+                    if book_quirks:
+                        Q.apply(proj["path"], book_quirks, qr)
+                proj["quirks"] = book_quirks
                 checker = ProjectionChecker(book, meta, proj, out / "cache")
                 pvocab = vocabulary(checker.view)   # filters only on fields this projection records
                 rng = random.Random(f"{shop_seed}:{kind}:{args.seed}")
@@ -88,7 +106,7 @@ def generate(args, p, out, calendar, shard=(0, 1)):
                                     "question": question, "as_of_date": as_of, "program": program,
                                     "answer_type": expected["type"], "oracle_answer": expected, "actual": actual,
                                     "intended_unanswerable": why, "status": status, "diagnostics": diagnostics, "split": split,
-                                    "seed": shop_seed, "provenance": {"generator": generator_hash(), "projection_path": str(proj["path"])}})
+                                    "quirks": proj["quirks"], "seed": shop_seed, "provenance": {"generator": generator_hash(), "projection_path": str(proj["path"])}})
                 done = Counter(r["status"] for r in records[-len(items):]) if items else {}
                 print(f"{occ.name} {shop_id} {kind}: {dict(done)} ({time.time() - t0:.0f}s)", flush=True)
     return records
@@ -123,13 +141,19 @@ def main():
     ap.add_argument("--out", default="work/xuong/corpus")
     ap.add_argument("--shard", default=None, help="i/N: generate only this shard of the projections, write samples_raw.shard<i>.jsonl and stop")
     ap.add_argument("--merge", action="store_true", help="skip generation; merge samples_raw*.jsonl present in --out")
+    ap.add_argument("--v2", action="store_true", help="Xưởng v2: quirks.py distortions + the v2 split plan (fresh sealed set)")
+    ap.add_argument("--quirk-share", type=float, default=.7, help="v2: share of non-sealed books that get 1-2 distortions")
     args = ap.parse_args()
     out = Path(args.out).resolve()
     (out / "data").mkdir(parents=True, exist_ok=True)
     calendar = load_calendar()
     # 1. the plan, before any question exists (deterministic in the seed: every shard computes the same plan)
     catalogue = skeleton_catalogue(args.seed)
-    p = plan([o.name for o in shops.OCCUPATIONS], list(projections.KINDS), catalogue, list(render_vi.FAMILIES), seed=args.seed)
+    if args.v2:   # sealed v1 (Gas, nước bình / Giao hàng) was read on 04-05/11: retired, 3 fresh sealed trades + 2 sealed quirks
+        p = plan([o.name for o in shops.OCCUPATIONS], list(projections.KINDS), catalogue, list(render_vi.FAMILIES), seed=args.seed,
+                 sealed_occupations=3, retired=RETIRED, quirks=Q.QUIRKS, sealed_quirks=2)
+    else:
+        p = plan([o.name for o in shops.OCCUPATIONS], list(projections.KINDS), catalogue, list(render_vi.FAMILIES), seed=args.seed)
     plan_path = out / "plan.json"
     if plan_path.exists():
         old = json.loads(plan_path.read_text(encoding="utf-8"))

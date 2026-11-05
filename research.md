@@ -1730,3 +1730,58 @@ Khoảng cách tới 27B (+0.932) còn 0.018 ≈ 18 câu, toàn lỗi mô hình 
   thật). Loại q_25af2ef67065 (12.74 chọn giữa mẫu dính bug imeis). 997 trả lời / 3 bỏ, 41 câu khác v38.
 - Ước LB theo từng nhóm câu đổi (không theo độ trùng 27B): v38 +0.914 + dev_004 dòng tổng +0.040..+0.048 + imeis +0.004
   + 9 câu luật ±0.018 + nhiễu ≈ −0.008 ⇒ **≈ +0.95** (+0.92 → +0.97). Xấu nhất (nếu đáp án tính cả dòng tổng) ≈ +0.86.
+
+## 05/11 — tổng kết + sửa "Ghi nợ là hình thức thanh toán" (chưa commit, chưa qua cổng GPU)
+- Báo cáo: `work/bao_cao/2026-11-05_tong_ket_private.html` (đường đi 0.883 → 0.977, v44 vs v44b, ước private, khoảng trống).
+- LB: v44 **+0.966** (986 trả lời ⇒ 976 đúng / 10 sai), v44b **+0.977** (997 ⇒ 987 / 10; 11 câu ghép từ v38 đúng cả 11).
+  v44b không tái lập được trong Docker (ghép hai lượt chạy) ⇒ bản tương đương private là v44.
+- Độ tin theo phiếu (log v44): holdout 6/6 1100/1100 đúng, 4/6 17 đúng / 4 sai; sealed 6/6 849 / **54 sai**, chặn trước LLM 317 / **43 sai**.
+- 42/43 câu chặn sai ở sealed: năng lực "debt" bắn vì "thanh toán bằng **Ghi nợ**" (giá trị cột thanh toán, shop không có sổ nợ).
+  Sửa `unrecorded.missing_capability`: bỏ qua cụm `_PAY_DEBT` và giá trị thanh toán ≥ 2 chữ có "nợ" của chính shop (đọc từ dòng
+  payment_method của thẻ dữ liệu) trước khi khớp mẫu nợ. 3 test mới trong tests/test_card.py (10/10 xanh).
+- Kiểm offline (code cũ vs mới trên caps dựng lại từ dữ liệu): public 14 shop / 1000 câu **0 đổi**, train 30 shop / 3000 câu **0 đổi**
+  (shop thật có "Ghi nợ" — dev_003, biz_106/109/124 — đều có sổ nợ nên nhánh không chạy). Sealed: 39 câu thoát chặn (38 đang sai).
+  Cần job GPU đo sealed trước khi bật trong Docker.
+
+## Xưởng v2 — bước 1: sổ oái oăm + kiểm loader không LLM (05/11 chiều; `work/KE_HOACH_XUONG_V2.md`)
+User chốt ~400 unit, RFT on-policy. Bước 1 chạy CPU trên VM (openpyxl thay calamine — kết quả cần chạy lại trên Windows trước commit).
+- `tools/xuong/quirks.py`: 13 biến dạng giữ nguyên thông tin (dòng tổng, cộng ngày, header lặp, dòng tiêu đề, ngày lẫn kiểu, tiền chữ,
+  tên cột EN/viết tắt, dòng ghi chú, dòng trống, hoa/thường tên hàng, cột index, file/sheet thừa, README mỏng).
+  `tools/xuong/stress.py`: nghề × kiểu sổ × một biến dạng → loader thật → audit sổ cái (ProjectionChecker); lỗi mới so với sổ sạch = bug.
+- Ba lỗi BỘ SINH (không phải loader) đã sửa trước khi tính: name_case / index_col phá quy ước "dòng trùng hệt = lỗi xuất" (§8);
+  date_mix bỏ giây ⇒ đổi thời điểm đơn.
+- Khoá an toàn `semhash`: băm bảng thô + bảng chuẩn + caps của 44 shop thật (30 train + 14 public) trước/sau mỗi sửa.
+- Sửa loader (3 sửa, 6 test mới trong tests/test_loader_quirks.py, chưa commit):
+  1. `_csv_rows`: CSV có dòng tiêu đề trên header (số cột lệch) — pandas báo lỗi ở mọi encoding ⇒ `UnboundLocalError`, mất cả shop.
+  2. `_header_row`: đếm ô CHỮ (không số / ngày) — CSV cho mọi ô là chuỗi, cột index không tên làm header thua dòng dữ liệu đầu.
+  3. `_drop_footer_rows`: nhãn không dấu "Cong ngay …" lấp đúng 1/2 ô (le 0.5); dòng chỉ một ô chữ tự do (ghi chú / hết trang) không là bản ghi.
+  4. `parse._YMD/_DMY`: "2025-11-01T08:33:12" mất giờ (chuỗi bị lower() nên 'T' thành 't').
+  semhash: 44/44 bảng chuẩn y hệt; khác duy nhất bảng thô dev_013 (21 dòng "Ghi chú: số liệu ghi tay" ở cột 5 nay bị loại — đúng).
+- Kết quả quét (2 nghề × 7 kiểu, `work/xuong/stress_v2/`): ĐẠT hết total_rows, repeated_header, title_rows, note_rows, blank_rows,
+  name_case, extra_files, index_col, date_mix. CÒN LỖI: readme_thin 0/10 (loader dựa README để nhận vai trò cột ⇒ không ra bảng),
+  subtotal_rows 3/11 (ngày một đơn / sổ phụ thu tiền, chi phí), header_rename 8/11 (Status/Date tiếng Anh ở Excel, sổ nhập),
+  money_text 2/11 (sổ chép tay).
+
+### Xưởng v2 bước 1 (tiếp, 05/11 tối) — hết lỗi loader trên 2 nghề × 7 kiểu sổ × 13 biến dạng
+- Thêm 3 lỗi BỘ SINH đã sửa: money_text đọc "52.000" thành 52; header_rename đổi tên khác nhau từng sheet tháng (sổ thật dùng một
+  bộ tên cho cả file); readme_thin làm rơi bảng quy đổi đơn vị.
+- Sửa loader / roles (test: tests/test_loader_quirks.py 11/11):
+  5. `roles._BY_NAME` + ~60 tên cột thường gặp khi README không mô tả (Số đơn, Tiền, Status, Giờ, Tên khách hàng, Phí giao, Tổng bill,
+     Đơn vị cơ bản, Xử lý, tên kiểu Shopee…); `_by_values`: "Thanh toán"/"TT" = hình thức nếu là chữ, = tiền đã trả nếu là số.
+     KHÔNG gán "Thời gian tạo"/"Ngày tạo": khoá an toàn bắt hồi quy — biz_106/109 mất time_of_day (16 câu ca sáng/chiều có nhãn).
+  6. `_drop_footer_rows`: dòng chỉ có ô tiền / số lượng là dòng cộng (có nhãn hay không); nhãn không dấu mà ngoài nó chỉ có ô cộng
+     được (sổ 3 cột: ngày, khoản, tiền) cũng là dòng cộng — khách "Tong Nam Huong" luôn kèm mã / ngày / hàng nên giữ.
+- Khoá an toàn cuối (fix7 vs base): 44 shop, khác đúng 2: dev_013 bảng thô (21 dòng ghi chú, bảng chuẩn y hệt) và biz_124 (bảng
+  dòng thêm base_unit, tồn kho thêm mã). biz_124 kiểm bằng cách chạy lại 118 câu × 6 chương trình của học sinh (stu_train) trên bảng mới:
+  2 câu đổi, cả 2 tốt hơn (thêm phiếu đúng 389; một câu bỏ → đúng nhãn). Public: 0 thay đổi bảng chuẩn.
+- Quét: 182/182 ca đạt (2 nghề × 7 kiểu × 13 biến dạng). Chưa: quét 22 nghề, sqlite, CHẠY LẠI TRÊN WINDOWS (calamine) trước commit.
+
+### Xưởng v2 — chuẩn bị chạy Colab (05/11 tối; kế hoạch chạy `work/KE_HOACH_XUONG_V2_COLAB.md`, user tự chạy bằng colab CLI)
+- `corpus.py --v2 --seed 2`: 1–2 biến dạng `quirks.py` trên ~70 % sổ; kế hoạch chia v2: không nghề nào của train/public thật (và
+  sealed v1 đã soi) được làm sealed ⇒ sealed_v2 = Hoa quà, Phòng khám thú y, Tiệm vàng + kiểu sổ csv_orders_only + 2 biến dạng chỉ ở
+  sealed (plan.json là nguồn đúng). Bỏ cách nói "T7 / th 7" cho tháng không năm (lexicon_vi). Thử 1 shard nhỏ: 15/15 KHỚP.
+- `harvest.py`: chương trình ĐÚNG ở lượt đầu của mỗi mẫu, prompt dựng lại từ log đầy đủ và phải khớp prompt_sha256 (on-policy
+  nguyên văn); câu 0/n ⇒ ids cho thầy. Thử trên log sealed v1 (chỉ kiểm, không dùng học): 698 ví dụ, 163 câu 0/6, 0 lỗi dựng prompt.
+  Đã gặt `work/xuong/sft_rft_train_self.jsonl` = 1767 chương trình đúng của chính s14o trên 20 shop train thật (neo chống quên).
+- `colab_teacher.sh` (27B FP8 trên ids 0/6), `colab_s14x.sh` nhận OLD/NEW/DEV + eval `trainsyn`, `stage_colab.py` mang harvest +
+  ids, `p5_gates.py --corpus` (sealed / devocc / devcomp của kho v2), `semhash.py` (khoá an toàn chạy được trên Windows).

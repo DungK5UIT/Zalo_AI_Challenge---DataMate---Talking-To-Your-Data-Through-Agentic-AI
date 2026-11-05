@@ -16,11 +16,14 @@ SPLITS = ("train_syn", "dev_unseen_composition", "dev_unseen_projection", "dev_u
 
 
 def plan(occupations, kinds, skeletons, families, seed=0, sealed_occupations=2, dev_occupations=2,
-         sealed_skeleton_share=.15, dev_skeleton_share=.15):
-    """Deterministic hold-out plan. Skeleton ids are the IR skeleton hashes seen in the generator catalogue."""
+         sealed_skeleton_share=.15, dev_skeleton_share=.15, retired=(), quirks=(), sealed_quirks=0):
+    """Deterministic hold-out plan. Skeleton ids are the IR skeleton hashes seen in the generator catalogue.
+    v2: `retired` occupations (a sealed set whose errors were already read) are never sealed again; `sealed_quirks`
+    book distortions (quirks.py) exist only on the sealed shops."""
     rng = random.Random(f"xuong-split-{seed}")
     occ = list(occupations)
     rng.shuffle(occ)
+    occ = [o for o in occ if o not in retired] + [o for o in occ if o in retired]
     kinds, families, skeletons = list(kinds), list(families), sorted(set(skeletons))
     rng.shuffle(kinds)
     rng.shuffle(skeletons)
@@ -31,7 +34,9 @@ def plan(occupations, kinds, skeletons, families, seed=0, sealed_occupations=2, 
             "dev_occupations": occ[sealed_occupations:sealed_occupations + dev_occupations],
             "sealed_kind": kinds[0], "dev_kind": kinds[1] if len(kinds) > 1 else None,
             "dev_surface": [f for f in families if f != "standard"][rng.randrange(max(1, len(families) - 1))],
-            "sealed_skeletons": skeletons[:n_sealed], "dev_skeletons": skeletons[n_sealed:n_sealed + n_dev]}
+            "sealed_skeletons": skeletons[:n_sealed], "dev_skeletons": skeletons[n_sealed:n_sealed + n_dev],
+            **({"sealed_quirks": sorted(rng.sample(sorted(quirks), sealed_quirks)), "retired": sorted(retired)}
+               if sealed_quirks else {})}
 
 
 def assign(record, p):

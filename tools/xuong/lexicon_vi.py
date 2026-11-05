@@ -190,7 +190,8 @@ PERIOD = {
     "month": _list("rulebook §2", "tháng {m}/{y}") + _list("handbook", "T{m}/{y}", "{m}/{y}") + _list("own", "tháng {m} năm {y}"),
     "quarter": _list("rulebook §2", "quý {q}/{y}") + _list("handbook", "Q{q} {y}", "Q{q}/{y}") + _list("own", "quý {q} năm {y}"),
     "year": _list("dictionary", "năm {y}", "cả năm {y}", "trong năm {y}"),
-    "month_no_year": _list("rulebook §2", "tháng {m}") + _list("handbook", "T{m}", "th {m}"),
+    # not "T7" / "th 7": without a year they read as a weekday (thứ 7) — 21 sealed v1 questions were ambiguous to a person
+    "month_no_year": _list("rulebook §2", "tháng {m}"),
     "quarter_no_year": _list("rulebook §2", "quý {q}") + _list("handbook", "Q{q}") + _list("own", "quý {q} vừa rồi"),
     "last_n_days": _list("rulebook §2", "{n} ngày gần nhất") + _list("handbook", "{n} ngày gần đây") + _list("own", "{n} ngày vừa qua"),
     "tet": _list("rulebook §2", "Tết {y}", "dịp Tết năm {y}", "mùa Tết {y}") + _list("own", "Tết năm {y}"),

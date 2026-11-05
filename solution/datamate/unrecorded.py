@@ -3,6 +3,7 @@ cần thì không trả lời được"): customer gender or street, or a person
 tính nhất", "nhân viên thân thiện nhất"). Every such train question is unanswerable; the model instead computes
 something from other columns. Decided from the question text and the shop's columns, before the LLM.
 """
+import ast
 import re
 
 import pandas as pd
@@ -123,6 +124,34 @@ _CAPS = [
 ]
 
 
+# "thanh toán bằng Ghi nợ", "hình thức Ghi nợ": "Ghi nợ" named as a PAYMENT METHOD of orders (a value of the
+# payment column, filtered like "Tiền mặt"), not a question about customer debt (a debt book / payments, §4)
+_PAY_DEBT = re.compile(r"\b(thanh toan( bang)?|tra bang|hinh thuc( thanh toan)?|phuong thuc( thanh toan)?|ht( tt)?|pttt|httt) "
+                       r"(la )?(ghi no|no)\b")
+
+
+def _pay_values(caps):
+    """Unaccented lower-case payment-method values of the shop that mention debt ("ghi no", "no", "cong no"), read
+    from the data card's payment_method line ("payment method: 97% of orders filled, values ['Tiền mặt', 'Ghi nợ']")."""
+    h = caps.get("payment_method") if caps else None
+    if not h or not h[0]:
+        return []
+    m = re.search(r"values (\[.*\])", str(h[1]))
+    try:
+        vals = ast.literal_eval(m.group(1)) if m else []
+    except (ValueError, SyntaxError):
+        return []
+    out = [re.sub(r"\s+", " ", unaccent(str(v)).lower()).strip() for v in vals]
+    # two words or more ("ghi no", "cong no"): a bare "nợ" value would also blank "khách nợ" of a real debt question
+    return [v for v in out if re.search(r"\bno\b", v) and len(v.split()) >= 2]
+
+
+def _blank(text, spans):
+    for s, e in spans:
+        text = text[:s] + " " * (e - s) + text[e:]
+    return text
+
+
 def _written_nhom(question, i):
     """The word at position i of the unaccented question is written "nhóm" or "nhom" (no accent), not "nhôm"."""
     a = norm(question)  # unaccent(question) is this text with the marks removed, character for character
@@ -140,6 +169,13 @@ def missing_capability(question, caps):
             continue
         if cap == "product_group":
             hit = any(_written_nhom(question, m.start()) for m in pat_u.finditer(u))
+        elif cap == "debt" and (_PAY_DEBT.search(u) or _pay_values(caps)):
+            spans = [m.span() for m in _PAY_DEBT.finditer(u)]
+            for v in _pay_values(caps):  # the shop's own payment values ("Ghi nợ") named in the question
+                spans += [m.span() for m in re.finditer(r"\b" + re.escape(v) + r"\b", u)]
+            u2 = _blank(u, spans)
+            a2 = _blank(a, spans) if len(a) == len(u) else u2
+            hit = bool(pat_u.search(u2) or pat_a.search(a2))
         else:
             hit = (pat_u is not None and pat_u.search(u)) or (pat_a is not None and pat_a.search(a))
         if not hit:

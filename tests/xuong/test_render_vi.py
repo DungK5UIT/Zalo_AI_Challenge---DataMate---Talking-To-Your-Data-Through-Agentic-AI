@@ -169,9 +169,11 @@ def test_provenance_every_phrase_has_source():
     assert len(ps) > 300
     for p in ps:
         assert p.source in L.SOURCES and p.text is not None
+    # month_no_year keeps only "tháng {m}": "T7" / "th 7" without a year read as a weekday (thứ 7)
+    narrow = {("PERIOD", "month_no_year")}
     for name in ("METRIC_NP", "METRIC_VQ", "PERIOD", "FILTER", "THRESHOLD"):
         for k, v in getattr(L, name).items():
-            assert len(v) >= 3, (name, k)
+            assert len(v) >= (1 if (name, k) in narrow else 3), (name, k)
     for k, v in L.RANK_CRIT.items():
         assert len(v) >= 3, k
     for k, v in L.DIALECT.items():

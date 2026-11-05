@@ -89,3 +89,37 @@ def test_a_kind_column_records_groups():
     kind = pd.DataFrame({"Tên hàng": ["iPhone 13 128GB"], "Loại": ["máy cũ"]})
     caps, _ = _caps(rows, extra_tables={"danh_muc.csv": kind})
     assert caps["product_group"][0] and missing_capability("06/2025 nhóm máy cũ bán được bnhiu tiền?", caps) is None
+
+
+def test_ghi_no_as_a_payment_method_is_not_debt():
+    caps, _ = _caps()
+    assert caps.get("debt") and not caps["debt"][0]  # the toy shop records no debt
+    caps["payment_method"] = (True, "payment column")
+    for q in ("Tỉ lệ đơn huỷ thanh toán bằng Ghi nợ tháng 2 là bao nhiêu phần trăm?",
+              "Tháng 6, số đơn bị huỷ hình thức thanh toán Ghi nợ được bao nhiêu?",
+              "Tiền hàng theo hình thức Ghi nợ bữa qua nhiêu vậy ta?",
+              "tien ban tra bang ghi no thang nay bnhiu"):
+        assert missing_capability(q, caps) is None, q
+    # a debt question that also names the payment method still needs the debt records
+    assert missing_capability("đơn thanh toán bằng Ghi nợ tháng này khách còn nợ bao nhiêu", caps) == "customer debt / payments"
+    assert missing_capability("liệt kê 3 khách nợ nhiều nhất kèm số tiền còn nợ", caps) == "customer debt / payments"
+
+
+def test_payment_values_of_the_shop_are_not_debt():
+    caps, _ = _caps()
+    caps["payment_method"] = (True, "payment method: 97% of orders filled, values ['Tiền mặt', 'Chuyển khoản', 'Ghi nợ']")
+    for q in ("Cho hỏi 14 ngày gần nhất tiền bán hình thức thanh toán Ghi nợ, Tiền mặt là bao nhiêu ạ?",
+              "tieenf bans thanh toán bằng Chuyển khoản và Ghi nợ tháng nayf dduwowcj bao nhiêu?",
+              "Hôm nay món nào bán nhiều tiền nhất, Ghi nợ hoặc Tiền mặt?"):
+        assert missing_capability(q, caps) is None, q
+    assert missing_capability("liệt kê 3 khách nợ nhiều nhất kèm số tiền còn nợ", caps) == "customer debt / payments"
+    assert missing_capability("tháng này khách trả nợ bao nhiêu", caps) == "customer debt / payments"
+    # a shop whose payment values never mention debt keeps the old rule
+    caps["payment_method"] = (True, "payment method: 97% of orders filled, values ['Tiền mặt', 'Chuyển khoản']")
+    assert missing_capability("tháng này khách ghi nợ thêm bao nhiêu", caps) == "customer debt / payments"
+
+
+def test_bare_no_payment_value_keeps_debt_questions_gated():
+    caps, _ = _caps()
+    caps["payment_method"] = (True, "payment method: 90% of orders filled, values ['Tiền mặt', 'Nợ']")
+    assert missing_capability("tháng này khách nợ bao nhiêu", caps) == "customer debt / payments"

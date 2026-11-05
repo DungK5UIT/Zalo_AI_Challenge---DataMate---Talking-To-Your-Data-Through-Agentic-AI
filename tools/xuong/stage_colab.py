@@ -47,7 +47,7 @@ def main():
     parts.append(("solution (git HEAD)", du(sol)))
     tx = stage / "tools/xuong"
     tx.mkdir(parents=True, exist_ok=True)
-    for f in ("sft_continue.py", "colab_s14x.sh"):
+    for f in ("sft_continue.py", "colab_s14x.sh", "harvest.py", "colab_teacher.sh"):
         shutil.copy(ROOT / "tools/xuong" / f, tx / f)
     if not args.no_train:
         dst = stage / "train/train"
@@ -61,6 +61,8 @@ def main():
     if not tv.exists():
         shutil.copytree(ROOT / "work/tiengviet/suite", tv)
     parts.append(("work/tiengviet/suite", du(tv)))
+    for f in sorted((ROOT / "work/xuong").glob("rft_*_ids.json")):   # Xưởng v2: ids for the teacher run
+        shutil.copy(f, stage / "work/xuong" / f.name)
     for f in sorted((ROOT / "work/xuong").glob("sft_*.jsonl")):
         shutil.copy(f, stage / "work/xuong" / f.name)
         parts.append((f"work/xuong/{f.name}", du(f)))

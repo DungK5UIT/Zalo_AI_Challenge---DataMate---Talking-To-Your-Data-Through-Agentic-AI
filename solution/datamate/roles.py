@@ -153,7 +153,43 @@ _BY_NAME = {
     "mahhoa": "product_code", "tenhanghoa": "product_name", "tensanpham": "product_name", "item": "product_name",
     "nhomhang": "group", "nhomhanghoa": "group", "giale": "list_price", "giavonhientai": "cost",
     "khachhangmua": "customer_name", "kieukhach": "customer_group", "kieukhachhang": "customer_group",
+    # common export / hand-book names a README may leave undescribed ("some come with almost nothing"): Vietnamese
+    # with or without accents, abbreviations and the English of POS software
+    "sodon": "order_id", "sohd": "order_id", "sohoadon": "order_id", "mahd": "order_id", "madh": "order_id",
+    "machungtu": "order_id", "sochungtu": "order_id", "sobill": "order_id", "invoice": "order_id", "invoiceno": "order_id",
+    "orderno": "order_id", "order": "order_id",
+    # (not "Thời gian tạo" / "Ngày tạo" / created_at: semantic._time_of_day reads the order's moment from such a column
+    # as it is; a datetime role on it hides that column and the shop loses its shifts — biz_106 / biz_109)
+    "ngaygiaodich": "datetime", "ngaydathang": "datetime",
+    "thoigiangiaodich": "datetime", "datetime": "datetime", "date": "date", "orderdate": "date",
+    "gio": "time", "giodat": "time", "time": "time",
+    "status": "status", "orderstatus": "status",
+    "tenkhachhang": "customer_name", "benmua": "customer_name", "nguoimua": "customer_name", "customer": "customer_name",
+    "customername": "customer_name", "sokh": "customer_id",
+    "hinhthuctt": "payment_method", "httt": "payment_method", "pttt": "payment_method", "payment": "payment_method",
+    "paymentmethod": "payment_method",
+    "phigiao": "shipping", "phigiaohang": "shipping", "shippingfee": "shipping",
+    "kenh": "channel", "channel": "channel",
+    "nhanvien": "staff", "nv": "staff", "nvban": "staff", "staff": "staff",
+    "idsp": "product_code", "sku": "product_code", "masku": "product_code", "productcode": "product_code",
+    "tensp": "product_name", "productname": "product_name", "mathang": "product_name", "tenmon": "product_name",
+    "mon": "product_name",
+    "qty": "qty", "quantity": "qty", "soluongban": "qty",
+    "tien": "amount", "sotien": "amount", "ttien": "amount", "amount": "amount", "thanhtiensaugiam": "amount",
+    "tienhang": "goods_total", "tongtiendon": "order_total", "tongdon": "order_total", "tongbill": "order_total",
+    "ordertotal": "order_total", "total": "order_total",
+    "unitprice": "unit_price", "price": "unit_price", "unit": "unit", "donvi": "unit", "thutu": "line_no",
+    "maphieuthu": "payment_id", "sophieuthu": "payment_id",
+    "donvicoban": "base_unit", "dvcoban": "base_unit", "xuly": "status",
+    "tenkhach": "customer_name", "manv": "staff", "nhanvienxuly": "staff", "nhanvienban": "staff", "ngaychi": "date",
+    "donvilon": "big_unit", "dvlon": "big_unit", "heso": "factor",
+    # marketplace (Shopee-style) order exports
+    "skuphanloaihang": "product_code", "skusanpham": "product_code", "giagoc": "unit_price",
+    "tonggiabansanpham": "amount", "tongsotiennguoimuathanhtoan": "order_total", "tendangnhapnguoimua": "customer_name",
 }
+
+# names with two readings, decided by the column's values: text = the payment method, numbers = the money paid
+_BY_VALUES = {"thanhtoan": ("payment_method", "paid"), "tt": ("payment_method", "paid")}
 
 
 def _key(s):
@@ -177,6 +213,19 @@ def _by_name(col):
         if k.startswith(prefix):
             return role
     return None
+
+
+def _by_values(col, s):
+    """Role of an undescribed column whose name has two readings (_BY_VALUES), from what it holds."""
+    pair = _BY_VALUES.get(_key(col))
+    if pair is None:
+        return None
+    vals = s.dropna()
+    vals = vals[vals.astype(str).str.strip() != ""].head(200)
+    if not len(vals):
+        return None
+    numeric = vals.map(lambda v: isinstance(v, (int, float)) or bool(re.fullmatch(r"[\d.,\s]+(k|đ|d|vnd)?", str(v).strip().lower())))
+    return pair[1] if numeric.mean() >= 0.9 else pair[0] if numeric.mean() <= 0.1 else None
 
 
 def readme_columns(readme):
@@ -235,7 +284,7 @@ def assign(T, readme):
         for c in df.columns:
             if str(c).endswith("__raw") or c in ("_sheet", "_file"):
                 continue
-            r = role_of_description(desc[c]) if c in desc else _by_name(c)
+            r = role_of_description(desc[c]) if c in desc else (_by_name(c) or _by_values(c, df[c]))
             if r and r != "ignore":
                 roles[c] = r
         if "product_name" in roles.values() or "product_code" in roles.values():  # the convention is the sales book's

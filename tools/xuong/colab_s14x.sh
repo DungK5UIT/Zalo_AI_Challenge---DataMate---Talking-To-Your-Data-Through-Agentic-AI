@@ -3,6 +3,8 @@
 # configuration on the requested splits (same flags as colab_sft.sh: --vilex2 --abstain-unread).
 #   MODE=preflight|smoke|full OUT_TAG=s14x_smoke EVAL="hard ho sealed" bash tools/xuong/colab_s14x.sh
 #   MODE=baseline [ADAPTER=models/adapters/<x>/adapter]: no training, merge that adapter (default s14o) and evaluate it
+# Xưởng v2 (RFT): OLD / NEW / DEV override the training files (e.g. NEW=work/xuong/sft_rft_v2.jsonl); EVAL=trainsyn makes the
+# student sit work/xuong/corpus/splits/train_syn with full logs for tools/xuong/harvest.py
 # Inputs staged under the competition dir: work/xuong/sft_old.jsonl, work/xuong/sft_syn.jsonl, work/xuong/sft_dev_*.jsonl,
 # models/adapters/s14o/adapter, work/xuong/corpus/splits/<name> (synthetic DataMate-style split dirs).
 # SFT_ARGS: extra sft_continue.py arguments (steps/lr/old-share). EVAL_ARGS: predict.py flags (default as colab_sft.sh).
@@ -25,8 +27,8 @@ esac
 [ "$MODE" = baseline ] && python solution/scripts/merge_lora.py --base "${STUDENT:-Qwen/Qwen3-14B}" \
     --adapter "${ADAPTER:-models/adapters/s14o/adapter}" --out /tmp/student 2>&1 | tee "$RUN/train.log"
 [ "$MODE" = baseline ] || python -u tools/xuong/sft_continue.py --base "${STUDENT:-Qwen/Qwen3-14B}" --adapter models/adapters/s14o/adapter \
-    --old work/xuong/sft_old.jsonl --new work/xuong/sft_syn.jsonl \
-    --dev work/xuong/sft_dev_old.jsonl work/xuong/sft_dev_comp.jsonl work/xuong/sft_dev_occ.jsonl \
+    --old ${OLD:-work/xuong/sft_old.jsonl} --new ${NEW:-work/xuong/sft_syn.jsonl} \
+    --dev ${DEV:-work/xuong/sft_dev_old.jsonl work/xuong/sft_dev_comp.jsonl work/xuong/sft_dev_occ.jsonl} \
     --exclude "$HOLDOUT" --out "$RUN/adapter" --merged /tmp/student --manifest "$RUN/manifest.json" \
     $extra ${SFT_ARGS:-} 2>&1 | tee "$RUN/train.log" | grep --line-buffered -vE "it/s|s/it" || true
 [ "$MODE" = preflight ] && exit 0
@@ -53,6 +55,7 @@ for e in ${EVAL:-hard ho sealed}; do
     sealed) split=../work/xuong/corpus/splits/sealed_syn ;;
     tv) split=../work/tiengviet/suite ;;                                     # Vietnamese robustness suite (P5 gate)
     hosmall) split=../train_ho; extra="--ids ../work/xuong_smoke_ids.json" ;;  # 200 holdout questions: smoke sanity
+    trainsyn) split=../work/xuong/corpus/splits/train_syn ;;                 # Xưởng v2 harvest: the student sits the train set
     devocc) split=../work/xuong/corpus/splits/dev_unseen_occupation ;;
     devproj) split=../work/xuong/corpus/splits/dev_unseen_projection ;;
     devcomp) split=../work/xuong/corpus/splits/dev_unseen_composition ;;

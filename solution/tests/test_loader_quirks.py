@@ -68,6 +68,12 @@ def test_undescribed_common_names_get_roles():
     assert r["Thanh toán"] == "payment_method" and r["Tên khách hàng"] == "customer_name" and r["Giờ"] == "time"
 
 
+def test_undescribed_ban_qua_is_the_channel():
+    # thin README, orders file "Bán qua" = Trực tiếp / Qua Zalo (Xưởng v2 corpus: channel filters lost)
+    from datamate import roles
+    assert roles._by_name("Bán qua") == "channel" and roles._by_name("Ban qua") == "channel"
+
+
 def test_thanh_toan_holding_money_is_the_amount_paid():
     import pandas as pd
     from datamate import roles

@@ -169,7 +169,7 @@ _BY_NAME = {
     "hinhthuctt": "payment_method", "httt": "payment_method", "pttt": "payment_method", "payment": "payment_method",
     "paymentmethod": "payment_method",
     "phigiao": "shipping", "phigiaohang": "shipping", "shippingfee": "shipping",
-    "kenh": "channel", "channel": "channel",
+    "kenh": "channel", "channel": "channel", "banqua": "channel",
     "nhanvien": "staff", "nv": "staff", "nvban": "staff", "staff": "staff",
     "idsp": "product_code", "sku": "product_code", "masku": "product_code", "productcode": "product_code",
     "tensp": "product_name", "productname": "product_name", "mathang": "product_name", "tenmon": "product_name",

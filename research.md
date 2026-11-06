@@ -1822,3 +1822,18 @@ User chốt ~400 unit, RFT on-policy. Bước 1 chạy CPU trên VM (openpyxl th
   ~21:40 Claude Code tắt watcher vì RAM laptop cạn ⇒ máy bị thu hồi trước 23:20; mất tv/sealed/devocc/devcomp (~77 unit cả lần 2).
 - Còn 210.9 unit. Việc tiếp: job chỉ chấm (MODE=baseline ADAPTER=models/adapters/v2rft/adapter, đã đặt trong `_stage_v2d`) cho tv sealed devocc devcomp ~25 unit, rồi cổng `p5_gates` 6 bộ. Bản nộp không đổi (v44b LB +0.977; v44 +0.966 tái lập được trong Docker).
 - Báo cáo: `work/bao_cao/2026-11-06_xuong_v2_tong_ket.html`.
+
+### Xưởng v2 bước 7 — cổng 07/11 04:20: **KHÔNG ĐẠT ⇒ giữ s14o** (sealed_v2 đã mở, không đo lại)
+Job chỉ chấm (MODE=baseline ADAPTER=models/adapters/v2rft/adapter, ~23 unit; còn 187.45). `tools/xuong/reports/v2_gates.json`:
+| bộ | s14o | v2rft | Δ ± SE | σ_shop | cổng |
+|---|---|---|---|---|---|
+| ho 1182 | .9890 | .9873 | −.0017 ± .0027 | .0016 | ĐẠT |
+| hard 426 | .9789 | .9765 | −.0023 ± .0070 | .0023 | ĐẠT (control 0) |
+| tv 1674 | .9928 | .9892 | −.0036 ± .0029 | .0031 | KHÔNG (Δ < −.003; unans prec 15/15 → 15/18) |
+| devocc 1449 | .7964 | .8282 | +.0317 ± .0084 | .0082 | ĐẠT |
+| devcomp 1408 | .8864 | .8984 | +.0121 ± .0069 | .0072 | ĐẠT |
+| sealed 2426 | .8108 | .8467 | **+.0359 ± .0066** | .0055 | KHÔNG (unans prec .9917 → .9903, 5→6 sai) |
+- RFT dạy được lập luận trên shop tổng hợp (sealed customer_count +.12, net_profit +.12, gross_profit +.08), nhưng shop thật đã bão hoà (ho Δ ≈ 0).
+- Lỗi tv: 3 câu nhà thuốc có tên hàng viết bằng chữ ("hộp năm vỉ x mười viên", "2 tỉ/5ml") ⇒ model mới nói unanswerable (3–4/6 mẫu), s14o trả lời đúng.
+  Nguyên nhân khả dĩ: kho tổng hợp ~25% câu unanswerable (thật ~2%) ⇒ RFT đẩy model về "không trả lời được" khi không khớp tên.
+- Vòng sau (nếu làm): cân tỉ lệ unanswerable trong dữ liệu RFT về gần shop thật; thêm tên hàng viết chữ vào kho. Ưu tiên bây giờ: Docker với s14o + v44.

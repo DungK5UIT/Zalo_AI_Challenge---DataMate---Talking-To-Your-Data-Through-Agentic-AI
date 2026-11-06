@@ -1,0 +1,2131 @@
+{
+ "sets": [
+  {
+   "set": "ho",
+   "run_a": "D:\\Claude\\ai-foundation\\Zalo - Ai - Challenge  - 2\\runs\\v2base_ho",
+   "run_b": "D:\\Claude\\ai-foundation\\Zalo - Ai - Challenge  - 2\\runs\\v2rft_ho",
+   "n": 1182,
+   "PA_A": 0.9890016920473773,
+   "PA_B": 0.9873096446700508,
+   "delta": -0.001692047377326565,
+   "se": 0.0026760413251369205,
+   "sigma_shop": 0.001611399857897697,
+   "wins": 3,
+   "losses": 4,
+   "abstain_A": 0.0025380710659898475,
+   "abstain_B": 0.0025380710659898475,
+   "wrong_A": 5,
+   "wrong_B": 6,
+   "unans_precision_A": 1.0,
+   "unans_n_A": 26,
+   "unans_precision_B": 1.0,
+   "unans_n_B": 26,
+   "ran_A": 0.9798610126223231,
+   "ran_B": 0.9850448654037887,
+   "time_A": 22.334074394463666,
+   "time_B": 22.135259515570933,
+   "control_n": 0,
+   "control_lost": [],
+   "changed": [
+    [
+     "q_1a79715010d5",
+     -1,
+     0
+    ],
+    [
+     "q_229f2e23c3c6",
+     1,
+     -1
+    ],
+    [
+     "q_2a79a2115ada",
+     0,
+     1
+    ],
+    [
+     "q_42f55486f412",
+     1,
+     0
+    ],
+    [
+     "q_6a9f246e5aa7",
+     0,
+     -1
+    ],
+    [
+     "q_a357aa1e8b54",
+     0,
+     1
+    ],
+    [
+     "q_ab573a9432d1",
+     1,
+     0
+    ]
+   ],
+   "groups": {
+    "industry": {
+     "VLXD": {
+      "n": 236,
+      "delta": 0.0
+     },
+     "nhà thuốc": {
+      "n": 354,
+      "delta": -0.005649717514124294
+     },
+     "quán ăn": {
+      "n": 236,
+      "delta": 0.0
+     },
+     "tạp hoá": {
+      "n": 119,
+      "delta": 0.0
+     },
+     "đồ uống": {
+      "n": 237,
+      "delta": 0.0
+     }
+    }
+   },
+   "gate": {
+    "delta": true,
+    "unanswerable_precision": true,
+    "time": true,
+    "industry": true
+   },
+   "pass": true,
+   "verdict": "ĐẠT (chưa kết luận: |Δ| < 2σ_shop)"
+  },
+  {
+   "set": "hard",
+   "run_a": "D:\\Claude\\ai-foundation\\Zalo - Ai - Challenge  - 2\\runs\\v2base_hard",
+   "run_b": "D:\\Claude\\ai-foundation\\Zalo - Ai - Challenge  - 2\\runs\\v2rft_hard",
+   "n": 426,
+   "PA_A": 0.9788732394366197,
+   "PA_B": 0.9765258215962441,
+   "delta": -0.002347417840375587,
+   "se": 0.007049614122583209,
+   "sigma_shop": 0.0022502210134751205,
+   "wins": 1,
+   "losses": 2,
+   "abstain_A": 0.002347417840375587,
+   "abstain_B": 0.004694835680751174,
+   "wrong_A": 4,
+   "wrong_B": 4,
+   "unans_precision_A": 1.0,
+   "unans_n_A": 36,
+   "unans_precision_B": 1.0,
+   "unans_n_B": 36,
+   "ran_A": 0.9671244277985851,
+   "ran_B": 0.9679166666666666,
+   "time_A": 24.758846153846157,
+   "time_B": 25.65725641025641,
+   "control_n": 200,
+   "control_lost": [],
+   "changed": [
+    [
+     "q_1a79715010d5",
+     -1,
+     1
+    ],
+    [
+     "q_3fe3f0931b71",
+     1,
+     0
+    ],
+    [
+     "q_fe769cf4ec48",
+     1,
+     -1
+    ]
+   ],
+   "groups": {
+    "industry": {
+     "VLXD": {
+      "n": 72,
+      "delta": 0.0
+     },
+     "không rõ (hoá đơn không chi tiết)": {
+      "n": 2,
+      "delta": 0.0
+     },
+     "nhà thuốc": {
+      "n": 128,
+      "delta": -0.0078125
+     },
+     "quán ăn": {
+      "n": 60,
+      "delta": 0.0
+     },
+     "tạp hoá": {
+      "n": 79,
+      "delta": 0.0
+     },
+     "đồ uống": {
+      "n": 85,
+      "delta": 0.0
+     }
+    }
+   },
+   "gate": {
+    "delta": true,
+    "unanswerable_precision": true,
+    "time": true,
+    "industry": true,
+    "control": true
+   },
+   "pass": true,
+   "verdict": "ĐẠT (chưa kết luận: |Δ| < 2σ_shop)"
+  },
+  {
+   "set": "tv",
+   "run_a": "D:\\Claude\\ai-foundation\\Zalo - Ai - Challenge  - 2\\runs\\v2base_tv",
+   "run_b": "D:\\Claude\\ai-foundation\\Zalo - Ai - Challenge  - 2\\runs\\v2rft_tv",
+   "n": 1674,
+   "PA_A": 0.992831541218638,
+   "PA_B": 0.989247311827957,
+   "delta": -0.0035842293906810036,
+   "se": 0.002926073695212426,
+   "sigma_shop": 0.0031196968981735077,
+   "wins": 4,
+   "losses": 8,
+   "abstain_A": 0.0023894862604540022,
+   "abstain_B": 0.0023894862604540022,
+   "wrong_A": 4,
+   "wrong_B": 7,
+   "unans_precision_A": 1.0,
+   "unans_n_A": 15,
+   "unans_precision_B": 0.8333333333333334,
+   "unans_n_B": 18,
+   "ran_A": 0.9685909980430528,
+   "ran_B": 0.9752212389380531,
+   "time_A": 22.227239300783605,
+   "time_B": 22.149644364074746,
+   "control_n": 0,
+   "control_lost": [],
+   "changed": [
+    [
+     "q_09ac426d8fa6__vni",
+     0,
+     1
+    ],
+    [
+     "q_2a79a2115ada__sobangchu",
+     1,
+     0
+    ],
+    [
+     "q_2a79a2115ada__trung",
+     0,
+     1
+    ],
+    [
+     "q_2d2d91435d5d__daotrattu",
+     0,
+     1
+    ],
+    [
+     "q_2d2d91435d5d__moc",
+     0,
+     -1
+    ],
+    [
+     "q_3b6fe798cd47__sobangchu",
+     1,
+     -1
+    ],
+    [
+     "q_6983f7ef59e6__sobangchu",
+     1,
+     -1
+    ],
+    [
+     "q_ab573a9432d1__dongnghia",
+     1,
+     0
+    ],
+    [
+     "q_c94926eebb4c__vni",
+     1,
+     0
+    ],
+    [
+     "q_caf292651d0a__iy",
+     1,
+     -1
+    ],
+    [
+     "q_e5e5db2bef00__dongnghia",
+     -1,
+     1
+    ],
+    [
+     "q_f0adbb2db8ff__bac",
+     1,
+     0
+    ]
+   ],
+   "groups": {
+    "industry": {
+     "VLXD": {
+      "n": 350,
+      "delta": 0.0
+     },
+     "nhà thuốc": {
+      "n": 377,
+      "delta": -0.015915119363395226
+     },
+     "quán ăn": {
+      "n": 326,
+      "delta": 0.0
+     },
+     "tạp hoá": {
+      "n": 252,
+      "delta": 0.007936507936507936
+     },
+     "đồ uống": {
+      "n": 369,
+      "delta": -0.005420054200542005
+     }
+    },
+    "kind": {
+     "bac": {
+      "n": 45,
+      "delta": -0.022222222222222223
+     },
+     "bochungu": {
+      "n": 76,
+      "delta": 0.0
+     },
+     "bodau": {
+      "n": 100,
+      "delta": 0.0
+     },
+     "borao": {
+      "n": 100,
+      "delta": 0.0
+     },
+     "daotrattu": {
+      "n": 100,
+      "delta": 0.01
+     },
+     "daucu": {
+      "n": 58,
+      "delta": 0.0
+     },
+     "dongnghia": {
+      "n": 100,
+      "delta": 0.01
+     },
+     "english": {
+      "n": 100,
+      "delta": 0.0
+     },
+     "hanviet": {
+      "n": 100,
+      "delta": 0.0
+     },
+     "iy": {
+      "n": 56,
+      "delta": -0.03571428571428571
+     },
+     "moc": {
+      "n": 18,
+      "delta": -0.05555555555555555
+     },
+     "nam": {
+      "n": 100,
+      "delta": 0.0
+     },
+     "nfd": {
+      "n": 100,
+      "delta": 0.0
+     },
+     "sobangchu": {
+      "n": 96,
+      "delta": -0.052083333333333336
+     },
+     "sosanh": {
+      "n": 8,
+      "delta": 0.0
+     },
+     "telex": {
+      "n": 100,
+      "delta": 0.0
+     },
+     "themrao": {
+      "n": 100,
+      "delta": 0.0
+     },
+     "tienlong": {
+      "n": 17,
+      "delta": 0.0
+     },
+     "trung": {
+      "n": 100,
+      "delta": 0.01
+     },
+     "tuhoi": {
+      "n": 100,
+      "delta": 0.0
+     },
+     "vni": {
+      "n": 100,
+      "delta": 0.0
+     }
+    }
+   },
+   "gate": {
+    "delta": false,
+    "unanswerable_precision": false,
+    "time": true
+   },
+   "pass": false,
+   "verdict": "KHÔNG ĐẠT (chưa kết luận: |Δ| < 2σ_shop)"
+  },
+  {
+   "set": "devocc",
+   "run_a": "D:\\Claude\\ai-foundation\\Zalo - Ai - Challenge  - 2\\runs\\v2base_devocc",
+   "run_b": "D:\\Claude\\ai-foundation\\Zalo - Ai - Challenge  - 2\\runs\\v2rft_devocc",
+   "n": 1449,
+   "PA_A": 0.7964113181504486,
+   "PA_B": 0.8281573498964804,
+   "delta": 0.031746031746031744,
+   "se": 0.008357168324276165,
+   "sigma_shop": 0.00824609324223436,
+   "wins": 51,
+   "losses": 19,
+   "abstain_A": 0.043478260869565216,
+   "abstain_B": 0.035196687370600416,
+   "wrong_A": 116,
+   "wrong_B": 99,
+   "unans_precision_A": 0.9975124378109452,
+   "unans_n_A": 402,
+   "unans_precision_B": 1.0,
+   "unans_n_B": 409,
+   "ran_A": 0.8342639248263652,
+   "ran_B": 0.8814179209452806,
+   "time_A": 22.69963955637708,
+   "time_B": 21.391217712177124,
+   "control_n": 0,
+   "control_lost": [],
+   "changed": [
+    [
+     "cho_thue_s219000__csv_pos_lines_0034",
+     -1,
+     1
+    ],
+    [
+     "cho_thue_s219000__csv_pos_lines_0037",
+     -1,
+     0
+    ],
+    [
+     "cho_thue_s219000__csv_pos_lines_0039",
+     0,
+     1
+    ],
+    [
+     "cho_thue_s219000__excel_monthly_sheets_0002",
+     -1,
+     1
+    ],
+    [
+     "cho_thue_s219000__excel_monthly_sheets_0004",
+     -1,
+     1
+    ],
+    [
+     "cho_thue_s219000__handwritten_copy_0012",
+     0,
+     1
+    ],
+    [
+     "cho_thue_s219000__handwritten_copy_0021",
+     -1,
+     0
+    ],
+    [
+     "cho_thue_s219000__lines_plus_catalog_plus_purchases_0016",
+     -1,
+     1
+    ],
+    [
+     "cho_thue_s219000__sqlite_multi_table_0039",
+     -1,
+     1
+    ],
+    [
+     "cho_thue_s219001__csv_pos_lines_0009",
+     0,
+     1
+    ],
+    [
+     "cho_thue_s219001__csv_pos_lines_0020",
+     -1,
+     0
+    ],
+    [
+     "cho_thue_s219001__excel_monthly_sheets_0000",
+     0,
+     1
+    ],
+    [
+     "cho_thue_s219001__excel_monthly_sheets_0018",
+     1,
+     0
+    ],
+    [
+     "cho_thue_s219001__excel_monthly_sheets_0035",
+     0,
+     1
+    ],
+    [
+     "cho_thue_s219001__excel_monthly_sheets_0037",
+     0,
+     1
+    ],
+    [
+     "cho_thue_s219001__handwritten_copy_0007",
+     1,
+     0
+    ],
+    [
+     "cho_thue_s219001__handwritten_copy_0015",
+     -1,
+     1
+    ],
+    [
+     "cho_thue_s219001__lines_plus_catalog_plus_purchases_0003",
+     -1,
+     1
+    ],
+    [
+     "cho_thue_s219001__lines_plus_catalog_plus_purchases_0015",
+     0,
+     1
+    ],
+    [
+     "cho_thue_s219001__lines_plus_catalog_plus_purchases_0027",
+     0,
+     1
+    ],
+    [
+     "cho_thue_s219001__marketplace_export_0002",
+     0,
+     -1
+    ],
+    [
+     "cho_thue_s219001__marketplace_export_0005",
+     1,
+     -1
+    ],
+    [
+     "cho_thue_s219001__marketplace_export_0017",
+     1,
+     0
+    ],
+    [
+     "cho_thue_s219001__orders_plus_payments_split_0001",
+     -1,
+     1
+    ],
+    [
+     "cho_thue_s219001__sqlite_multi_table_0002",
+     -1,
+     0
+    ],
+    [
+     "cho_thue_s219001__sqlite_multi_table_0038",
+     0,
+     1
+    ],
+    [
+     "cho_thue_s219002__csv_pos_lines_0001",
+     -1,
+     1
+    ],
+    [
+     "cho_thue_s219002__excel_monthly_sheets_0026",
+     -1,
+     0
+    ],
+    [
+     "cho_thue_s219002__lines_plus_catalog_plus_purchases_0027",
+     0,
+     1
+    ],
+    [
+     "cho_thue_s219002__marketplace_export_0030",
+     1,
+     -1
+    ],
+    [
+     "cho_thue_s219002__marketplace_export_0035",
+     1,
+     -1
+    ],
+    [
+     "cho_thue_s219002__marketplace_export_0038",
+     0,
+     1
+    ],
+    [
+     "cho_thue_s219002__sqlite_multi_table_0005",
+     -1,
+     1
+    ],
+    [
+     "cho_thue_s219002__sqlite_multi_table_0014",
+     1,
+     0
+    ],
+    [
+     "spa_salon_s210000__csv_pos_lines_0002",
+     -1,
+     1
+    ],
+    [
+     "spa_salon_s210000__handwritten_copy_0004",
+     1,
+     -1
+    ],
+    [
+     "spa_salon_s210000__handwritten_copy_0031",
+     0,
+     1
+    ],
+    [
+     "spa_salon_s210000__lines_plus_catalog_plus_purchases_0006",
+     0,
+     -1
+    ],
+    [
+     "spa_salon_s210000__lines_plus_catalog_plus_purchases_0008",
+     0,
+     1
+    ],
+    [
+     "spa_salon_s210000__lines_plus_catalog_plus_purchases_0023",
+     -1,
+     1
+    ],
+    [
+     "spa_salon_s210000__lines_plus_catalog_plus_purchases_0026",
+     -1,
+     1
+    ],
+    [
+     "spa_salon_s210000__marketplace_export_0011",
+     -1,
+     1
+    ],
+    [
+     "spa_salon_s210000__marketplace_export_0025",
+     1,
+     0
+    ],
+    [
+     "spa_salon_s210000__marketplace_export_0027",
+     0,
+     1
+    ],
+    [
+     "spa_salon_s210000__orders_plus_payments_split_0010",
+     0,
+     1
+    ],
+    [
+     "spa_salon_s210000__orders_plus_payments_split_0030",
+     -1,
+     1
+    ],
+    [
+     "spa_salon_s210000__sqlite_multi_table_0018",
+     1,
+     -1
+    ],
+    [
+     "spa_salon_s210000__sqlite_multi_table_0023",
+     0,
+     1
+    ],
+    [
+     "spa_salon_s210001__csv_pos_lines_0025",
+     1,
+     0
+    ],
+    [
+     "spa_salon_s210001__csv_pos_lines_0026",
+     0,
+     -1
+    ],
+    [
+     "spa_salon_s210001__csv_pos_lines_0033",
+     -1,
+     0
+    ],
+    [
+     "spa_salon_s210001__excel_monthly_sheets_0006",
+     -1,
+     1
+    ],
+    [
+     "spa_salon_s210001__handwritten_copy_0000",
+     0,
+     1
+    ],
+    [
+     "spa_salon_s210001__handwritten_copy_0018",
+     1,
+     0
+    ],
+    [
+     "spa_salon_s210001__handwritten_copy_0029",
+     0,
+     1
+    ],
+    [
+     "spa_salon_s210001__lines_plus_catalog_plus_purchases_0012",
+     0,
+     1
+    ],
+    [
+     "spa_salon_s210001__lines_plus_catalog_plus_purchases_0019",
+     1,
+     -1
+    ],
+    [
+     "spa_salon_s210001__lines_plus_catalog_plus_purchases_0030",
+     1,
+     0
+    ],
+    [
+     "spa_salon_s210001__orders_plus_payments_split_0001",
+     0,
+     1
+    ],
+    [
+     "spa_salon_s210001__sqlite_multi_table_0011",
+     0,
+     1
+    ],
+    [
+     "spa_salon_s210002__csv_pos_lines_0036",
+     1,
+     0
+    ],
+    [
+     "spa_salon_s210002__excel_monthly_sheets_0022",
+     -1,
+     1
+    ],
+    [
+     "spa_salon_s210002__handwritten_copy_0020",
+     -1,
+     0
+    ],
+    [
+     "spa_salon_s210002__lines_plus_catalog_plus_purchases_0012",
+     0,
+     1
+    ],
+    [
+     "spa_salon_s210002__marketplace_export_0002",
+     0,
+     1
+    ],
+    [
+     "spa_salon_s210002__marketplace_export_0021",
+     -1,
+     1
+    ],
+    [
+     "spa_salon_s210002__marketplace_export_0023",
+     0,
+     1
+    ],
+    [
+     "spa_salon_s210002__orders_plus_payments_split_0014",
+     -1,
+     1
+    ],
+    [
+     "spa_salon_s210002__orders_plus_payments_split_0033",
+     -1,
+     1
+    ],
+    [
+     "spa_salon_s210002__sqlite_multi_table_0020",
+     0,
+     -1
+    ]
+   ],
+   "groups": {
+    "family": {
+     "avg_order_value": {
+      "n": 72,
+      "delta": 0.06944444444444445
+     },
+     "cancel_rate": {
+      "n": 64,
+      "delta": 0.03125
+     },
+     "cancelled_count": {
+      "n": 71,
+      "delta": 0.056338028169014086
+     },
+     "customer_count": {
+      "n": 56,
+      "delta": 0.14285714285714285
+     },
+     "debt_added": {
+      "n": 37,
+      "delta": 0.05405405405405406
+     },
+     "debt_at": {
+      "n": 53,
+      "delta": 0.0
+     },
+     "debt_repaid": {
+      "n": 56,
+      "delta": 0.03571428571428571
+     },
+     "gross_profit": {
+      "n": 103,
+      "delta": 0.019417475728155338
+     },
+     "order_count": {
+      "n": 158,
+      "delta": 0.0189873417721519
+     },
+     "purchase_spend": {
+      "n": 49,
+      "delta": 0.0
+     },
+     "qty_base": {
+      "n": 125,
+      "delta": 0.0
+     },
+     "qty_in_unit": {
+      "n": 61,
+      "delta": 0.08196721311475409
+     },
+     "revenue": {
+      "n": 544,
+      "delta": 0.02389705882352941
+     }
+    },
+    "projection_kind": {
+     "csv_pos_lines": {
+      "n": 206,
+      "delta": 0.038834951456310676
+     },
+     "excel_monthly_sheets": {
+      "n": 207,
+      "delta": 0.05314009661835749
+     },
+     "handwritten_copy": {
+      "n": 203,
+      "delta": 0.019704433497536946
+     },
+     "lines_plus_catalog_plus_purchases": {
+      "n": 218,
+      "delta": 0.045871559633027525
+     },
+     "marketplace_export": {
+      "n": 206,
+      "delta": -0.0048543689320388345
+     },
+     "orders_plus_payments_split": {
+      "n": 202,
+      "delta": 0.04950495049504951
+     },
+     "sqlite_multi_table": {
+      "n": 207,
+      "delta": 0.01932367149758454
+     }
+    },
+    "occupation": {
+     "Cho thuê": {
+      "n": 722,
+      "delta": 0.03462603878116344
+     },
+     "Spa, salon": {
+      "n": 727,
+      "delta": 0.02888583218707015
+     }
+    },
+    "surface": {
+     "central": {
+      "n": 166,
+      "delta": 0.018072289156626505
+     },
+     "chat": {
+      "n": 164,
+      "delta": 0.036585365853658534
+     },
+     "hedged": {
+      "n": 154,
+      "delta": 0.006493506493506494
+     },
+     "no_accent": {
+      "n": 159,
+      "delta": 0.0
+     },
+     "north": {
+      "n": 161,
+      "delta": 0.06832298136645963
+     },
+     "reordered": {
+      "n": 157,
+      "delta": 0.06369426751592357
+     },
+     "south": {
+      "n": 158,
+      "delta": 0.012658227848101266
+     },
+     "standard": {
+      "n": 163,
+      "delta": 0.024539877300613498
+     },
+     "telex_typo": {
+      "n": 167,
+      "delta": 0.05389221556886228
+     }
+    }
+   },
+   "gate": {
+    "delta": true,
+    "unanswerable_precision": true,
+    "time": true
+   },
+   "pass": true,
+   "verdict": "ĐẠT"
+  },
+  {
+   "set": "devcomp",
+   "run_a": "D:\\Claude\\ai-foundation\\Zalo - Ai - Challenge  - 2\\runs\\v2base_devcomp",
+   "run_b": "D:\\Claude\\ai-foundation\\Zalo - Ai - Challenge  - 2\\runs\\v2rft_devcomp",
+   "n": 1408,
+   "PA_A": 0.8863636363636364,
+   "PA_B": 0.8984375,
+   "delta": 0.012073863636363636,
+   "se": 0.006917413762889193,
+   "sigma_shop": 0.007213718175117322,
+   "wins": 27,
+   "losses": 17,
+   "abstain_A": 0.024147727272727272,
+   "abstain_B": 0.01775568181818182,
+   "wrong_A": 63,
+   "wrong_B": 59,
+   "unans_precision_A": 0.998046875,
+   "unans_n_A": 512,
+   "unans_precision_B": 0.998062015503876,
+   "unans_n_B": 516,
+   "ran_A": 0.8490010840947808,
+   "ran_B": 0.8711608127264137,
+   "time_A": 22.407023060796647,
+   "time_B": 22.10160883280757,
+   "control_n": 0,
+   "control_lost": [],
+   "changed": [
+    [
+     "ca_phe_s201000__handwritten_copy_0038",
+     0,
+     1
+    ],
+    [
+     "dien_thoai_s206000__sqlite_multi_table_0009",
+     -1,
+     1
+    ],
+    [
+     "dien_thoai_s206001__csv_pos_lines_0002",
+     -1,
+     0
+    ],
+    [
+     "dien_thoai_s206001__handwritten_copy_0002",
+     1,
+     0
+    ],
+    [
+     "dien_thoai_s206002__sqlite_multi_table_0018",
+     1,
+     0
+    ],
+    [
+     "gas_nuoc_s213001__csv_pos_lines_0018",
+     -1,
+     1
+    ],
+    [
+     "giao_hang_s221000__csv_pos_lines_0036",
+     -1,
+     1
+    ],
+    [
+     "giao_hang_s221000__handwritten_copy_0006",
+     0,
+     1
+    ],
+    [
+     "giao_hang_s221000__sqlite_multi_table_0026",
+     -1,
+     1
+    ],
+    [
+     "giao_hang_s221001__excel_monthly_sheets_0012",
+     -1,
+     1
+    ],
+    [
+     "giao_hang_s221001__orders_plus_payments_split_0003",
+     -1,
+     1
+    ],
+    [
+     "gym_lop_hoc_s218001__handwritten_copy_0009",
+     0,
+     1
+    ],
+    [
+     "gym_lop_hoc_s218002__excel_monthly_sheets_0025",
+     0,
+     -1
+    ],
+    [
+     "gym_lop_hoc_s218002__handwritten_copy_0000",
+     1,
+     -1
+    ],
+    [
+     "my_pham_s209000__csv_pos_lines_0018",
+     -1,
+     1
+    ],
+    [
+     "my_pham_s209002__csv_pos_lines_0005",
+     0,
+     -1
+    ],
+    [
+     "my_pham_s209002__handwritten_copy_0038",
+     1,
+     -1
+    ],
+    [
+     "nha_nghi_s217000__excel_monthly_sheets_0037",
+     0,
+     -1
+    ],
+    [
+     "nha_nghi_s217000__orders_plus_payments_split_0029",
+     0,
+     1
+    ],
+    [
+     "nha_nghi_s217001__csv_pos_lines_0018",
+     0,
+     1
+    ],
+    [
+     "nha_nghi_s217001__csv_pos_lines_0019",
+     0,
+     1
+    ],
+    [
+     "nha_nghi_s217001__orders_plus_payments_split_0022",
+     -1,
+     1
+    ],
+    [
+     "nha_thuoc_s204000__sqlite_multi_table_0028",
+     -1,
+     0
+    ],
+    [
+     "phan_bon_s212000__sqlite_multi_table_0029",
+     -1,
+     1
+    ],
+    [
+     "phan_bon_s212001__sqlite_multi_table_0004",
+     -1,
+     1
+    ],
+    [
+     "quan_an_s202000__orders_plus_payments_split_0010",
+     0,
+     1
+    ],
+    [
+     "quan_an_s202000__sqlite_multi_table_0033",
+     0,
+     -1
+    ],
+    [
+     "quan_an_s202002__excel_monthly_sheets_0003",
+     0,
+     1
+    ],
+    [
+     "sua_xe_s207000__handwritten_copy_0019",
+     1,
+     0
+    ],
+    [
+     "sua_xe_s207002__sqlite_multi_table_0035",
+     -1,
+     1
+    ],
+    [
+     "tap_hoa_s200001__excel_monthly_sheets_0038",
+     -1,
+     0
+    ],
+    [
+     "tap_hoa_s200002__sqlite_multi_table_0034",
+     -1,
+     0
+    ],
+    [
+     "thoi_trang_s208002__excel_monthly_sheets_0001",
+     0,
+     -1
+    ],
+    [
+     "thoi_trang_s208002__marketplace_export_0013",
+     -1,
+     1
+    ],
+    [
+     "tiem_banh_s203000__excel_monthly_sheets_0023",
+     0,
+     -1
+    ],
+    [
+     "tiem_banh_s203002__csv_pos_lines_0006",
+     -1,
+     0
+    ],
+    [
+     "tiem_banh_s203002__excel_monthly_sheets_0021",
+     1,
+     -1
+    ],
+    [
+     "vlxd_s205001__handwritten_copy_0013",
+     0,
+     -1
+    ],
+    [
+     "vlxd_s205001__sqlite_multi_table_0003",
+     1,
+     -1
+    ],
+    [
+     "vlxd_s205002__sqlite_multi_table_0002",
+     1,
+     0
+    ],
+    [
+     "vpp_s215002__handwritten_copy_0020",
+     0,
+     -1
+    ],
+    [
+     "xuong_gia_cong_s220000__marketplace_export_0038",
+     1,
+     -1
+    ],
+    [
+     "xuong_gia_cong_s220002__csv_pos_lines_0009",
+     0,
+     1
+    ],
+    [
+     "xuong_gia_cong_s220002__orders_plus_payments_split_0021",
+     0,
+     1
+    ]
+   ],
+   "groups": {
+    "family": {
+     "avg_order_value": {
+      "n": 71,
+      "delta": 0.028169014084507043
+     },
+     "cancel_rate": {
+      "n": 14,
+      "delta": 0.0
+     },
+     "cancelled_count": {
+      "n": 39,
+      "delta": 0.02564102564102564
+     },
+     "customer_count": {
+      "n": 110,
+      "delta": 0.11818181818181818
+     },
+     "debt_added": {
+      "n": 30,
+      "delta": 0.0
+     },
+     "debt_at": {
+      "n": 80,
+      "delta": 0.0125
+     },
+     "debt_repaid": {
+      "n": 138,
+      "delta": -0.014492753623188406
+     },
+     "gross_profit": {
+      "n": 156,
+      "delta": 0.03205128205128205
+     },
+     "order_count": {
+      "n": 141,
+      "delta": 0.0
+     },
+     "purchase_spend": {
+      "n": 111,
+      "delta": 0.0
+     },
+     "qty_base": {
+      "n": 134,
+      "delta": -0.04477611940298507
+     },
+     "qty_in_unit": {
+      "n": 20,
+      "delta": 0.05
+     },
+     "revenue": {
+      "n": 364,
+      "delta": 0.005494505494505495
+     }
+    },
+    "projection_kind": {
+     "csv_pos_lines": {
+      "n": 238,
+      "delta": 0.04201680672268908
+     },
+     "excel_monthly_sheets": {
+      "n": 238,
+      "delta": -0.008403361344537815
+     },
+     "handwritten_copy": {
+      "n": 240,
+      "delta": -0.020833333333333332
+     },
+     "marketplace_export": {
+      "n": 229,
+      "delta": 0.0
+     },
+     "orders_plus_payments_split": {
+      "n": 219,
+      "delta": 0.0319634703196347
+     },
+     "sqlite_multi_table": {
+      "n": 244,
+      "delta": 0.028688524590163935
+     }
+    },
+    "occupation": {
+     "Cà phê, trà sữa": {
+      "n": 64,
+      "delta": 0.015625
+     },
+     "Gas, nước bình": {
+      "n": 93,
+      "delta": 0.021505376344086023
+     },
+     "Giao hàng": {
+      "n": 67,
+      "delta": 0.13432835820895522
+     },
+     "Gym, lớp học": {
+      "n": 84,
+      "delta": -0.023809523809523808
+     },
+     "Mỹ phẩm": {
+      "n": 77,
+      "delta": -0.012987012987012988
+     },
+     "Nhà nghỉ, homestay": {
+      "n": 72,
+      "delta": 0.05555555555555555
+     },
+     "Nhà thuốc": {
+      "n": 78,
+      "delta": 0.01282051282051282
+     },
+     "Nông sản, phân bón": {
+      "n": 84,
+      "delta": 0.047619047619047616
+     },
+     "Quán ăn": {
+      "n": 100,
+      "delta": 0.01
+     },
+     "Sửa xe": {
+      "n": 85,
+      "delta": 0.011764705882352941
+     },
+     "Thời trang online": {
+      "n": 81,
+      "delta": 0.012345679012345678
+     },
+     "Tiệm bánh": {
+      "n": 86,
+      "delta": -0.023255813953488372
+     },
+     "Tạp hoá": {
+      "n": 90,
+      "delta": 0.022222222222222223
+     },
+     "Văn phòng phẩm": {
+      "n": 84,
+      "delta": -0.011904761904761904
+     },
+     "Vật liệu xây dựng": {
+      "n": 86,
+      "delta": -0.046511627906976744
+     },
+     "Xưởng gia công": {
+      "n": 104,
+      "delta": 0.0
+     },
+     "Điện thoại, điện máy": {
+      "n": 73,
+      "delta": 0.0136986301369863
+     }
+    },
+    "surface": {
+     "central": {
+      "n": 157,
+      "delta": -0.01910828025477707
+     },
+     "chat": {
+      "n": 173,
+      "delta": 0.028901734104046242
+     },
+     "hedged": {
+      "n": 164,
+      "delta": 0.0
+     },
+     "no_accent": {
+      "n": 149,
+      "delta": 0.0
+     },
+     "north": {
+      "n": 171,
+      "delta": 0.03508771929824561
+     },
+     "reordered": {
+      "n": 148,
+      "delta": 0.033783783783783786
+     },
+     "south": {
+      "n": 155,
+      "delta": 0.0
+     },
+     "standard": {
+      "n": 129,
+      "delta": 0.007751937984496124
+     },
+     "telex_typo": {
+      "n": 162,
+      "delta": 0.018518518518518517
+     }
+    }
+   },
+   "gate": {
+    "delta": true,
+    "unanswerable_precision": true,
+    "time": true
+   },
+   "pass": true,
+   "verdict": "ĐẠT (chưa kết luận: |Δ| < 2σ_shop)"
+  },
+  {
+   "set": "sealed",
+   "run_a": "D:\\Claude\\ai-foundation\\Zalo - Ai - Challenge  - 2\\runs\\v2base_sealed",
+   "run_b": "D:\\Claude\\ai-foundation\\Zalo - Ai - Challenge  - 2\\runs\\v2rft_sealed",
+   "n": 2426,
+   "PA_A": 0.8107996702390766,
+   "PA_B": 0.8466611706512778,
+   "delta": 0.03586150041220115,
+   "se": 0.0066463804996114,
+   "sigma_shop": 0.005545481977850058,
+   "wins": 87,
+   "losses": 32,
+   "abstain_A": 0.034212695795548226,
+   "abstain_B": 0.023907666941467436,
+   "wrong_A": 188,
+   "wrong_B": 157,
+   "unans_precision_A": 0.9916666666666667,
+   "unans_n_A": 600,
+   "unans_precision_B": 0.9902755267423015,
+   "unans_n_B": 617,
+   "ran_A": 0.8687400318979266,
+   "ran_B": 0.9048125716156491,
+   "time_A": 22.02373150105708,
+   "time_B": 21.115171503957782,
+   "control_n": 0,
+   "control_lost": [],
+   "changed": [
+    [
+     "hoa_qua_s214000__csv_pos_lines_0017",
+     1,
+     0
+    ],
+    [
+     "hoa_qua_s214000__csv_pos_lines_0026",
+     0,
+     1
+    ],
+    [
+     "hoa_qua_s214000__csv_pos_lines_0033",
+     1,
+     -1
+    ],
+    [
+     "hoa_qua_s214000__excel_monthly_sheets_0020",
+     -1,
+     1
+    ],
+    [
+     "hoa_qua_s214000__excel_monthly_sheets_0025",
+     -1,
+     0
+    ],
+    [
+     "hoa_qua_s214000__excel_monthly_sheets_0031",
+     1,
+     0
+    ],
+    [
+     "hoa_qua_s214000__excel_monthly_sheets_0039",
+     -1,
+     1
+    ],
+    [
+     "hoa_qua_s214000__handwritten_copy_0008",
+     -1,
+     1
+    ],
+    [
+     "hoa_qua_s214000__handwritten_copy_0015",
+     0,
+     1
+    ],
+    [
+     "hoa_qua_s214000__lines_plus_catalog_plus_purchases_0002",
+     0,
+     1
+    ],
+    [
+     "hoa_qua_s214000__lines_plus_catalog_plus_purchases_0024",
+     0,
+     -1
+    ],
+    [
+     "hoa_qua_s214000__lines_plus_catalog_plus_purchases_0031",
+     -1,
+     1
+    ],
+    [
+     "hoa_qua_s214000__marketplace_export_0038",
+     -1,
+     1
+    ],
+    [
+     "hoa_qua_s214000__sqlite_multi_table_0007",
+     0,
+     -1
+    ],
+    [
+     "hoa_qua_s214001__csv_orders_only_0015",
+     1,
+     -1
+    ],
+    [
+     "hoa_qua_s214001__csv_orders_only_0017",
+     0,
+     1
+    ],
+    [
+     "hoa_qua_s214001__csv_orders_only_0019",
+     -1,
+     1
+    ],
+    [
+     "hoa_qua_s214001__csv_pos_lines_0001",
+     0,
+     1
+    ],
+    [
+     "hoa_qua_s214001__csv_pos_lines_0028",
+     0,
+     -1
+    ],
+    [
+     "hoa_qua_s214001__csv_pos_lines_0036",
+     -1,
+     0
+    ],
+    [
+     "hoa_qua_s214001__excel_monthly_sheets_0002",
+     0,
+     -1
+    ],
+    [
+     "hoa_qua_s214001__handwritten_copy_0022",
+     -1,
+     0
+    ],
+    [
+     "hoa_qua_s214001__handwritten_copy_0037",
+     1,
+     0
+    ],
+    [
+     "hoa_qua_s214001__marketplace_export_0030",
+     0,
+     1
+    ],
+    [
+     "hoa_qua_s214001__sqlite_multi_table_0008",
+     -1,
+     0
+    ],
+    [
+     "hoa_qua_s214001__sqlite_multi_table_0011",
+     0,
+     -1
+    ],
+    [
+     "hoa_qua_s214001__sqlite_multi_table_0028",
+     0,
+     1
+    ],
+    [
+     "hoa_qua_s214002__csv_orders_only_0003",
+     -1,
+     0
+    ],
+    [
+     "hoa_qua_s214002__csv_orders_only_0004",
+     0,
+     1
+    ],
+    [
+     "hoa_qua_s214002__csv_orders_only_0024",
+     0,
+     1
+    ],
+    [
+     "hoa_qua_s214002__csv_pos_lines_0005",
+     1,
+     0
+    ],
+    [
+     "hoa_qua_s214002__csv_pos_lines_0015",
+     -1,
+     1
+    ],
+    [
+     "hoa_qua_s214002__csv_pos_lines_0021",
+     0,
+     1
+    ],
+    [
+     "hoa_qua_s214002__csv_pos_lines_0025",
+     0,
+     -1
+    ],
+    [
+     "hoa_qua_s214002__excel_monthly_sheets_0012",
+     1,
+     0
+    ],
+    [
+     "hoa_qua_s214002__excel_monthly_sheets_0024",
+     0,
+     1
+    ],
+    [
+     "hoa_qua_s214002__handwritten_copy_0031",
+     -1,
+     1
+    ],
+    [
+     "hoa_qua_s214002__lines_plus_catalog_plus_purchases_0009",
+     1,
+     0
+    ],
+    [
+     "hoa_qua_s214002__lines_plus_catalog_plus_purchases_0010",
+     0,
+     1
+    ],
+    [
+     "hoa_qua_s214002__orders_plus_payments_split_0027",
+     -1,
+     1
+    ],
+    [
+     "hoa_qua_s214002__orders_plus_payments_split_0029",
+     1,
+     0
+    ],
+    [
+     "thu_y_s211000__csv_pos_lines_0023",
+     -1,
+     0
+    ],
+    [
+     "thu_y_s211000__lines_plus_catalog_plus_purchases_0020",
+     -1,
+     1
+    ],
+    [
+     "thu_y_s211000__marketplace_export_0015",
+     0,
+     1
+    ],
+    [
+     "thu_y_s211000__marketplace_export_0021",
+     -1,
+     1
+    ],
+    [
+     "thu_y_s211000__marketplace_export_0037",
+     -1,
+     0
+    ],
+    [
+     "thu_y_s211000__orders_plus_payments_split_0001",
+     0,
+     1
+    ],
+    [
+     "thu_y_s211000__orders_plus_payments_split_0007",
+     0,
+     1
+    ],
+    [
+     "thu_y_s211000__orders_plus_payments_split_0012",
+     1,
+     0
+    ],
+    [
+     "thu_y_s211000__orders_plus_payments_split_0019",
+     0,
+     1
+    ],
+    [
+     "thu_y_s211000__orders_plus_payments_split_0032",
+     -1,
+     1
+    ],
+    [
+     "thu_y_s211000__sqlite_multi_table_0021",
+     -1,
+     1
+    ],
+    [
+     "thu_y_s211000__sqlite_multi_table_0025",
+     0,
+     -1
+    ],
+    [
+     "thu_y_s211001__csv_orders_only_0006",
+     -1,
+     1
+    ],
+    [
+     "thu_y_s211001__csv_pos_lines_0024",
+     0,
+     1
+    ],
+    [
+     "thu_y_s211001__csv_pos_lines_0027",
+     0,
+     1
+    ],
+    [
+     "thu_y_s211001__csv_pos_lines_0029",
+     -1,
+     1
+    ],
+    [
+     "thu_y_s211001__csv_pos_lines_0031",
+     1,
+     -1
+    ],
+    [
+     "thu_y_s211001__excel_monthly_sheets_0025",
+     1,
+     -1
+    ],
+    [
+     "thu_y_s211001__excel_monthly_sheets_0030",
+     -1,
+     1
+    ],
+    [
+     "thu_y_s211001__handwritten_copy_0024",
+     -1,
+     1
+    ],
+    [
+     "thu_y_s211001__handwritten_copy_0027",
+     0,
+     -1
+    ],
+    [
+     "thu_y_s211001__lines_plus_catalog_plus_purchases_0011",
+     -1,
+     1
+    ],
+    [
+     "thu_y_s211001__lines_plus_catalog_plus_purchases_0031",
+     1,
+     0
+    ],
+    [
+     "thu_y_s211001__lines_plus_catalog_plus_purchases_0039",
+     -1,
+     1
+    ],
+    [
+     "thu_y_s211001__orders_plus_payments_split_0004",
+     0,
+     1
+    ],
+    [
+     "thu_y_s211001__sqlite_multi_table_0002",
+     0,
+     1
+    ],
+    [
+     "thu_y_s211001__sqlite_multi_table_0003",
+     0,
+     -1
+    ],
+    [
+     "thu_y_s211001__sqlite_multi_table_0016",
+     1,
+     0
+    ],
+    [
+     "thu_y_s211001__sqlite_multi_table_0021",
+     0,
+     1
+    ],
+    [
+     "thu_y_s211001__sqlite_multi_table_0022",
+     -1,
+     1
+    ],
+    [
+     "thu_y_s211002__csv_orders_only_0014",
+     -1,
+     1
+    ],
+    [
+     "thu_y_s211002__csv_orders_only_0038",
+     1,
+     -1
+    ],
+    [
+     "thu_y_s211002__csv_orders_only_0039",
+     0,
+     -1
+    ],
+    [
+     "thu_y_s211002__csv_pos_lines_0017",
+     0,
+     1
+    ],
+    [
+     "thu_y_s211002__handwritten_copy_0008",
+     1,
+     -1
+    ],
+    [
+     "thu_y_s211002__handwritten_copy_0014",
+     -1,
+     1
+    ],
+    [
+     "thu_y_s211002__lines_plus_catalog_plus_purchases_0011",
+     0,
+     1
+    ],
+    [
+     "thu_y_s211002__marketplace_export_0035",
+     1,
+     -1
+    ],
+    [
+     "thu_y_s211002__orders_plus_payments_split_0026",
+     -1,
+     1
+    ],
+    [
+     "thu_y_s211002__sqlite_multi_table_0012",
+     -1,
+     1
+    ],
+    [
+     "tiem_vang_s216000__csv_orders_only_0002",
+     -1,
+     1
+    ],
+    [
+     "tiem_vang_s216000__csv_orders_only_0004",
+     0,
+     1
+    ],
+    [
+     "tiem_vang_s216000__csv_orders_only_0032",
+     0,
+     1
+    ],
+    [
+     "tiem_vang_s216000__csv_pos_lines_0017",
+     0,
+     1
+    ],
+    [
+     "tiem_vang_s216000__csv_pos_lines_0022",
+     -1,
+     0
+    ],
+    [
+     "tiem_vang_s216000__csv_pos_lines_0028",
+     0,
+     1
+    ],
+    [
+     "tiem_vang_s216000__excel_monthly_sheets_0024",
+     0,
+     1
+    ],
+    [
+     "tiem_vang_s216000__excel_monthly_sheets_0026",
+     0,
+     1
+    ],
+    [
+     "tiem_vang_s216000__handwritten_copy_0012",
+     0,
+     1
+    ],
+    [
+     "tiem_vang_s216000__handwritten_copy_0020",
+     -1,
+     1
+    ],
+    [
+     "tiem_vang_s216000__handwritten_copy_0029",
+     -1,
+     0
+    ],
+    [
+     "tiem_vang_s216000__lines_plus_catalog_plus_purchases_0027",
+     0,
+     1
+    ],
+    [
+     "tiem_vang_s216000__marketplace_export_0019",
+     -1,
+     1
+    ],
+    [
+     "tiem_vang_s216000__orders_plus_payments_split_0010",
+     -1,
+     1
+    ],
+    [
+     "tiem_vang_s216000__orders_plus_payments_split_0026",
+     -1,
+     1
+    ],
+    [
+     "tiem_vang_s216000__sqlite_multi_table_0002",
+     0,
+     1
+    ],
+    [
+     "tiem_vang_s216000__sqlite_multi_table_0023",
+     -1,
+     1
+    ],
+    [
+     "tiem_vang_s216001__csv_orders_only_0009",
+     -1,
+     1
+    ],
+    [
+     "tiem_vang_s216001__csv_pos_lines_0000",
+     0,
+     -1
+    ],
+    [
+     "tiem_vang_s216001__handwritten_copy_0032",
+     -1,
+     1
+    ],
+    [
+     "tiem_vang_s216001__handwritten_copy_0036",
+     -1,
+     1
+    ],
+    [
+     "tiem_vang_s216001__lines_plus_catalog_plus_purchases_0011",
+     -1,
+     1
+    ],
+    [
+     "tiem_vang_s216001__lines_plus_catalog_plus_purchases_0039",
+     -1,
+     0
+    ],
+    [
+     "tiem_vang_s216001__marketplace_export_0002",
+     0,
+     1
+    ],
+    [
+     "tiem_vang_s216001__orders_plus_payments_split_0002",
+     -1,
+     1
+    ],
+    [
+     "tiem_vang_s216001__orders_plus_payments_split_0013",
+     -1,
+     1
+    ],
+    [
+     "tiem_vang_s216001__sqlite_multi_table_0027",
+     0,
+     -1
+    ],
+    [
+     "tiem_vang_s216001__sqlite_multi_table_0039",
+     -1,
+     1
+    ],
+    [
+     "tiem_vang_s216002__csv_pos_lines_0018",
+     0,
+     -1
+    ],
+    [
+     "tiem_vang_s216002__csv_pos_lines_0030",
+     -1,
+     1
+    ],
+    [
+     "tiem_vang_s216002__csv_pos_lines_0038",
+     0,
+     1
+    ],
+    [
+     "tiem_vang_s216002__csv_pos_lines_0039",
+     -1,
+     0
+    ],
+    [
+     "tiem_vang_s216002__excel_monthly_sheets_0019",
+     1,
+     -1
+    ],
+    [
+     "tiem_vang_s216002__handwritten_copy_0006",
+     0,
+     1
+    ],
+    [
+     "tiem_vang_s216002__handwritten_copy_0033",
+     1,
+     0
+    ],
+    [
+     "tiem_vang_s216002__lines_plus_catalog_plus_purchases_0002",
+     -1,
+     1
+    ],
+    [
+     "tiem_vang_s216002__orders_plus_payments_split_0006",
+     -1,
+     0
+    ],
+    [
+     "tiem_vang_s216002__sqlite_multi_table_0022",
+     -1,
+     1
+    ]
+   ],
+   "groups": {
+    "family": {
+     "avg_order_value": {
+      "n": 137,
+      "delta": 0.06569343065693431
+     },
+     "cancel_rate": {
+      "n": 99,
+      "delta": 0.020202020202020204
+     },
+     "cancelled_count": {
+      "n": 129,
+      "delta": 0.0
+     },
+     "customer_count": {
+      "n": 130,
+      "delta": 0.12307692307692308
+     },
+     "debt_added": {
+      "n": 74,
+      "delta": 0.0
+     },
+     "debt_at": {
+      "n": 59,
+      "delta": 0.0
+     },
+     "debt_repaid": {
+      "n": 83,
+      "delta": 0.0
+     },
+     "gross_profit": {
+      "n": 168,
+      "delta": 0.08333333333333333
+     },
+     "net_profit": {
+      "n": 42,
+      "delta": 0.11904761904761904
+     },
+     "order_count": {
+      "n": 277,
+      "delta": 0.02527075812274368
+     },
+     "purchase_spend": {
+      "n": 75,
+      "delta": 0.0
+     },
+     "qty_base": {
+      "n": 185,
+      "delta": 0.02702702702702703
+     },
+     "qty_in_unit": {
+      "n": 89,
+      "delta": 0.0
+     },
+     "revenue": {
+      "n": 879,
+      "delta": 0.03299203640500569
+     }
+    },
+    "projection_kind": {
+     "csv_orders_only": {
+      "n": 302,
+      "delta": 0.03642384105960265
+     },
+     "csv_pos_lines": {
+      "n": 313,
+      "delta": 0.02875399361022364
+     },
+     "excel_monthly_sheets": {
+      "n": 293,
+      "delta": 0.010238907849829351
+     },
+     "handwritten_copy": {
+      "n": 303,
+      "delta": 0.0462046204620462
+     },
+     "lines_plus_catalog_plus_purchases": {
+      "n": 301,
+      "delta": 0.046511627906976744
+     },
+     "marketplace_export": {
+      "n": 306,
+      "delta": 0.026143790849673203
+     },
+     "orders_plus_payments_split": {
+      "n": 301,
+      "delta": 0.05647840531561462
+     },
+     "sqlite_multi_table": {
+      "n": 307,
+      "delta": 0.035830618892508145
+     }
+    },
+    "occupation": {
+     "Hoa, quà": {
+      "n": 826,
+      "delta": 0.021791767554479417
+     },
+     "Phòng khám thú y": {
+      "n": 806,
+      "delta": 0.03225806451612903
+     },
+     "Tiệm vàng": {
+      "n": 794,
+      "delta": 0.05415617128463476
+     }
+    },
+    "surface": {
+     "central": {
+      "n": 267,
+      "delta": 0.0149812734082397
+     },
+     "chat": {
+      "n": 274,
+      "delta": 0.040145985401459854
+     },
+     "hedged": {
+      "n": 277,
+      "delta": 0.018050541516245487
+     },
+     "no_accent": {
+      "n": 259,
+      "delta": 0.03474903474903475
+     },
+     "north": {
+      "n": 265,
+      "delta": 0.06415094339622641
+     },
+     "reordered": {
+      "n": 274,
+      "delta": 0.032846715328467155
+     },
+     "south": {
+      "n": 265,
+      "delta": 0.052830188679245285
+     },
+     "standard": {
+      "n": 269,
+      "delta": 0.022304832713754646
+     },
+     "telex_typo": {
+      "n": 276,
+      "delta": 0.043478260869565216
+     }
+    }
+   },
+   "gate": {
+    "delta": true,
+    "unanswerable_precision": false,
+    "time": true
+   },
+   "pass": false,
+   "verdict": "KHÔNG ĐẠT"
+  }
+ ],
+ "pass": false
+}

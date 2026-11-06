@@ -1813,3 +1813,12 @@ User chốt ~400 unit, RFT on-policy. Bước 1 chạy CPU trên VM (openpyxl th
   = doanh thu; "trung bình mỗi khách" hai model cùng số khác oracle). Không vào tập học (không có chương trình đúng).
 - Dữ liệu RFT: NEW sft_rft_v2 = 4887 (3865 học sinh + 1022 thầy) · OLD sft_old_v2 = 7555 (sft_old 5788 + 1767 tự gặt train thật).
 - Job C (v2-smoke) phóng 03:25: smoke 50 bước, lr 1e-5, old-share 0.7, eval hosmall.
+
+### Xưởng v2 06/11: job D/E (bước 6), Colab thu hồi máy 2 lần
+- Job E (mốc s14o, cùng code): xong 08:16, `runs/v2base_{ho,hard,tv,sealed}`. Mốc khớp các lần đo cũ (ho 0.989, tv 0.993; Δ so với s14o_v44 trong nhiễu). sealed **chưa mở**.
+- Job D lần 1 (05:49): 13:15 refresh token colab-cli bị từ chối ("Reauthentication is needed", ~17h sau lần đăng nhập 20:23 ngày 05/11). Watcher chỉ ghi "poll lỗi" ⇒ máy bị thu hồi, mất adapter + mọi kết quả chấm (~90 unit).
+- Job D lần 2 (15:03, đăng nhập lại 15:02): train 150 bước xong 20:22; dev loss old 0.0511 (s14o 0.0517) · occ 0.0279 (0.0295) · comp 0.0442 (0.0467). Adapter kéo về ngay: `runs/sft_v2rft`.
+  ho 0.9890 → 0.9873 (Δ −0.0017 ± 0.0027, ĐẠT) · hard 0.9789 → 0.9765 (Δ −0.0023 ± 0.0070, ĐẠT, control mất 0).
+  ~21:40 Claude Code tắt watcher vì RAM laptop cạn ⇒ máy bị thu hồi trước 23:20; mất tv/sealed/devocc/devcomp (~77 unit cả lần 2).
+- Còn 210.9 unit. Việc tiếp: job chỉ chấm (MODE=baseline ADAPTER=models/adapters/v2rft/adapter, đã đặt trong `_stage_v2d`) cho tv sealed devocc devcomp ~25 unit, rồi cổng `p5_gates` 6 bộ. Bản nộp không đổi (v44b LB +0.977; v44 +0.966 tái lập được trong Docker).
+- Báo cáo: `work/bao_cao/2026-11-06_xuong_v2_tong_ket.html`.

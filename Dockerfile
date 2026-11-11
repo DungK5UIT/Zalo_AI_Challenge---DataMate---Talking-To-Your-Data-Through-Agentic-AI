@@ -1,26 +1,26 @@
-# DataMate solution image. Base: vLLM OpenAI server built for CUDA 12.8 (Blackwell / RTX 5090).
-# Replace the base with the one named in the organizers' Docker guideline if it differs.
-#   docker build --build-arg MODEL_SRC=models/llm -t datamate .
-#   docker run --gpus all --network none -v <test>:/data:ro -v <out>:/result datamate
-FROM vllm/vllm-openai:v0.10.1.1
-
-ARG MODEL_SRC=models/llm
-WORKDIR /app
-RUN pip install --no-cache-dir python-calamine==0.4.0 openai "pandas==2.3.2" openpyxl  # pandas 3 leaves money columns as text
-# Weights are prepared once on the build machine and copied in (no network at run time):
-#   base model: solution/scripts/download_model.sh; fine-tuned student: solution/scripts/merge_lora.py merges the
-#   LoRA adapter into the base weights (vLLM then serves plain weights) and prints the parameter count (<= 15B).
-COPY ${MODEL_SRC} /models/llm
-COPY solution /app/solution
-# Code identity for runs/<run>/manifest.json (no git inside the image):
-#   docker build --build-arg GIT_COMMIT=$(git rev-parse HEAD) --build-arg GIT_BRANCH=$(git rev-parse --abbrev-ref HEAD) #                --build-arg GIT_DIRTY=$([ -z "$(git status --porcelain --untracked-files=no)" ] && echo false || echo true) ...
-ARG GIT_COMMIT=unknown
-ARG GIT_BRANCH=unknown
-ARG GIT_DIRTY=unknown
-RUN printf '{"commit": "%s", "branch": "%s", "dirty": %s, "built_utc": "%s"}
-'     "$GIT_COMMIT" "$GIT_BRANCH" "$GIT_DIRTY" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > /app/solution/BUILD_INFO.json
-COPY predict.sh /app/predict.sh
-RUN chmod +x /app/predict.sh
-
-ENTRYPOINT []
-CMD ["bash", "/app/predict.sh"]
+# DataMate solution image, Zalo AI Challenge 2026 (track DataMate). Layout and run command follow the organizers'
+# Docker guideline: code, weights and predict.sh under /code; the split is mounted read-only at /data; answers and
+# per-question logs go to /result.
+#   docker run --rm --gpus '"device=0,1"' --network none --shm-size=16g --entrypoint bash \
+#       -v <split>:/data:ro -v <out>:/result zaic2026_datamate_<team>:final /code/predict.sh
+#
+# Base: the guideline suggests vllm/vllm-openai:v0.10.1.1 and allows any image that runs on the RTX 5090. v0.33.0 is the
+# vLLM build every evaluation of this solution ran on (Colab RTX PRO 6000 Blackwell), so it is the one shipped.
+#
+# The build/ inputs are prepared by docker/build_image.sh (it also builds the same image without a Docker daemon):
+#   build/pydeps         pip install --target, --no-deps: python-calamine 0.4.0, pandas 2.3.2, openpyxl, et-xmlfile
+#   build/llm            Qwen/Qwen3-14B with the LoRA adapter s14o merged in (solution/scripts/merge_lora.py), 14.77B params
+#   build/training_code  training scripts, teacher runs, adapter s14o (see /code/README.md)
+#   build/BUILD_INFO.json  git commit of the code
+FROM vllm/vllm-openai:v0.33.0
+COPY build/pydeps /code/pydeps
+COPY build/llm /code/models/llm
+COPY build/training_code /code/training_code
+COPY solution /code/solution
+COPY docker/README.md /code/README.md
+COPY build/BUILD_INFO.json /code/BUILD_INFO.json
+COPY predict.sh /code/predict.sh
+WORKDIR /code
+# Every runtime setting (offline flags, PYTHONPATH, NCCL) is exported by predict.sh itself.
+ENTRYPOINT ["bash"]
+CMD ["/code/predict.sh"]

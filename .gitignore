@@ -42,3 +42,4 @@ work/tiengviet/*
 !work/tiengviet/SUITE.md
 !work/tiengviet/suite_ids.json
 !work/tiengviet/*.md
+build/

@@ -1,0 +1,58 @@
+# DataMate solution image (Zalo AI Challenge 2026)
+
+An agent that answers Vietnamese questions about a small shop's CSV / Excel / SQLite data, or declines when the data
+cannot answer. A deterministic loader cleans every shop's files into standard tables. A fine-tuned 14B model then writes
+pandas code for each question. The code runs in a sandbox, 6 samples are voted on, and a weak vote gives `abstain`.
+
+## Models (Rule 2)
+
+| Model | Parameters | Licence | Released |
+|---|---|---|---|
+| [Qwen/Qwen3-14B](https://huggingface.co/Qwen/Qwen3-14B) + our LoRA adapter `s14o` merged into its weights | **14,768,307,200 (14.77B) in total** | Apache-2.0 | 2025-04-29 |
+
+No other model (embedding, reranker, classifier) is used. The merged weights live at `/code/models/llm` in bf16.
+
+## Run (organizers' command)
+
+```
+docker run --rm --gpus '"device=0,1"' --network none --shm-size=16g --entrypoint bash \
+    -v <split>:/data:ro -v <out>:/result zaic2026_datamate_<team>:final /code/predict.sh
+```
+
+- `<split>` uses the public-test layout: `questions.jsonl`, `rulebook.md`, `calendar.csv`, `data/<business_id>/`.
+- `/code/predict.sh` starts vLLM (tensor parallel over the visible GPUs) and answers every question.
+- Each answer is appended to `/result/submission.jsonl` as soon as its shop's question is done. If the run is stopped
+  early, the answers already written stay valid.
+- Logs go to `/result/logs/`:
+  - `<id>.json` for each question: final answer, elapsed time, every sample's generated code and its execution output.
+  - `full/<id>.json.gz`: complete prompts and replies.
+  - `_vllm.log` and `_predict.log`.
+- Fully offline. `/data` is only read. Temporary files go to `/tmp`.
+- The public test (1000 questions) takes about 30 minutes on one RTX PRO 6000. The 6-hour limit leaves a wide margin.
+
+## Layout
+
+| Path | Content |
+|---|---|
+| `/code/predict.sh` | entry point (all runtime settings live in it) |
+| `/code/solution/` | inference code: `predict.py`, package `datamate/` (loader, prompts, sandbox, voting), `scripts/` (incl. training) |
+| `/code/models/llm/` | merged Qwen3-14B + s14o weights |
+| `/code/pydeps/` | pinned Python packages added to the vLLM base image (python-calamine, pandas 2.3.2, openpyxl) |
+| `/code/training_code/` | how the adapter was trained: recipe, teacher runs, the adapter itself |
+| `/code/BUILD_INFO.json` | git commit of the code in this image |
+
+Base image: `vllm/vllm-openai:v0.33.0`. The guideline allows any image that supports the RTX 5090, and this is the vLLM
+build all our evaluations ran on.
+
+## Training (how `s14o` was made)
+
+The recipe is in `/code/training_code/README.md`. In short:
+1. The teacher was Qwen3.8-27B (FP8). It was used **only offline, at training time**, and never at inference. It
+   answered the training split. Its correct programs were kept (`teacher_runs/`).
+2. `solution/scripts/sft_data.py` turned them into 7244 chat examples (2 per question). This left 4181 examples after
+   the 10 held-out shops were removed.
+3. `solution/scripts/sft_train.py` trained a LoRA on Qwen3-14B: r=32, alpha=64, all attention + MLP projections,
+   lr 1e-4, 1 epoch, bf16.
+4. `solution/scripts/merge_lora.py` merged it into the base weights.
+
+Only the provided training data was used. Public and private test data were not used for training.

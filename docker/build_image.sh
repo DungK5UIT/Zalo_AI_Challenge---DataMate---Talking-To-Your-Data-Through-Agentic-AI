@@ -3,7 +3,7 @@
 # What a `docker build` of ./Dockerfile does is done by hand, with the same base image and the same /code layout:
 #   tools  crane (go-containerregistry), a local registry (distribution), skopeo
 #   merge  Qwen/Qwen3-14B + LoRA s14o -> merged bf16 weights (solution/scripts/merge_lora.py)
-#   base   base image vllm/vllm-openai:v0.33.0 unpacked into a root filesystem $R
+#   base   base image vllm/vllm-openai:v0.10.1.1 unpacked into a root filesystem $R
 #   deps   pip install --target /code/pydeps --no-deps inside $R (the image's own Python), then /code is filled
 #   test   the organizers' command, emulated: chroot into $R, no network (own net namespace), GPU driver bound in the way
 #          the NVIDIA container toolkit does, $TEST_SPLIT mounted read-only at /data -> $OUT/test_result
@@ -14,7 +14,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT=$(pwd)
 TEAM=${TEAM:?set TEAM to the lowercase team name}
-BASE=${BASE:-vllm/vllm-openai:v0.33.0}
+BASE=${BASE:-vllm/vllm-openai:v0.10.1.1}
 W=${W:-/content/dmimg}; R=$W/rootfs; OUT=${OUT:-/content/dmout}
 STEPS=${STEPS:-tools merge base deps test image export}
 TAG="zaic2026_datamate_${TEAM}:final"
@@ -60,9 +60,11 @@ if has deps; then
     chroot "$R" python3 -c "import $m" 2>/dev/null || { p=$m; [ $m = dateutil ] && p=python-dateutil
       chroot "$R" python3 -m pip install -q --no-cache-dir --no-deps --target /code/pydeps "$p"; say "added $p"; }
   done
+  mount --rbind /dev "$R/dev"; mount --rbind /proc "$R/proc"     # torch needs /dev/urandom even to import
   chroot "$R" env PYTHONPATH=/code/pydeps python3 -c "import numpy, pandas, python_calamine, openpyxl, openai, vllm
 print('versions: python', __import__('sys').version.split()[0], 'numpy', numpy.__version__, 'pandas', pandas.__version__,
       'vllm', vllm.__version__)"
+  umount -R "$R/dev" 2>/dev/null || umount -l "$R/dev"; umount -R "$R/proc" || umount -l "$R/proc"
   rm -rf "$R/code/solution" "$R/code/training_code"
   mkdir -p "$R/code/models" "$R/code/training_code"
   cp -r solution "$R/code/solution"; find "$R/code/solution" -name __pycache__ -prune -exec rm -rf {} +
@@ -76,14 +78,16 @@ fi
 
 if has test; then
   # the NVIDIA container toolkit's job: driver libraries + nvidia-smi + device nodes inside the container
-  NV=$(dirname "$(ldconfig -p | grep -m1 'libcuda.so.1 ' | awk '{print $NF}')")
+  NV=/usr/lib64-nvidia                                     # Colab's driver libraries (its LD_LIBRARY_PATH)
+  [ -e "$NV/libcuda.so.1" ] || NV=$(dirname "$(ldconfig -p | grep -m1 'libcuda.so.1 ' | awk '{print $NF}')")
+  [ -e "$NV/libcuda.so.1" ] || { say "no host libcuda.so.1"; exit 1; }
   mkdir -p "$R/usr/local/nvidia/lib64" "$R/data" "$R/result" "$R/proc" "$R/sys" "$R/dev"
   mount --bind "$NV" "$R/usr/local/nvidia/lib64"
   cp "$(command -v nvidia-smi)" "$R/usr/local/bin/nvidia-smi"
   rm -rf "$OUT/test_result"; mkdir -p "$OUT/test_result"
   mount --bind "$ROOT/$TEST_SPLIT" "$R/data"; mount -o remount,bind,ro "$R/data"
   mount --bind "$OUT/test_result" "$R/result"
-  mount --rbind /dev "$R/dev"; mount -t proc proc "$R/proc"; mount --rbind /sys "$R/sys"
+  mount --rbind /dev "$R/dev"; mount --rbind /proc "$R/proc"; mount --rbind /sys "$R/sys"
   # the image's environment (its config Env, as docker run sets it) + the toolkit's driver path, then the command
   python3 - "$W/base_config.json" > "$R/tmp/container_run.sh" <<'EOF'
 import json, shlex, sys
@@ -91,15 +95,19 @@ env = dict(e.split("=", 1) for e in json.load(open(sys.argv[1]))["config"].get("
 env["LD_LIBRARY_PATH"] = "/usr/local/nvidia/lib64" + (":" + env["LD_LIBRARY_PATH"] if env.get("LD_LIBRARY_PATH") else "")
 for k, v in env.items():
     print(f"export {k}={shlex.quote(v)}")
+# Colab forbids a network namespace (no CAP_NET_ADMIN to raise lo), so "no network" is approximated: every HTTP client
+# that honours the proxy variables (requests, httpx, urllib, huggingface_hub) fails on a dead proxy, 127.0.0.1 excepted
+for k in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "ALL_PROXY"):
+    print(f"export {k}=http://127.0.0.1:9")
+print("export NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost")
 print("cd /code && exec bash /code/predict.sh")
 EOF
-  say "test: offline chroot, $(wc -l < "$ROOT/$TEST_SPLIT/questions.jsonl") questions"
+  say "test: chroot with a dead proxy, $(wc -l < "$ROOT/$TEST_SPLIT/questions.jsonl") questions"
   set +e
-  unshare -n bash -c "ip link set lo up; chroot '$R' env -i bash /tmp/container_run.sh" 2>&1 | tail -25
+  chroot "$R" env -i bash /tmp/container_run.sh 2>&1 | tail -25
   rc=${PIPESTATUS[0]}
   set -e
-  umount -R "$R/dev" "$R/sys" 2>/dev/null || umount -l "$R/dev" "$R/sys" || true
-  umount "$R/proc" "$R/data" "$R/result" "$R/usr/local/nvidia/lib64" || true
+  for m in dev sys proc data result usr/local/nvidia/lib64; do umount -R "$R/$m" 2>/dev/null || umount -l "$R/$m" || true; done
   rm -f "$R/usr/local/bin/nvidia-smi"; rm -rf "$R/tmp/datamate_cache"
   find "$R/code/solution" -name __pycache__ -prune -exec rm -rf {} +
   say "test exit $rc, $(wc -l < "$OUT/test_result/submission.jsonl") answers"

@@ -4,15 +4,15 @@
 #   docker run --rm --gpus '"device=0,1"' --network none --shm-size=16g --entrypoint bash \
 #       -v <split>:/data:ro -v <out>:/result zaic2026_datamate_<team>:final /code/predict.sh
 #
-# Base: the guideline suggests vllm/vllm-openai:v0.10.1.1 and allows any image that runs on the RTX 5090. v0.33.0 is the
-# vLLM build every evaluation of this solution ran on (Colab RTX PRO 6000 Blackwell), so it is the one shipped.
+# Base: vllm/vllm-openai:v0.10.1.1, the image the guideline suggests. It is built for CUDA 12.8, so it runs on the
+# reference machine's driver (Rule 7: CUDA >= 12.8). Newer vLLM images need CUDA 12.9 (v0.32.0-cu129) or 13.0 (v0.33.0).
 #
 # The build/ inputs are prepared by docker/build_image.sh (it also builds the same image without a Docker daemon):
 #   build/pydeps         pip install --target, --no-deps: python-calamine 0.4.0, pandas 2.3.2, openpyxl, et-xmlfile
 #   build/llm            Qwen/Qwen3-14B with the LoRA adapter s14o merged in (solution/scripts/merge_lora.py), 14.77B params
 #   build/training_code  training scripts, teacher runs, adapter s14o (see /code/README.md)
 #   build/BUILD_INFO.json  git commit of the code
-FROM vllm/vllm-openai:v0.33.0
+FROM vllm/vllm-openai:v0.10.1.1
 COPY build/pydeps /code/pydeps
 COPY build/llm /code/models/llm
 COPY build/training_code /code/training_code

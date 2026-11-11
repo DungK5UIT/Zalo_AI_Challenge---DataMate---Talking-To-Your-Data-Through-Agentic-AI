@@ -41,8 +41,8 @@ docker run --rm --gpus '"device=0,1"' --network none --shm-size=16g --entrypoint
 | `/code/training_code/` | how the adapter was trained: recipe, teacher runs, the adapter itself |
 | `/code/BUILD_INFO.json` | git commit of the code in this image |
 
-Base image: `vllm/vllm-openai:v0.33.0`. The guideline allows any image that supports the RTX 5090, and this is the vLLM
-build all our evaluations ran on.
+Base image: `vllm/vllm-openai:v0.10.1.1`, the one the guideline suggests. It is built for CUDA 12.8, so it runs on the
+reference machine's driver.
 
 ## Training (how `s14o` was made)
 

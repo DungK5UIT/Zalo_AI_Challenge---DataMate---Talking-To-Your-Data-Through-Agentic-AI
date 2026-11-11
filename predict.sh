@@ -12,6 +12,9 @@ TP=${TP:-$(nvidia-smi -L 2>/dev/null | wc -l)}; [ "$TP" -ge 1 ] || TP=1
 mkdir -p "$RESULT/logs"
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 VLLM_NO_USAGE_STATS=1 DO_NOT_TRACK=1
 export NCCL_P2P_DISABLE=${NCCL_P2P_DISABLE:-1}        # RTX 5090 pairs have no peer-to-peer link
+# vLLM 0.10.1.1 on Blackwell (sm_120): the default FlashAttention backend and FlashInfer degenerate under load (58 % of
+# generations ran to the token cap repeating text, 2026-11-11 Colab RTX PRO 6000); the Triton backend answers correctly
+export VLLM_ATTENTION_BACKEND=${VLLM_ATTENTION_BACKEND:-TRITON_ATTN_VLLM_V1}
 export PYTHONPATH="$CODE/pydeps${PYTHONPATH:+:$PYTHONPATH}"   # python-calamine, pandas, openpyxl pinned at build time
 echo "[predict] $(date -u +%FT%TZ) data=$DATA result=$RESULT model=$MODEL_DIR tp=$TP" | tee "$RESULT/logs/_predict.log"
 cat "$CODE/BUILD_INFO.json" >> "$RESULT/logs/_predict.log" 2>/dev/null

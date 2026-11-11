@@ -40,6 +40,13 @@ if has merge; then
   rm -rf "$W/llm"
   python solution/scripts/merge_lora.py --base Qwen/Qwen3-14B --adapter models/adapters/s14o/adapter --out "$W/llm"
   (cd models/adapters/s14o && sha256sum -c SHA256SUMS)
+  # transformers 5 rewrites config.json (rope_theta moves into rope_parameters) and the tokenizer files in a form the
+  # image's transformers 4 misreads (rope_theta silently falls back to 10000) or rejects: ship Qwen3-14B's own files
+  for f in config.json generation_config.json tokenizer.json tokenizer_config.json vocab.json merges.txt; do
+    curl -sSfL -o "$W/llm/$f" "https://huggingface.co/Qwen/Qwen3-14B/resolve/main/$f"
+  done
+  rm -f "$W/llm/chat_template.jinja"
+  python3 -c "import json;c=json.load(open('$W/llm/config.json'));assert c['rope_theta']==1000000,c;print('config ok')"
   rm -rf ~/.cache/huggingface/hub/models--Qwen--Qwen3-14B          # 30 GB the image does not need
   say "merged: $(du -sh "$W/llm" | cut -f1)"
 fi

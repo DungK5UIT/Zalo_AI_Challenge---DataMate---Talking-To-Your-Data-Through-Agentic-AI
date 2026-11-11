@@ -124,7 +124,7 @@ fi
 if has image; then
   cat > "$W/registry.yml" <<EOF
 version: 0.1
-storage: {filesystem: {rootdirectory: $W/registry}, delete: {enabled: true}}
+storage: {filesystem: {rootdirectory: $W/regdata}, delete: {enabled: true}}
 http: {addr: 127.0.0.1:5000}
 EOF
   registry serve "$W/registry.yml" > "$W/registry.log" 2>&1 &

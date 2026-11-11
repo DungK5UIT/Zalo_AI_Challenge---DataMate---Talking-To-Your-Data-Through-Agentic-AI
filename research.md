@@ -1849,3 +1849,8 @@ Job chỉ chấm (MODE=baseline ADAPTER=models/adapters/v2rft/adapter, ~23 unit;
 - Chạy thử offline (chroot, proxy chết, /data read-only) trên 1000 câu public: 1000/1000, exit 0, ~22′ trên 1 RTX PRO 6000
   (+2′ nạp model); **981/1000 giống v44** (+0.966), 0 lượt chạm trần độ dài. Kết quả `runs/dock1_public/submission.jsonl`.
 - Image: 31 layer, 34.2 GB nén, entry `bash` cmd `/code/predict.sh`. Còn chờ user: tên đội (tag) + tài khoản Drive.
+- Xuất 11/11: `zaic2026_datamate_shiba.tar.gz` 34,502,901,844 byte (tar chưa nén 50.5 GB ≤ 100 GB), md5
+  `d396d6ab6f149390400b62bb6e489fe2`, tag trong manifest `zaic2026_datamate_shiba:final`. Chép lên Drive của thành viên đội
+  bằng rclone (token do user dán trong console, đã xoá khỏi VM), md5 trên Drive khớp, link công khai đã gửi user để điền form.
+  VM `stage-docker-img1` đã tắt (còn 397.96 unit). Vòng private (20–23/11): build lại rootfs (STEPS="tools merge base deps")
+  rồi chạy predict.sh trong chroot như bước test.

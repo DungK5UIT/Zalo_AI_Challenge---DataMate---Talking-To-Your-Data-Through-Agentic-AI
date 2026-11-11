@@ -20,7 +20,9 @@ COPY solution /code/solution
 COPY docker/README.md /code/README.md
 COPY build/BUILD_INFO.json /code/BUILD_INFO.json
 COPY predict.sh /code/predict.sh
+COPY docker/entry.sh /code/entry.sh
+RUN chmod 755 /code/predict.sh /code/entry.sh
 WORKDIR /code
 # Every runtime setting (offline flags, PYTHONPATH, NCCL) is exported by predict.sh itself.
-ENTRYPOINT ["bash"]
+ENTRYPOINT ["/code/entry.sh"]
 CMD ["/code/predict.sh"]

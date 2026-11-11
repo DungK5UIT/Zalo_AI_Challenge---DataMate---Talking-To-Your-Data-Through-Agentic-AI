@@ -7,7 +7,8 @@
 #   deps   pip install --target /code/pydeps --no-deps inside $R (the image's own Python), then /code is filled
 #   test   the organizers' command, emulated: chroot into $R, no network (own net namespace), GPU driver bound in the way
 #          the NVIDIA container toolkit does, $TEST_SPLIT mounted read-only at /data -> $OUT/test_result
-#   image  three layers (pydeps, weights, code) appended to the base in a local registry; entrypoint bash, cmd predict.sh
+#   image  three layers (pydeps, weights, code) appended to the base in a local registry; entrypoint /code/entry.sh,
+#          cmd /code/predict.sh
 #   export docker-archive tagged zaic2026_datamate_$TEAM:final -> $OUT/zaic2026_datamate_$TEAM.tar.gz + .md5
 #   TEAM=<team> TEST_SPLIT=public_test/public_test [STEPS="tools merge base deps test image export"] bash docker/build_image.sh
 set -euo pipefail
@@ -75,12 +76,16 @@ print('versions: python', __import__('sys').version.split()[0], 'numpy', numpy._
   rm -rf "$R/code/solution" "$R/code/training_code"
   mkdir -p "$R/code/models" "$R/code/training_code"
   cp -r solution "$R/code/solution"; find "$R/code/solution" -name __pycache__ -prune -exec rm -rf {} +
-  cp predict.sh "$R/code/predict.sh"; cp docker/README.md "$R/code/README.md"
+  cp predict.sh "$R/code/predict.sh"; cp docker/entry.sh "$R/code/entry.sh"; cp docker/README.md "$R/code/README.md"
+  chmod 755 "$R/code/predict.sh" "$R/code/entry.sh"
   cp -r build/training_code/. "$R/code/training_code/"; cp -r models/adapters/s14o "$R/code/training_code/adapter_s14o"
   cp build/BUILD_INFO.json "$R/code/BUILD_INFO.json"
   [ -d "$W/llm" ] && { rm -rf "$R/code/models/llm"; mv "$W/llm" "$R/code/models/llm"; }
   python solution/scripts/merge_lora.py --count "$R/code/models/llm"
   for t in curl bash python3; do chroot "$R" sh -c "command -v $t" >/dev/null || { say "MISSING in image: $t"; exit 1; }; done
+  # every way of starting the container must reach a shell (docker run IMAGE /bin/bash, IMAGE bash -c ...)
+  for a in "/bin/bash -c true" "bash -c true" "sh -c true"; do
+    chroot "$R" /code/entry.sh $a || { say "entrypoint fails on: $a"; exit 1; }; done
 fi
 
 if has test; then
@@ -107,7 +112,7 @@ for k, v in env.items():
 for k in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "ALL_PROXY"):
     print(f"export {k}=http://127.0.0.1:9")
 print("export NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost")
-print("cd /code && exec bash /code/predict.sh")
+print("cd /code && exec /code/entry.sh /code/predict.sh")   # entrypoint + cmd, as `docker run IMAGE`
 EOF
   say "test: chroot with a dead proxy, $(wc -l < "$ROOT/$TEST_SPLIT/questions.jsonl") questions"
   set +e
@@ -133,11 +138,11 @@ EOF
   tar -C "$R" --numeric-owner --owner=0 --group=0 -cf "$T/1_pydeps.tar" code/pydeps
   tar -C "$R" --numeric-owner --owner=0 --group=0 -cf "$T/2_llm.tar" code/models/llm
   tar -C "$R" --numeric-owner --owner=0 --group=0 --exclude=__pycache__ -cf "$T/3_code.tar" \
-      code/training_code code/solution code/README.md code/BUILD_INFO.json code/predict.sh
+      code/training_code code/solution code/README.md code/BUILD_INFO.json code/predict.sh code/entry.sh
   say "layers: $(du -sh "$T"/* | tr '\n' ' ')"
   IMG=localhost:5000/datamate:final
   crane append --insecure -b "${BASE%%:*}@$(cat "$W/base_digest.txt")" -f "$T/1_pydeps.tar" -f "$T/2_llm.tar" -f "$T/3_code.tar" -t "$IMG"
-  crane mutate --insecure "$IMG" --entrypoint bash --cmd /code/predict.sh --workdir /code -t "$IMG"
+  crane mutate --insecure "$IMG" --entrypoint /code/entry.sh --cmd /code/predict.sh --workdir /code -t "$IMG"
   rm -rf "$T"
   crane config --insecure "$IMG" | python3 -c "import json,sys;c=json.load(sys.stdin)['config'];print('entry',c.get('Entrypoint'),'cmd',c.get('Cmd'),'wd',c.get('WorkingDir'))"
   crane manifest --insecure "$IMG" | python3 -c "import json,sys;m=json.load(sys.stdin);print(len(m['layers']),'layers',round(sum(l['size'] for l in m['layers'])/1e9,1),'GB compressed')"

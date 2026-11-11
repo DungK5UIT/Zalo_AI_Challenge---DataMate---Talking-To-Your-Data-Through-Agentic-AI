@@ -19,6 +19,9 @@ docker run --rm --gpus '"device=0,1"' --network none --shm-size=16g --entrypoint
     -v <split>:/data:ro -v <out>:/result zaic2026_datamate_<team>:final /code/predict.sh
 ```
 
+- Without `--entrypoint`, the image's entrypoint `/code/entry.sh` gives the same run: `docker run ... IMAGE`,
+  `IMAGE /code/predict.sh` and `IMAGE bash /code/predict.sh` all answer the split; `docker run -it IMAGE /bin/bash`
+  opens a shell.
 - `<split>` uses the public-test layout: `questions.jsonl`, `rulebook.md`, `calendar.csv`, `data/<business_id>/`.
 - `/code/predict.sh` starts vLLM (tensor parallel over the visible GPUs) and answers every question.
 - Each answer is appended to `/result/submission.jsonl` as soon as its shop's question is done. If the run is stopped

@@ -1837,3 +1837,15 @@ Job chỉ chấm (MODE=baseline ADAPTER=models/adapters/v2rft/adapter, ~23 unit;
 - Lỗi tv: 3 câu nhà thuốc có tên hàng viết bằng chữ ("hộp năm vỉ x mười viên", "2 tỉ/5ml") ⇒ model mới nói unanswerable (3–4/6 mẫu), s14o trả lời đúng.
   Nguyên nhân khả dĩ: kho tổng hợp ~25% câu unanswerable (thật ~2%) ⇒ RFT đẩy model về "không trả lời được" khi không khớp tên.
 - Vòng sau (nếu làm): cân tỉ lệ unanswerable trong dữ liệu RFT về gần shop thật; thêm tên hàng viết chữ vào kho. Ưu tiên bây giờ: Docker với s14o + v44.
+
+## Docker — build trên Colab không cần Docker daemon (11/11; `docker/build_image.sh`, session `stage-docker-img1`)
+- Base `vllm/vllm-openai:v0.10.1.1` (BTC gợi ý; v0.33.0 đòi CUDA 13 / driver ≥ 580, rules chỉ hứa CUDA ≥ 12.8). Layout `/code`
+  theo guideline; lệnh BTC `docker run ... --network none --entrypoint bash ... /code/predict.sh`.
+- Ba lỗi im lặng đã gỡ: (1) vLLM 0.10.1.1 trên Blackwell, backend FlashAttention mặc định và FlashInfer sinh lặp chữ khi tải cao
+  (675/1173 lượt chạm trần 1500 token); 8 prompt hỏng chạy greedy: FlashInfer 7/8 hỏng, Triton 0/8, nhanh 6× ⇒
+  `VLLM_ATTENTION_BACKEND=TRITON_ATTN_VLLM_V1` trong predict.sh (a65b356). (2) transformers 5 ghi `rope_parameters` thay
+  `rope_theta` + `extra_special_tokens` dạng list ⇒ transformers 4 trong image dùng rope 10000 / vỡ tokenizer ⇒ build_image chép
+  config/tokenizer gốc Qwen3-14B. (3) registry cục bộ không được để data cạnh file binary `registry` (440c8b9).
+- Chạy thử offline (chroot, proxy chết, /data read-only) trên 1000 câu public: 1000/1000, exit 0, ~22′ trên 1 RTX PRO 6000
+  (+2′ nạp model); **981/1000 giống v44** (+0.966), 0 lượt chạm trần độ dài. Kết quả `runs/dock1_public/submission.jsonl`.
+- Image: 31 layer, 34.2 GB nén, entry `bash` cmd `/code/predict.sh`. Còn chờ user: tên đội (tag) + tài khoản Drive.

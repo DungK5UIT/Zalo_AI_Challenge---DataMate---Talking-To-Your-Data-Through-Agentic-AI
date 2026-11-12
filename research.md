@@ -1860,3 +1860,7 @@ Job chỉ chấm (MODE=baseline ADAPTER=models/adapters/v2rft/adapter, ~23 unit;
   1000/1000, 985/1000 giống v44 (`runs/dock2_public`); VM img2 bị thu hồi trước khi chép ⇒ dựng lại img3 (cùng commit, bỏ test):
   `zaic2026_datamate_shiba.tar.gz` md5 `6c185ca177694649ca467462ca9590b0`, entry `/code/entry.sh`, Drive thư mục `v2_entrypoint`,
   md5 trên Drive khớp, link công khai gửi user cho lần nộp thứ 2. Còn 69.29 unit (giảm 328 từ 397.96, chưa rõ vì sao).
+- 12/11 chiều: lần nộp 2 bị Drive chặn ("Quota exceeded": quota tải của tài khoản Drive cũ đã dùng cho lần tải tối 11/11);
+  trang BTC: 1 lượt nộp/ngày, kết quả chỉ để tham khảo. Chép server-side sang Drive mới không ra file; VM img3/img4 bị thu hồi
+  khi watcher chết (laptop hết RAM). Cách bền: token đưa vào VM TRƯỚC, một job làm build → export → upload (`up.sh upload`).
+  img5: `zaic2026_datamate_shiba.tar.gz` md5 `e8ba2674cb1bd93e8bb2cd5a87f3b0c6`, Drive mới, md5 trên Drive khớp; nộp sáng 13/11.

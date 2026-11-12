@@ -1854,3 +1854,9 @@ Job chỉ chấm (MODE=baseline ADAPTER=models/adapters/v2rft/adapter, ~23 unit;
   bằng rclone (token do user dán trong console, đã xoá khỏi VM), md5 trên Drive khớp, link công khai đã gửi user để điền form.
   VM `stage-docker-img1` đã tắt (còn 397.96 unit). Vòng private (20–23/11): build lại rootfs (STEPS="tools merge base deps")
   rồi chạy predict.sh trong chroot như bước test.
+- 12/11: lần nộp đầu **hỏng trên hệ thống BTC**: "exit code 126: /bin/bash: /bin/bash: cannot execute binary file". Họ chạy
+  `docker run IMAGE /bin/bash ...` (không phải `--entrypoint bash` như guideline chép lại) ⇒ ENTRYPOINT ["bash"] thành
+  `bash /bin/bash`. Sửa: ENTRYPOINT `/code/entry.sh` (ea184fa), kiểm 3 dạng shell lúc build. Bản dựng thử img2: public
+  1000/1000, 985/1000 giống v44 (`runs/dock2_public`); VM img2 bị thu hồi trước khi chép ⇒ dựng lại img3 (cùng commit, bỏ test):
+  `zaic2026_datamate_shiba.tar.gz` md5 `6c185ca177694649ca467462ca9590b0`, entry `/code/entry.sh`, Drive thư mục `v2_entrypoint`,
+  md5 trên Drive khớp, link công khai gửi user cho lần nộp thứ 2. Còn 69.29 unit (giảm 328 từ 397.96, chưa rõ vì sao).

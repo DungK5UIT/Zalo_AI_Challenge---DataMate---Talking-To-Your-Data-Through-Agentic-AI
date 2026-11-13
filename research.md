@@ -1885,3 +1885,8 @@ Job chỉ chấm (MODE=baseline ADAPTER=models/adapters/v2rft/adapter, ~23 unit;
   Drive khớp, link https://drive.google.com/open?id=1u4DNdmf06jcW-hVKhb5wyA0NLH5_ux_k. Lần đầu job hỏng vì mạng laptop đứt
   khi gửi gói (kit tắt VM, mất token) ⇒ bỏ public_test khỏi gói khi không test. Còn 32.15 unit.
   Bài học: mỗi tài khoản Drive chỉ chịu ~1 lượt BTC tải / 24 h ⇒ luân phiên 2 tài khoản.
+- 13/11 chiều: tab "Test Solution" của portal (chạy thử, 1 lượt/ngày, đề `private_test_smoke`, máy BTC 2× RTX 5090,
+  `docker run --network none --cap-drop ALL --tmpfs /tmp ... /bin/bash /code/predict.sh`): **cả hai bản đều "Test passed"** —
+  md5 e2438760… (Drive mới) xong 15:53, 44′; md5 c157c9bb… (Drive cũ) xong 16:18, 59′ (sau một lần `docker run -d` quá 300 s
+  và một lần Drive HTTP 502, đều phía BTC/Google). "This version is not submitted yet": bài nộp chính thức là form "Solution
+  Submission" ngày 16/11 (rules.md dòng 173), Test Solution chỉ là chạy thử. Portal không cho xem log ⇒ chưa biết cách chạy nào.

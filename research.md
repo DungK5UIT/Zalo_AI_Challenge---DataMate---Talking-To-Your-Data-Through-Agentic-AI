@@ -1879,3 +1879,9 @@ Job chỉ chấm (MODE=baseline ADAPTER=models/adapters/v2rft/adapter, ~23 unit;
   code 4e029f7, Drive mới thư mục con `v3_fallback`, md5 trên Drive khớp, link công khai
   https://drive.google.com/open?id=1EmeDhdJIJcz15HTagETdtelzDwUiYFSw — nộp 14/11 sau 10h (quota Drive 24 h). Job 57′, ~10.5 unit,
   còn 40.45 unit; VM tự tắt, token đã xoá.
+- 13/11 trưa: nộp img6 bị Drive mới chặn ("Quota exceeded", 4 lần) — tài khoản đó đã bị BTC tải sáng 13/11. Dựng lại cùng code
+  4e029f7 (img7, không test; mock PASS) và chép vào Drive CŨ (lần tải thành công cuối 11/11 tối), thư mục con `v4_olddrive`:
+  `zaic2026_datamate_shiba.tar.gz` md5 `c157c9bb42ab35a1aa04207ae5e2b35b` (tar chưa nén 50,914,047,488 byte = img6), md5 trên
+  Drive khớp, link https://drive.google.com/open?id=1u4DNdmf06jcW-hVKhb5wyA0NLH5_ux_k. Lần đầu job hỏng vì mạng laptop đứt
+  khi gửi gói (kit tắt VM, mất token) ⇒ bỏ public_test khỏi gói khi không test. Còn 32.15 unit.
+  Bài học: mỗi tài khoản Drive chỉ chịu ~1 lượt BTC tải / 24 h ⇒ luân phiên 2 tài khoản.

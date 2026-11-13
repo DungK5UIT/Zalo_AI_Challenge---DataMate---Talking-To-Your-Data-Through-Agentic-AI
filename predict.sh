@@ -11,8 +11,10 @@
 #   tp_eager  bf16 over all GPUs, the base image's NCCL, no CUDA graphs and no torch.compile
 #   bf16      bf16 on one GPU (machines with one large GPU)
 #   fp8       weights quantized to FP8 when loaded, on GPU 0 alone: 16 GB, so it fits one 32 GB card, and no NCCL at all
-# The 2026-11-13 run on the organizers' 2 x RTX 5090 failed with tp=2 (bf16, base NCCL, custom all-reduce on); its log
-# tail did not show the cause, so every failed setting now prints its first error lines.
+# A server that stops during the run, or gives no new answer for 30 minutes, is replaced by the next setting, which
+# answers the questions left.
+# The 2026-11-13 run on the organizers' 2 x RTX 5090 failed with tp=2 (bf16, base NCCL, custom all-reduce on); its
+# log tail did not show the cause, so every failed setting now prints its first error lines.
 set -u +m                                       # no job control: setsid below keeps the server's pid
 CODE=${CODE:-/code}
 DATA=${DATA:-/data}; RESULT=${RESULT:-/result}
@@ -93,6 +95,16 @@ answer() {
     --early-stop --select "${SELECT:-split}" --lone ${CAPS:---caps} ${FULL_LOG:---full-log} ${VILEX:---vilex} \
     ${VILEX2:---vilex2} ${STRUCTURE:-} ${ZERO_UNANIMOUS:---zero-unanimous} ${ABSTAIN_UNREAD:---abstain-unread})
 }
+watchdog() {          # a server that stops answering (a collective that never returns) is killed; the ladder moves on
+  local last=-1 n idle=0 poll=${IDLE_POLL:-60}
+  while sleep "$poll"; do
+    n=$(wc -l < "$RESULT/submission.jsonl" 2>/dev/null || echo 0)
+    if [ "$n" != "$last" ]; then last=$n; idle=0; else idle=$((idle + poll)); fi
+    if [ "$idle" -ge "${IDLE_LIMIT:-1800}" ]; then
+      log "no new answer for ${idle}s: stopping the server"; kill -KILL -- "-$1" 2>/dev/null; return
+    fi
+  done
+}
 forget_errors() {     # answers written as abstain because the server was gone: removed, so the next setting asks again
   python3 - "$RESULT" <<'EOF'
 import json, os, sys
@@ -120,7 +132,9 @@ for a in $ATTEMPTS; do
   start "$a" || continue
   [ -n "$DIED" ] && forget_errors
   USED="$USED $a"
+  watchdog "$VLLM" & WD=$!
   answer; STATUS=$?
+  kill "$WD" 2>/dev/null; wait "$WD" 2>/dev/null
   kill -0 "$VLLM" 2>/dev/null && { stop_vllm; DIED=; break; }
   why "$a" "the server stopped during the run"; VLLM=; DIED=1; STATUS=1
 done

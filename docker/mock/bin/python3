@@ -1,0 +1,36 @@
+#!/bin/bash
+# mock python3 for the predict.sh ladder test
+case " $* " in
+  *vllm.entrypoints*)
+    echo "INFO fake vllm $* LD_PRELOAD=${LD_PRELOAD:-} CVD=${CUDA_VISIBLE_DEVICES:-}"
+    if [[ " $* " == *" --$MOCK_OK"* ]] || { [ "$MOCK_OK" = tp ] && [ -n "${LD_PRELOAD:-}" ]; }; then
+      [ -n "${MOCK_HANG:-}" ] && { sleep 1000; exit 0; }
+      exec /usr/bin/python3 "$MOCK_DIR/mock_vllm_server.py"
+    fi
+    echo "(EngineCore_0 pid=1) ERROR core.py EngineCore failed to start."
+    echo '  File "/x.py", line 1, in f'
+    echo "(EngineCore_0 pid=1) RuntimeError: NCCL error: unhandled cuda error (run with NCCL_DEBUG=INFO for details)"
+    exit 1 ;;
+  *predict.py*)
+    out=$(echo "$*" | sed 's/.*--out \([^ ]*\).*/\1/'); mkdir -p "$out/logs"
+    if [ -n "${MOCK_STALL:-}" ] && [ ! -e "$out/died" ]; then
+      for i in 1 2; do echo "{\"id\": \"q$i\", \"final\": {}}" > "$out/logs/q$i.json"
+        echo "{\"id\": \"q$i\", \"type\": \"abstain\"}" >> "$out/submission.jsonl"; done
+      while curl -s 127.0.0.1:8000/v1/models >/dev/null; do sleep 1; done
+      for i in 3 4; do echo "{\"id\": \"q$i\", \"final\": {}, \"error\": \"APIConnectionError\"}" > "$out/logs/q$i.json"
+        echo "{\"id\": \"q$i\", \"type\": \"abstain\"}" >> "$out/submission.jsonl"; done
+      touch "$out/died"; exit 0
+    fi
+    for i in 1 2 3 4; do
+      grep -q "\"q$i\"" "$out/submission.jsonl" 2>/dev/null && continue
+      if [ -n "${MOCK_DIE:-}" ] && [ ! -e "$out/died" ] && [ $i -ge 3 ]; then
+        echo "{\"id\": \"q$i\", \"final\": {}, \"error\": \"APIConnectionError\"}" > "$out/logs/q$i.json"
+      else
+        echo "{\"id\": \"q$i\", \"final\": {}}" > "$out/logs/q$i.json"
+      fi
+      echo "{\"id\": \"q$i\", \"type\": \"abstain\"}" >> "$out/submission.jsonl"
+    done
+    if [ -n "${MOCK_DIE:-}" ] && [ ! -e "$out/died" ]; then touch "$out/died"; pkill -f mock_vllm_server.py; fi
+    exit 0 ;;
+esac
+exec /usr/bin/python3 "$@"

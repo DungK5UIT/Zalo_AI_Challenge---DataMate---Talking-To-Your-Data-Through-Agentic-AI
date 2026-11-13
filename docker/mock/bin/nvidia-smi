@@ -1,0 +1,3 @@
+#!/bin/bash
+if [ "$1" = -L ]; then echo "GPU 0: NVIDIA GeForce RTX 5090"; echo "GPU 1: NVIDIA GeForce RTX 5090"
+else echo "0, NVIDIA GeForce RTX 5090, 1 MiB, 32607 MiB, 580.00"; echo "1, NVIDIA GeForce RTX 5090, 1 MiB, 32607 MiB, 580.00"; fi

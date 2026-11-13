@@ -1872,3 +1872,6 @@ Job chỉ chấm (MODE=baseline ADAPTER=models/adapters/v2rft/adapter, ~23 unit;
   NCCL); mỗi cách hỏng in 30 dòng lỗi đầu; thử 1 request trước khi dùng; server chết/treo 30′ giữa chừng ⇒ cách kế tiếp hỏi
   lại câu dở. docker/mock/all.sh kiểm thang bằng vLLM giả. img6: test TP=2 trên 1 card (2 cách đầu phải hỏng) ⇒ fp8 với
   FP8_UTIL=0.29 (≈ ngân sách 0.9 × 32 GB) trên 1000 câu, so với v44; upload thư mục Drive `v3_fallback`.
+  img6 test (Colab RTX PRO 6000, TP=2 ép trên 1 card, FP8_UTIL=0.29): tp + tp_eager hỏng (vLLM tự chọn Ray vì đếm thiếu GPU,
+  Ray vỡ ở gethostbyname("localhost") trong chroot ⇒ 4e029f7 ép `--distributed-executor-backend mp`, file thay vào rootfs
+  trước bước image) → fp8 sẵn sàng sau 110 s, 1000/1000 trong 21′, **982/1000 giống v44** (bf16 dock2: 985), abstain 11 (v44 14).

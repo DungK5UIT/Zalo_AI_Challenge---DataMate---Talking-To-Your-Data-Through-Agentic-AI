@@ -1864,3 +1864,11 @@ Job chỉ chấm (MODE=baseline ADAPTER=models/adapters/v2rft/adapter, ~23 unit;
   trang BTC: 1 lượt nộp/ngày, kết quả chỉ để tham khảo. Chép server-side sang Drive mới không ra file; VM img3/img4 bị thu hồi
   khi watcher chết (laptop hết RAM). Cách bền: token đưa vào VM TRƯỚC, một job làm build → export → upload (`up.sh upload`).
   img5: `zaic2026_datamate_shiba.tar.gz` md5 `e8ba2674cb1bd93e8bb2cd5a87f3b0c6`, Drive mới, md5 trên Drive khớp; nộp sáng 13/11.
+- 13/11: lần nộp 3 (img5) **hỏng trên máy BTC (2× RTX 5090)**: `[predict] ... tp=2` → "vLLM did not start", đuôi log chỉ có
+  "RuntimeError: Engine core initialization failed. See root cause above"; predict.sh chỉ in 50 dòng cuối nên mất nguyên nhân gốc.
+  Chưa từng chạy được TP=2 (Colab 1 card). Nghi: NCCL 2.26.2 của base với cặp 5090 (diễn đàn vLLM khuyên ≥ 2.26.5/2.27.3) hoặc
+  custom all-reduce cần P2P. Sửa (0d6ac5b, 4c356cc): predict.sh thử lần lượt `tp` (bf16 TP=2, NCCL 2.27.3 preload từ
+  /code/nccl, tắt custom all-reduce) → `tp_eager` (NCCL gốc, enforce-eager) → `fp8` (quantization fp8, GPU 0, ~16 GB, không
+  NCCL); mỗi cách hỏng in 30 dòng lỗi đầu; thử 1 request trước khi dùng; server chết/treo 30′ giữa chừng ⇒ cách kế tiếp hỏi
+  lại câu dở. docker/mock/all.sh kiểm thang bằng vLLM giả. img6: test TP=2 trên 1 card (2 cách đầu phải hỏng) ⇒ fp8 với
+  FP8_UTIL=0.29 (≈ ngân sách 0.9 × 32 GB) trên 1000 câu, so với v44; upload thư mục Drive `v3_fallback`.

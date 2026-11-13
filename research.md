@@ -1875,3 +1875,7 @@ Job chỉ chấm (MODE=baseline ADAPTER=models/adapters/v2rft/adapter, ~23 unit;
   img6 test (Colab RTX PRO 6000, TP=2 ép trên 1 card, FP8_UTIL=0.29): tp + tp_eager hỏng (vLLM tự chọn Ray vì đếm thiếu GPU,
   Ray vỡ ở gethostbyname("localhost") trong chroot ⇒ 4e029f7 ép `--distributed-executor-backend mp`, file thay vào rootfs
   trước bước image) → fp8 sẵn sàng sau 110 s, 1000/1000 trong 21′, **982/1000 giống v44** (bf16 dock2: 985), abstain 11 (v44 14).
+  img6 xuất: `zaic2026_datamate_shiba.tar.gz` md5 `e2438760924354afce41e130eb8accd4` (tar chưa nén 50.9 GB, 31 layer, 34.6 GB nén),
+  code 4e029f7, Drive mới thư mục con `v3_fallback`, md5 trên Drive khớp, link công khai
+  https://drive.google.com/open?id=1EmeDhdJIJcz15HTagETdtelzDwUiYFSw — nộp 14/11 sau 10h (quota Drive 24 h). Job 57′, ~10.5 unit,
+  còn 40.45 unit; VM tự tắt, token đã xoá.

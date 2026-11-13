@@ -9,6 +9,8 @@
 #   tp        bf16 weights split over all GPUs, NCCL 2.27.3 (/code/nccl) instead of the base image's 2.26.2, no custom
 #             all-reduce (it needs GPU peer-to-peer, which RTX 5090 pairs lack)
 #   tp_eager  bf16 over all GPUs, the base image's NCCL, no CUDA graphs and no torch.compile
+#   (both tp settings use vLLM's own worker processes: left to choose, vLLM picks Ray when it counts fewer GPUs than
+#   the tensor-parallel size, and Ray failed in the 2026-11-13 Colab test on socket.gethostbyname("localhost"))
 #   bf16      bf16 on one GPU (machines with one large GPU)
 #   fp8       weights quantized to FP8 when loaded, on GPU 0 alone: 16 GB, so it fits one 32 GB card, and no NCCL at all
 # A server that stops during the run, or gives no new answer for 30 minutes, is replaced by the next setting, which
@@ -78,10 +80,11 @@ start() {
   case $1 in
     tp)       local pre=(NCCL_DEBUG="$NCCL_DEBUG")
               [ -e "$NEW_NCCL" ] && pre=(LD_PRELOAD="$NEW_NCCL" VLLM_NCCL_SO_PATH="$NEW_NCCL")
-              serve tp "${pre[@]}" -- --tensor-parallel-size "$TP" --disable-custom-all-reduce \
+              serve tp "${pre[@]}" -- --tensor-parallel-size "$TP" --distributed-executor-backend mp \
+                  --disable-custom-all-reduce --gpu-memory-utilization 0.90 ;;
+    tp_eager) serve tp_eager NCCL_DEBUG="$NCCL_DEBUG" -- --tensor-parallel-size "$TP" \
+                  --distributed-executor-backend mp --disable-custom-all-reduce --enforce-eager \
                   --gpu-memory-utilization 0.90 ;;
-    tp_eager) serve tp_eager NCCL_DEBUG="$NCCL_DEBUG" -- --tensor-parallel-size "$TP" --disable-custom-all-reduce \
-                  --enforce-eager --gpu-memory-utilization 0.90 ;;
     bf16)     serve bf16 CUDA_VISIBLE_DEVICES=0 -- --tensor-parallel-size 1 --gpu-memory-utilization 0.90 ;;
     fp8)      serve fp8 CUDA_VISIBLE_DEVICES=0 -- --tensor-parallel-size 1 --quantization fp8 \
                   --gpu-memory-utilization "${FP8_UTIL:-0.90}" ;;

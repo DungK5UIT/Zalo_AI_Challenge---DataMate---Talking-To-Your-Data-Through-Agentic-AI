@@ -9,11 +9,13 @@
 #
 # The build/ inputs are prepared by docker/build_image.sh (it also builds the same image without a Docker daemon):
 #   build/pydeps         pip install --target, --no-deps: python-calamine 0.4.0, pandas 2.3.2, openpyxl, et-xmlfile
+#   build/nccl           pip install --target, --no-deps: nvidia-nccl-cu12 2.27.3 (preloaded by predict.sh for tensor parallel)
 #   build/llm            Qwen/Qwen3-14B with the LoRA adapter s14o merged in (solution/scripts/merge_lora.py), 14.77B params
 #   build/training_code  training scripts, teacher runs, adapter s14o (see /code/README.md)
 #   build/BUILD_INFO.json  git commit of the code
 FROM vllm/vllm-openai:v0.10.1.1
 COPY build/pydeps /code/pydeps
+COPY build/nccl /code/nccl
 COPY build/llm /code/models/llm
 COPY build/training_code /code/training_code
 COPY solution /code/solution

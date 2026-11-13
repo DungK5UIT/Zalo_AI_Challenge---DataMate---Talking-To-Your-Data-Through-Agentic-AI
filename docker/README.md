@@ -23,7 +23,14 @@ docker run --rm --gpus '"device=0,1"' --network none --shm-size=16g --entrypoint
   `IMAGE /code/predict.sh` and `IMAGE bash /code/predict.sh` all answer the split; `docker run -it IMAGE /bin/bash`
   opens a shell.
 - `<split>` uses the public-test layout: `questions.jsonl`, `rulebook.md`, `calendar.csv`, `data/<business_id>/`.
-- `/code/predict.sh` starts vLLM (tensor parallel over the visible GPUs) and answers every question.
+- `/code/predict.sh` starts vLLM and answers every question. The server uses the first setting that starts and
+  answers a test request:
+  1. `tp`: bf16, tensor parallel over all GPUs, NCCL 2.27.3 from `/code/nccl`, no custom all-reduce.
+  2. `tp_eager`: the same with the base image's NCCL, no CUDA graphs.
+  3. `fp8`: weights quantized to FP8 at load time, on GPU 0 alone (16 GB). No inter-GPU communication at all.
+
+  The setting used and the first error lines of every failed one are printed and kept in `/result/logs/_predict.log`.
+  If the server stops during the run, the questions it left unanswered are asked again with the next setting.
 - Each answer is appended to `/result/submission.jsonl` as soon as its shop's question is done. If the run is stopped
   early, the answers already written stay valid.
 - Logs go to `/result/logs/`:
@@ -41,6 +48,7 @@ docker run --rm --gpus '"device=0,1"' --network none --shm-size=16g --entrypoint
 | `/code/solution/` | inference code: `predict.py`, package `datamate/` (loader, prompts, sandbox, voting), `scripts/` (incl. training) |
 | `/code/models/llm/` | merged Qwen3-14B + s14o weights |
 | `/code/pydeps/` | pinned Python packages added to the vLLM base image (python-calamine, pandas 2.3.2, openpyxl) |
+| `/code/nccl/` | NCCL 2.27.3 (`nvidia-nccl-cu12`), preloaded by the `tp` setting in place of the base image's 2.26.2 |
 | `/code/training_code/` | how the adapter was trained: recipe, teacher runs, the adapter itself |
 | `/code/BUILD_INFO.json` | git commit of the code in this image |
 

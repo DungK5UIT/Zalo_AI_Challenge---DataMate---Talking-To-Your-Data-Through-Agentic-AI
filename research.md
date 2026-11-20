@@ -1890,3 +1890,14 @@ Job chỉ chấm (MODE=baseline ADAPTER=models/adapters/v2rft/adapter, ~23 unit;
   md5 e2438760… (Drive mới) xong 15:53, 44′; md5 c157c9bb… (Drive cũ) xong 16:18, 59′ (sau một lần `docker run -d` quá 300 s
   và một lần Drive HTTP 502, đều phía BTC/Google). "This version is not submitted yet": bài nộp chính thức là form "Solution
   Submission" ngày 16/11 (rules.md dòng 173), Test Solution chỉ là chạy thử. Portal không cho xem log ⇒ chưa biết cách chạy nào.
+
+## Private (20/11): chạy image đóng băng trên private_test (500 câu, 14 shop)
+- Dựng lại rootfs từ commit 4e029f7 (predict.sh md5 7e29cecc = image nộp c157c9bb), Colab G4, chroot offline như bước test.
+  bf16 TP1: 500/500, 11′; fp8 (FP8_UTIL 0.29 ≈ 1 card 32 GB): 500/500. **Giống nhau 486/500**, 14 câu khác đều là một bên
+  abstain ⇒ |ΔPA| ≤ 0.028 dù máy BTC chọn tp hay fp8. Nộp bản bf16: `submissions/private_datamate.jsonl` (md5 a11b9c10…).
+- **446/500 abstain**: 12/14 shop private là NGÀNH MỚI (chấm công nhân sự, sổ điểm học sinh, phòng trọ, salon tóc, cho thuê áo
+  cưới, khách lưu trú, vựa…); `semantic.build` không nhận ra bảng bán hàng/sửa chữa ⇒ `--abstain-unread` (đặt sau public: đoán
+  trên bảng thô chỉ đúng 5/73 ở shop đổi tên cột) bỏ toàn bộ 408 câu của chúng; pvt_020 còn lỗi semantic TypeError. Chỉ pvt_006,
+  pvt_012 đọc được. Abstain = 0 điểm (không âm) ⇒ PA private thấp nhưng không âm vì 408 câu đó.
+- Bài học: luật abstain theo "nhận ra bảng bán hàng" khớp public (mọi shop đều bán hàng) nhưng gãy khi private đổi ngành; thước
+  holdout10 cũng chỉ gồm shop bán hàng nên không bắt được. Không sửa được: solution đã đóng băng (Rule 8).

@@ -1901,3 +1901,9 @@ Job chỉ chấm (MODE=baseline ADAPTER=models/adapters/v2rft/adapter, ~23 unit;
   pvt_012 đọc được. Abstain = 0 điểm (không âm) ⇒ PA private thấp nhưng không âm vì 408 câu đó.
 - Bài học: luật abstain theo "nhận ra bảng bán hàng" khớp public (mọi shop đều bán hàng) nhưng gãy khi private đổi ngành; thước
   holdout10 cũng chỉ gồm shop bán hàng nên không bắt được. Không sửa được: solution đã đóng băng (Rule 8).
+- **Private LB DataMate = −0.088** (c − w ≈ −44 trên 54 câu trả lời ⇒ ~5 đúng / ~49 sai). Nguyên nhân thấy được ở pvt_006 (nhà thuốc,
+  pos.sqlite snake_case không dấu): `card.build` báo `expiry/lot/time_of_day = False` dù có `han_dung`, `so_lo`, `thoi_gian_ban`
+  ⇒ 13 câu lô/HSD/ca trả `unanswerable` tự tin ⇒ −1 mỗi câu. Phần số còn lại phần lớn sai (nghi hai nguồn bán: BangKeHoaDon.xlsx
+  + pos.sqlite, cột lạ). Không nộp lại bản khác: điểm cuối là BTC chạy lại image (≈ −0.088), lệch > 0.03 ⇒ rủi ro loại.
+- Bài học: (1) thước giữ riêng phải có ngành lạ + tên cột lạ; (2) "unanswerable" do code khẳng định chỉ được bật khi chắc chắn
+  (không thấy cột ≠ không có dữ liệu) — ở shop lạ nên abstain thay vì unanswerable; (3) chỉ trả lời khi bảng chuẩn dựng chắc.

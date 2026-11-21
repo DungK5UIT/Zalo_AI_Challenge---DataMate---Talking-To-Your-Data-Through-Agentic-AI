@@ -1907,3 +1907,14 @@ Job chỉ chấm (MODE=baseline ADAPTER=models/adapters/v2rft/adapter, ~23 unit;
   + pos.sqlite, cột lạ). Không nộp lại bản khác: điểm cuối là BTC chạy lại image (≈ −0.088), lệch > 0.03 ⇒ rủi ro loại.
 - Bài học: (1) thước giữ riêng phải có ngành lạ + tên cột lạ; (2) "unanswerable" do code khẳng định chỉ được bật khi chắc chắn
   (không thấy cột ≠ không có dữ liệu) — ở shop lạ nên abstain thay vì unanswerable; (3) chỉ trả lời khi bảng chuẩn dựng chắc.
+
+## Nộp lại image (21/11, form Solution còn 1 lượt): cổng "rulebook bị viết lại"
+- Rulebook private mất **98%** dòng luật của rulebook đã biết (train↔public chỉ 7%): đơn trả hàng giờ VẪN tính doanh thu, tuần
+  Chủ nhật–thứ Bảy, "N ngày gần nhất" kết thúc hôm qua, "tính đến X" = hết ngày trước X, 12 bộ luật ngành mới. Lớp tất định +
+  LoRA làm theo luật cũ ⇒ ở 2 shop đọc được, cả câu 6/6 phiếu cũng sai (~5/54 đúng). Không có nhãn luật mới để kiểm sửa ⇒ user
+  chọn "sàn an toàn": `--abstain-rule-mismatch 0.5` (c58faaa, README a755b10) abstain toàn split khi removed_share ≥ 0.5.
+  Train/public 0% (tắt), private 98% (bật). pytest 480 passed.
+- img8 (Colab G4, a755b10): test chroot offline trên private 500/500 abstain, exit 0, vLLM bf16 lên được; tar chưa nén
+  50,914,047,488 byte, md5 `8d1fdcac09f99353557062fa59e34354`. Chờ token Drive 1,5 h không có ⇒ tắt máy (10 unit/h, build lại
+  ~35′ ≈ 6 unit); còn 149.64 unit. File nộp `submissions/private_datamate_v2.jsonl` (500 abstain, khớp test img8 từng dòng).
+  Điểm kỳ vọng sau khi BTC chạy lại: 0.000 (thay −0.088).

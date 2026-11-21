@@ -33,6 +33,18 @@ def test_new_industry_section_is_reported():
     assert list(d["added"]) == ["6/Tiệm bánh"] and len(d["added"]["6/Tiệm bánh"]) == 1
 
 
+def test_removed_share_separates_a_rewritten_rulebook():
+    assert rulebook.diff(PUBLIC, rulebook.known())["removed_share"] == 0
+    # public against train alone: the 2026 development drift, well under the 0.5 gate of predict.sh
+    assert rulebook.diff(PUBLIC, {"train": TRAIN})["removed_share"] < 0.1
+    lines = [ln for ln in TRAIN.splitlines() if ln.startswith("| ") and not ln.startswith("| Luật |")]
+    rewritten = TRAIN
+    for ln in lines[: len(lines) * 3 // 4]:  # three quarters of the rules reworded
+        rewritten = rewritten.replace(ln, ln.replace("|", "| (mới)", 1))
+    assert rulebook.diff(rewritten, rulebook.known())["removed_share"] >= 0.5
+    assert rulebook.diff(TRAIN, {})["removed_share"] == 1.0
+
+
 def test_touches_matches_the_rule_name_not_its_body():
     added = {"5": ["| Giá nhập bình quân một mặt hàng trong tháng | bình quân theo số lượng, tính cả đơn huỷ |"]}
     assert rulebook.touches("Tháng 3/2025 Mì Omachi nhập vào giá bình quân một thùng là bao nhiêu?", added)

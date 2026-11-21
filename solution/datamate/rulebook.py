@@ -62,7 +62,10 @@ def diff(text, known_texts):
 
     added: {section: [lines]} lines of this rulebook that no known rulebook has (new or changed rules);
     removed: {section: [lines]} lines of the closest known rulebook that this one lacks (dropped or changed);
-    closest: the name of that rulebook; new_sections: sections no known rulebook has (a new industry)."""
+    closest: the name of that rulebook; new_sections: sections no known rulebook has (a new industry);
+    removed_share: the share of the closest rulebook's lines this one lacks (train vs public 0.07, 1.0 when no
+    rulebook is known). Many rules are baked into the deterministic layer and the fine-tuned model, so a high
+    share means the solution's answers follow rules this split no longer states."""
     mine = sections(text)
     all_lines = set()
     knowns = {}
@@ -81,8 +84,11 @@ def diff(text, known_texts):
             if gone:
                 removed[k] = gone
     known_secs = {k for s in knowns.values() for k in s}
+    n_closest = sum(len(ls) for ls in knowns[closest].values()) if closest else 0
+    n_removed = sum(len(ls) for ls in removed.values())
     return {"closest": closest, "added": added, "removed": removed,
-            "new_sections": [k for k in mine if k not in known_secs]}
+            "new_sections": [k for k in mine if k not in known_secs],
+            "removed_share": round(n_removed / n_closest, 4) if n_closest else 1.0}
 
 
 def render(added):

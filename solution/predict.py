@@ -136,6 +136,11 @@ def main():
     ap.add_argument("--abstain-unread", action="store_true",
                     help="C2: abstain on every question of a shop whose sales / repair tables were not recognised "
                          "(semantic.unread): guessing on raw tables scored 5/73 on a renamed-column shop")
+    ap.add_argument("--abstain-rule-mismatch", type=float, default=0.0, metavar="SHARE",
+                    help="abstain on every question when the split's rulebook lacks at least this share of the lines "
+                         "of the closest known rulebook (rulebook.diff removed_share; 0 = off). The deterministic "
+                         "layer and the fine-tuned model follow the known rules: on the 2026-11-20 private split "
+                         "(share 0.98) they answered ~5 of 54 questions right, train vs public is 0.07")
     ap.add_argument("--plan-gate", action="store_true",
                     help="P1/P2: after the first half of the samples, a hard question (samples disagree / fail / gated, "
                          "ambiguous wording, raw tables) gets one planner call and the other half is written from the "
@@ -192,6 +197,9 @@ def main():
           f"{ {k: len(v) for k, v in rule_diff['added'].items()} }; removed "
           f"{ {k: len(v) for k, v in rule_diff['removed'].items()} }; new sections {rule_diff['new_sections']}"
           f"{'; ABSTAIN_ON_RULE_DIFF on' if abstain_on_diff else ''}", flush=True)
+    mismatch = 0 < args.abstain_rule_mismatch <= rule_diff["removed_share"]
+    print(f"[rulebook] {rule_diff['removed_share']:.0%} of the closest known rulebook's lines are gone"
+          f"{' >= --abstain-rule-mismatch: every question abstains' if mismatch else ''}", flush=True)
     sub_path = os.path.join(args.out, "submission.jsonl")
     done = {r["id"] for r in _read_jsonl(sub_path)} if os.path.exists(sub_path) else set()
     llm = agent.LLM()
@@ -213,10 +221,12 @@ def main():
         unread = args.abstain_unread and businesses.get(q["business_id"], {}).get("unread")
         trace = fulllog.Trace(q["id"]) if args.full_log else None
         try:
-            if hit or unread:
+            if mismatch or hit or unread:
                 rec = {"id": q["id"], "type": "abstain"}
+                why = ("rule_mismatch", rule_diff["removed_share"]) if mismatch else \
+                    ("rule_diff", hit) if hit else ("unread", True)
                 log = {"id": q["id"], "business_id": q["business_id"], "question": q["question"],
-                       ("rule_diff" if hit else "unread"): hit or True, "final": rec, "elapsed_s": 0}
+                       why[0]: why[1], "final": rec, "elapsed_s": 0}
             else:
                 rec, log = agent.answer(llm, q, businesses[q["business_id"]], rulebook, calendar,
                                         samples=args.samples, min_votes=args.min_votes,

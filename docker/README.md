@@ -4,6 +4,11 @@ An agent that answers Vietnamese questions about a small shop's CSV / Excel / SQ
 cannot answer. A deterministic loader cleans every shop's files into standard tables. A fine-tuned 14B model then writes
 pandas code for each question. The code runs in a sandbox, 6 samples are voted on, and a weak vote gives `abstain`.
 
+The rules the loader and the model follow are those of the development rulebooks (`solution/datamate/rulebooks/`).
+`predict.sh` compares the split's `rulebook.md` with them: when at least half of the known rule lines are gone
+(`--abstain-rule-mismatch 0.5`; train vs public: 7 %), the split follows rules this solution was not built for, and every
+question is answered `abstain` instead of a guess under the old rules. `logs/_predict.log` prints the share.
+
 ## Models (Rule 2)
 
 | Model | Parameters | Licence | Released |

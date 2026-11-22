@@ -1918,3 +1918,9 @@ Job chỉ chấm (MODE=baseline ADAPTER=models/adapters/v2rft/adapter, ~23 unit;
   50,914,047,488 byte, md5 `8d1fdcac09f99353557062fa59e34354`. Chờ token Drive 1,5 h không có ⇒ tắt máy (10 unit/h, build lại
   ~35′ ≈ 6 unit); còn 149.64 unit. File nộp `submissions/private_datamate_v2.jsonl` (500 abstain, khớp test img8 từng dòng).
   Điểm kỳ vọng sau khi BTC chạy lại: 0.000 (thay −0.088).
+- 22/11 dựng lại img8 (cùng code a755b10, Colab G4, 48′): test chroot offline trên private exit 0, 500 câu, mọi dòng thấy
+  được trong log đều abstain; tar chưa nén 50,914,047,488 byte; `zaic2026_datamate_shiba.tar.gz` md5
+  `2930ff854cf002a397e30db9df1929f6` (34,825,247,649 byte), Drive "moi" thư mục con `v5_rulegate`, md5 trên Drive khớp, link
+  https://drive.google.com/open?id=1uiEDhG4jzv7q54baL2HdErcQgc_CVOn6 — điền vào form Solution (lượt cuối) cùng
+  `submissions/private_datamate_v2.jsonl`. Trước đó xoá vĩnh viễn img5 (e8ba2674…, hỏng trên máy BTC, không phải bản nộp)
+  khỏi Drive "moi" để có chỗ; bản nộp chính thức img7 c157c9bb ở Drive cũ, LifeMate 3e5b545f giữ nguyên. VM đã tắt.

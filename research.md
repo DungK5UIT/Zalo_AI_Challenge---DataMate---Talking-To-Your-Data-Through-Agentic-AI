@@ -1924,3 +1924,23 @@ Job chỉ chấm (MODE=baseline ADAPTER=models/adapters/v2rft/adapter, ~23 unit;
   https://drive.google.com/open?id=1uiEDhG4jzv7q54baL2HdErcQgc_CVOn6 — điền vào form Solution (lượt cuối) cùng
   `submissions/private_datamate_v2.jsonl`. Trước đó xoá vĩnh viễn img5 (e8ba2674…, hỏng trên máy BTC, không phải bản nộp)
   khỏi Drive "moi" để có chỗ; bản nộp chính thức img7 c157c9bb ở Drive cũ, LifeMate 3e5b545f giữ nguyên. VM đã tắt.
+
+## Private v2 (28/11): BTC phát lại private_test_v2 (500 câu, 17 shop), chạy image đã nộp
+- Máy local đã dọn (`kit/`, `_stage_docker`, adapter s14o không còn) ⇒ chạy **đúng file image đã nộp**: tải
+  `zaic2026_datamate_shiba.tar.gz` từ Drive (id 1uiEDhG4…) về Colab A100-40GB, **md5 2930ff85… khớp**, BUILD_INFO commit
+  a755b10 (xuong, dirty false). Bung rootfs từ docker-archive (áp 31 layer theo manifest, xử lý whiteout), chạy như lệnh BTC
+  (chroot, `/data` read-only, proxy chết, entry.sh + predict.sh, env của image). Script: D:/Claude/tmp/pv2/remote_run.sh.
+- Rulebook v2 lệch **43%** so với public (v1: 98%) ⇒ cổng `--abstain-rule-mismatch 0.5` KHÔNG bật. Phần lớn dòng "mất" là
+  viết lại cùng nghĩa (tuần T2–CN, N ngày gần nhất gồm hôm nay…), thêm 7 ngành mới (tiệm bánh, shop online, tiệm hoa, sổ chi
+  tiêu, trường học, chấm công, nhà trọ).
+- Kết quả bf16 TP1 (vLLM lên sau 235 s, xong sau 80 s): **487 abstain / 13 unanswerable / 0 câu có giá trị**.
+  - 340 câu: 13/17 shop không nhận ra bảng bán hàng ⇒ `--abstain-unread`.
+  - 147 câu (toàn bộ câu của pvt_005/006/011/012 còn lại): prompt **31–40k token > max-model-len 32768** (rulebook v2 dài 417
+    dòng + khối luật mới) ⇒ vLLM trả 400 ⇒ abstain.
+  - 13 unanswerable từ luật tất định trước LLM: 9 câu lô/HSD ở pvt_006 (cùng lỗi card snake_case của v1 ⇒ gần như chắc sai),
+    1 câu nợ pvt_005 (shop có SoCongNo.xlsx ⇒ nghi sai), 3 câu giới tính/địa chỉ khách (có thể đúng).
+  - Ước PA ≈ −0.01 … −0.026. Không có đáp án nào do LLM sinh ⇒ BTC chạy tp/tp_eager/fp8 cũng ra y hệt (|ΔPA| = 0); fp8 không
+    chạy lại (FP8_UTIL 0.29 chỉ hợp card 96 GB, trên 40 GB vLLM không lên — không ảnh hưởng vì bf16 đã xong).
+- File nộp: `submissions/private_v2_datamate.jsonl` (md5 83027acf…), log `runs/private_v2_img8_bf16/`. 5.6 unit, còn 129.85.
+- Bài học thêm: trần context 32768 cố định trong predict.sh + prompt nhồi nguyên rulebook ⇒ rulebook dài hơn là gãy toàn bộ;
+  prompt phải cắt rulebook theo phần liên quan hoặc kiểm độ dài trước khi gọi LLM.
